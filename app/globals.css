@@ -204,78 +204,78 @@
   color: var(--muted-foreground);
 }
 
-/* The supplied hero GIF is composed as a still scene and one masked truck
-   frame, so the background and people remain fixed throughout the loop. */
-.hero-scene {
-  border-radius: 2.75rem 1rem 2.75rem 1rem;
+/* Keep the full landscape composition when space is narrow; wide screens
+   place the text directly over the full-bleed background video. */
+.hero-banner {
+  padding-bottom: 55.88vw;
 }
 
-.hero-road {
+.hero-banner-media {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  aspect-ratio: 553 / 309;
+  overflow: hidden;
+}
+
+.hero-banner-art {
   position: absolute;
   inset: 0;
-  overflow: hidden;
-  clip-path: polygon(0 0, 60% 0, 60% 41%, 57% 64%, 57% 100%, 0 100%);
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center bottom;
 }
 
-.hero-truck {
+.hero-banner-shade {
   position: absolute;
-  top: 41.4%;
-  left: 60%;
-  width: 26.8%;
-  height: 21.7%;
-  background-image: url("/illustrations/hero-truck-frame.png");
-  background-size: 373.65% 461.2%;
-  background-position: 32.59% 52.89%;
-  background-repeat: no-repeat;
-  clip-path: polygon(
-    0 48%,
-    5% 23%,
-    10% 13%,
-    24% 13%,
-    24% 7%,
-    33% 7%,
-    33% 0,
-    86% 0,
-    90% 8%,
-    100% 37%,
-    100% 72%,
-    96% 76%,
-    99% 83%,
-    99% 88%,
-    84% 88%,
-    81% 98%,
-    76% 100%,
-    70% 98%,
-    68% 87%,
-    30% 87%,
-    27% 98%,
-    22% 100%,
-    17% 96%,
-    14% 85%,
-    0 85%
-  );
-  animation: hero-truck-drive 9s linear -3.6s infinite;
-  will-change: transform;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--cream), transparent 16%);
 }
 
-.hero-scene[data-paused="true"] .hero-truck {
-  animation-play-state: paused;
+.hero-banner-copy {
+  max-width: 40rem;
+  padding-block: clamp(2.5rem, 5vw, 4.5rem) 2.5rem;
 }
 
-@keyframes hero-truck-drive {
-  from {
-    transform: translateX(-10%);
+.hero-banner-title {
+  font-size: clamp(2rem, 4.2vw, 4.25rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+@media (min-width: 1024px) {
+  .hero-banner {
+    min-height: clamp(36rem, 55.88vw, 54rem);
+    padding-bottom: 0;
   }
-  to {
-    transform: translateX(-330%);
-  }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .hero-truck {
-    animation: none !important;
-    transform: translateX(-135%);
-    will-change: auto;
+  .hero-banner-media {
+    inset: 0;
+    aspect-ratio: auto;
+  }
+
+  .hero-banner-shade {
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--cream) 97%, transparent),
+      color-mix(in srgb, var(--cream) 94%, transparent) 25%,
+      color-mix(in srgb, var(--cream) 84%, transparent) 42%,
+      color-mix(in srgb, var(--cream) 30%, transparent) 53%,
+      transparent 66%
+    );
+    mask-image: linear-gradient(
+      #000 0%,
+      #000 28%,
+      rgb(0 0 0 / 70%) 42%,
+      transparent 72%
+    );
+  }
+
+  .hero-banner-copy {
+    max-width: min(46vw, 40rem);
   }
 }
 

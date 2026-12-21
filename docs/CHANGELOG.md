@@ -1,5 +1,12 @@
 # Changelog
 
+## Public website section review — Hero
+
+- Converted the supplied hero artwork into a full-bleed silent looping WebM background, with the EcoCycle headline and collection/service CTAs over the left side. The scene and both people stay stationary while exactly one truck travels right to left.
+- Preserved the original GIF and frame extracts. The video is encoded at 1106 × 618 from the available 553 × 309 scene, with a compact WebP poster; the source artwork's resolution still limits fine detail.
+- Added native video playback, pause/resume and a reduced-motion static poster. Narrow layouts anchor the landscape below the text to keep the full artwork and both people visible.
+- Passed lint, typecheck and production build. Production Edge checks at 375/768/1024/1440/1920 px verified no horizontal overflow, full desktop background coverage, intact narrow-screen composition, automatic playback and looping, pause/resume, reduced-motion poster and both CTA links. Reviewed the hero screenshots; no browser JavaScript errors.
+
 ## Public website section review — Navbar
 
 - Adopted the EcoCycle brand in the shared brand mark and default page metadata. Used the supplied animated logo with a final-frame still for reduced-motion preferences.
