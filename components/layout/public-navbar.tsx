@@ -17,9 +17,11 @@ import { cn } from "@/lib/utils"
 
 export function PublicNavbar({
   links,
+  accountLink,
   action,
 }: {
   links: readonly NavigationLink[]
+  accountLink?: NavigationLink
   action?: NavigationLink
 }) {
   const [open, setOpen] = useState(false)
@@ -32,6 +34,14 @@ export function PublicNavbar({
           className="hidden items-center gap-4 lg:flex"
         >
           <NavigationLinks links={links} />
+          {accountLink && (
+            <Link
+              href={accountLink.href}
+              className={buttonVariants({ variant: "ghost" })}
+            >
+              {accountLink.label}
+            </Link>
+          )}
           {action && (
             <Link href={action.href} className={buttonVariants()}>
               {action.label}
@@ -57,6 +67,18 @@ export function PublicNavbar({
                   className="flex-col"
                   onNavigate={() => setOpen(false)}
                 />
+                {accountLink && (
+                  <Link
+                    href={accountLink.href}
+                    onClick={() => setOpen(false)}
+                    className={cn(
+                      buttonVariants({ variant: "outline" }),
+                      "w-full"
+                    )}
+                  >
+                    {accountLink.label}
+                  </Link>
+                )}
                 {action && (
                   <Link
                     href={action.href}

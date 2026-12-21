@@ -21,6 +21,11 @@ export function PublicFooter({
             <p className="max-w-xs text-sm leading-relaxed text-mint">
               Smart waste collection and recycling platform.
             </p>
+            {contacts.length === 0 && (
+              <p className="text-sm text-mint">
+                Contact details will be published before service launch.
+              </p>
+            )}
           </div>
           {groups.map((group) => (
             <nav

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-22 — Phase 2 — Public environmental website
+
+- Replaced the starter with the illustrated public homepage and added About, Services, Waste Categories, individual category details, privacy and terms information, and Login/Register availability notices.
+- Reused the supplied hero GIF artwork and separated its truck into one smooth, pausable right-to-left transform with a stationary reduced-motion presentation. Added original category, workflow and neighbourhood SVGs.
+- Connected the shared navigation and footer, published the planned customer journey and accessible FAQ, and introduced a typed preview category adapter with loading, empty and error handling.
+- The category catalogue, service coverage and booking availability are clearly described as previews; no fabricated metrics, testimonials or contact information are shown.
+- Passed ESLint, strict TypeScript, production build, visual and responsive browser QA at 375/768/1440 px, image loading, one-truck animation and reduced motion, keyboard FAQ/menu interactions and internal link checks. Original hero source resolution is 553 × 309; live category/area data and account/pickup functionality remain future phases.
+
 ## Phase 1 — Foundation and design system
 
 - Established the nature-inspired light and dark semantic palette, responsive spacing, typography, focus and reduced-motion styles.
