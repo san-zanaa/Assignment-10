@@ -91,3 +91,20 @@ Next phase upon user instruction: Phase 2, public marketing website and service 
 - [x] Preview loading/empty/error branches are implemented and typechecked; real API failure and live availability/booking integration remain deferred to domain backend phases. Existing repository has no automated test script; browser QA was a temporary production-server check.
 
 Next phase upon user instruction: Phase 3, authentication and role-based authorization. Connect real login/register, Better Auth/MongoDB configuration, Express JWT and role checks, and secure initial Admin and Operator creation foundation. Pickup bookings remain a Phase 4 workflow.
+
+## Public website section review
+
+The project owner requested section-by-section review and individual local commits before moving to the next section. The website brand is EcoCycle, using the existing `public/assets/logo.gif`. Preserve the existing implementation and review/refine each section in this order:
+
+- [x] Navbar (EcoCycle brand, supplied logo, centered desktop navigation, account actions and mobile menu).
+- [ ] Hero (full-width background banner using the supplied video/GIF artwork, headline and CTAs on the left, single truck moving right to left, stationary people and scenery, reduced-motion support).
+- [ ] Waste categories.
+- [ ] Why choose us.
+- [ ] How it works.
+- [ ] Environmental impact.
+- [ ] Service areas.
+- [ ] FAQ.
+- [ ] Final CTA.
+- [ ] Footer.
+
+Complete each section in its own local commit and pause for review. Resume Phase 3 only after the section review is complete and the owner requests it.

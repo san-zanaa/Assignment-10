@@ -27,13 +27,18 @@ export function PublicNavbar({
   const [open, setOpen] = useState(false)
   return (
     <header className="border-b bg-card">
-      <div className="page-container flex min-h-18 items-center justify-between gap-4 py-3">
+      <div className="page-container flex min-h-20 items-center justify-between gap-4 py-3 lg:grid lg:grid-cols-[1fr_auto_1fr]">
         <Brand className="text-primary" />
         <nav
           aria-label="Main navigation"
-          className="hidden items-center gap-4 lg:flex"
+          className="hidden items-center justify-center lg:flex"
         >
           <NavigationLinks links={links} />
+        </nav>
+        <nav
+          aria-label="Account navigation"
+          className="hidden items-center justify-end gap-2 lg:flex"
+        >
           {accountLink && (
             <Link
               href={accountLink.href}
@@ -57,7 +62,7 @@ export function PublicNavbar({
               <Menu aria-hidden="true" className="size-5" />
             </DialogTrigger>
             <DialogContent>
-              <DialogTitle>Navigation</DialogTitle>
+              <DialogTitle>EcoCycle navigation</DialogTitle>
               <DialogDescription className="sr-only">
                 Choose a page to visit.
               </DialogDescription>

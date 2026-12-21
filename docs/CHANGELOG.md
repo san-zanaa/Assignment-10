@@ -1,5 +1,11 @@
 # Changelog
 
+## Public website section review — Navbar
+
+- Adopted the EcoCycle brand in the shared brand mark and default page metadata. Used the supplied animated logo with a final-frame still for reduced-motion preferences.
+- Centered public links on desktop, separated account actions and retained the accessible mobile navigation dialog. Future sections will be reviewed and committed individually.
+- Passed lint, typecheck, production build, browser checks at 375/768/1024/1440 px, supplied logo loading, reduced-motion still, mobile menu focus and Escape behavior, and navigation to About.
+
 ## 2026-12-22 — Phase 2 — Public environmental website
 
 - Replaced the starter with the illustrated public homepage and added About, Services, Waste Categories, individual category details, privacy and terms information, and Login/Register availability notices.

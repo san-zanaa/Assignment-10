@@ -13,7 +13,7 @@ const manrope = localFont({
 })
 
 export const metadata: Metadata = {
-  title: "Smart Waste Collection & Recycling",
+  title: "EcoCycle | Smart Waste Collection & Recycling",
   description: "Waste collection and recycling platform",
 }
 

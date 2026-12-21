@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { Leaf } from "lucide-react"
+import Image from "next/image"
 import { cn } from "@/lib/utils"
 
 export function Brand({ className }: { className?: string }) {
@@ -7,17 +7,26 @@ export function Brand({ className }: { className?: string }) {
     <Link
       href="/"
       className={cn(
-        "inline-flex items-center gap-2.5 rounded-md font-extrabold tracking-tight",
+        "inline-flex w-fit items-center gap-1 rounded-md font-extrabold tracking-tight",
         className
       )}
     >
-      <span
-        aria-hidden="true"
-        className="grid size-10 shrink-0 place-items-center rounded-xl bg-lime text-forest"
-      >
-        <Leaf className="size-6" strokeWidth={2.2} />
-      </span>
-      <span className="text-lg leading-tight">Smart Waste</span>
+      <picture className="grid h-12 w-14 shrink-0 place-items-center overflow-hidden">
+        <source
+          media="(prefers-reduced-motion: reduce)"
+          srcSet="/assets/logo-still.png"
+        />
+        <Image
+          src="/assets/logo.gif"
+          alt=""
+          width={510}
+          height={339}
+          unoptimized
+          loading="eager"
+          className="h-12 w-auto max-w-none object-contain"
+        />
+      </picture>
+      <span className="text-xl leading-tight sm:text-2xl">EcoCycle</span>
     </Link>
   )
 }
