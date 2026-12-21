@@ -7,8 +7,8 @@ Phase 0 audit date: 2026-12-21. Follow `AGENTS.md` sequentially, one phase per u
 | Requirement | Status | Evidence / next phase |
 | --- | --- | --- |
 | Next.js, TypeScript, Tailwind, shadcn, Lucide | done | Installed and configured |
-| Shared design system and public shell | partial | Neutral tokens, button and theme provider exist; Phase 1 |
-| Illustrated nature identity, responsive states | missing | Phase 1 tokens and Phase 2 original artwork |
+| Shared design system and public shell | done | Nature tokens, Manrope, primitives, responsive public shell, reusable dashboard shell and states; Phase 1 |
+| Illustrated nature identity, responsive states | partial | Phase 1 palette, flat leaf mark, typography and responsive states complete; Phase 2 original environmental artwork |
 | Home and public services/categories/about/legal routes | partial | Starter `/` only; Phase 2 |
 | Better Auth and MongoDB adapter | partial | Existing server/client and catch-all; Phase 3 |
 | Live MongoDB connectivity and auth flow | blocked | Hardcoded URI; connection and end-to-end behavior unverified; Phase 3 |
@@ -28,7 +28,7 @@ Phase 0 audit date: 2026-12-21. Follow `AGENTS.md` sequentially, one phase per u
 | Phase | Status | Scope and acceptance gate | Required local commit |
 | --- | --- | --- | --- |
 | 0 | done | Inventory, current architecture, risks, environment template, baseline checks, preserve existing changes | `docs: document project architecture and delivery plan` |
-| 1 | missing | Central nature-inspired tokens, typography, primitives, layout, responsive navbar/footer, loading/empty/error/access states, keyboard/contrast checks | `chore: establish application foundation and design system` |
+| 1 | done | Central nature-inspired tokens, typography, primitives, layout, responsive navbar/footer, loading/empty/error/access states, keyboard/contrast checks | `chore: establish application foundation and design system` |
 | 2 | missing | Illustrated home, About, Services, Categories, details and CTA, privacy/terms, typed temporary category adapter until APIs exist, no fake metrics, responsive and loading/error states | `feat: build public marketing website and service pages` |
 | 3 | missing | Express/Mongo foundation, Better Auth, secure role creation, JWT, protected layouts, login/register, all three roles and invalid/expired tokens tested | `feat: implement authentication and role-based authorization` |
 | 4 | missing | Customer summary, multi-step pickup, backend snapshots/pricing, own request list/details/cancellation, active categories/areas, ownership and validation tests, profile/payment history | `feat: implement customer collection request workflow` |
@@ -62,3 +62,17 @@ Initial branch `master`, HEAD `c0fe825`. Pre-existing changes to `AGENTS.md`, `p
 - `git diff --check`: passed, with existing line-ending warnings for package files.
 
 Next phase upon user instruction: Phase 1, application foundation and design system. First recheck the working tree and baseline build; establish accessible tokens, shared UI primitives, shell, states and breakpoint checks. Defer public homepage artwork and marketing sections to Phase 2 and auth/backend implementation to Phase 3.
+
+## Phase 1 acceptance and next phase
+
+- [x] Centralized forest, natural greens, cream, warm-white, ink, yellow accent and semantic surface tokens, with readable Manrope typography, responsive utilities, medium radii and reduced-motion support. The light theme is the default; the existing dark theme shortcut uses matching semantic tokens.
+- [x] Reusable button, labeled field, input, native select, textarea, card, badge, alert, Base UI dialog, responsive table, skeleton, loading, empty, error, unauthorized and access-denied states. Form fields receive matching label and description IDs via the `Field` render callback.
+- [x] Public route group and shell with a shared brand mark, navbar, mobile navigation, footer and skip link. Existing starter page moved into the public route group with its `/` URL intact. Links for future routes will be activated with those routes. Footer supports link groups and configured contact details; no fabricated contact data.
+- [x] Reusable dashboard shell with navigation and header slots; no dashboard pages or authentication changes.
+- [x] Production build passes using vendored open-licensed Manrope instead of network font loading. Existing dependencies reused, no packages added.
+- [x] `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build` passed. Initial remote font build failed; local font resolves this dependency.
+- [x] Edge production-browser checks passed at 375, 768 and 1440 px: no horizontal overflow, correct menu mode, footer visible, cream background and Manrope font; visual screenshots reviewed. On mobile, navigation opened, focused its contents, closed on Escape and restored focus, and closed on Home selection. Existing theme hotkey worked; missing route returned HTTP 404 with a Home recovery link; no browser JavaScript errors.
+- [x] Calculated contrast for ink on cream (11.18:1), primary text on forest (7.95:1), muted text on cream (5.72:1), success (6.77:1), warning (6.29:1), danger (5.86:1), footer text (6.77:1) and input border on warm-white (3.50:1). Checked dark semantic text pairs (minimum 4.97:1). These are token checks, with broader accessibility testing in later phases.
+- [x] No test script in repository. Browser checks were temporary verification against the existing starter, not product end-to-end tests. All primitives are covered by strict typecheck; interactive dialogs and navigation were exercised in the shell. Future form/table and state integration will be checked when their pages are built.
+
+Next phase upon user instruction: Phase 2, public marketing website and service pages. Review the specified reference sites, develop the original nature illustration family and hero with the two people on the right and exactly one right-to-left recycling truck, then implement the public routes and category adapter in the existing shell.

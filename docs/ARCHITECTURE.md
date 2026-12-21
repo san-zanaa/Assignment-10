@@ -75,3 +75,20 @@ The diagram is a target design. Token verification may use the auth issuer's pub
 ## Operational risks and dependencies
 
 Immediate baseline risks are external Google Fonts downloads during Next builds, local MongoDB URI hardcoding, and incomplete auth configuration. Phase 1 should establish reliable font loading and UI baseline. Phase 3 must resolve MongoDB connection and configuration, auth integration and authorization tests. Future work requires MongoDB access and a suitable topology for atomic operations, a payment sandbox account, Cloudinary and Gemini credentials, and Google OAuth credentials only if supplied. Contact information, social accounts, service areas, categories and real impact statistics must be supplied or derived from records. Asset source/license and the user's hero reference should be reviewed before public design implementation; inspect live reference sites in Phase 2.
+
+## Phase 1 frontend foundation
+
+The inventory above records the original audit. The frontend now has a public route group at `app/(public)/` with its own layout. The existing `/` starter is its initial child. `app/layout.tsx` provides Manrope, global tokens and next-themes for all surfaces. Root loading, error and not-found files use shared states. The root auth handler and existing auth configuration are unchanged from the audit.
+
+| Location | Responsibility |
+| --- | --- |
+| `app/globals.css` | Raw nature palette, semantic light/dark tokens, Tailwind mappings, typography, focus, reduced motion, and layout utilities |
+| `app/fonts/` | Self-hosted Manrope variable font (weights 200–800) and SIL OFL 1.1 license |
+| `components/layout/` | Shared brand, typed navigation links, public navbar/footer/shell, reusable dashboard shell |
+| `components/ui/` | Button variants, Field, Input, Select, Textarea, Card, Badge, Alert, Dialog, Table, Skeleton and UI states |
+
+Use `page-container` for a fluid padded container capped at 80rem, `section-spacing` for responsive vertical sections, `text-display` for hero-scale text, `text-label` for form labels and compact headings, and `text-caption` for supporting text. Tailwind's existing mobile-first breakpoints are 640, 768, 1024, 1280 and 1536 px; public navigation switches to its desktop mode at 1024 px. The dashboard shell uses a stacked layout on smaller screens and a sidebar at 1024 px. Dashboard role layouts will mount it when protected routes exist.
+
+Use semantic colors (`bg-background`, `bg-card`, `text-foreground`, `text-muted-foreground`, `bg-primary`, `text-primary-foreground`) for surfaces and controls and raw nature tokens for artwork. Use text in badges/alerts to explain status. Use Lucide icons consistently and give icon-only interactive controls accessible names. `Field` supplies its render callback with the input ID, required flag, `aria-invalid` and `aria-describedby`; spread these on the control. For dialogs, include `DialogTitle` and a description where appropriate. Give tables a caption or accessible name and use proper header scopes. Access states are display components; role guards and API authorization belong to Phase 3.
+
+Manrope was downloaded from the official Google Fonts repository. The license accompanies the unchanged font binary. The font is built with `next/font/local`, which resolves the Phase 0 remote-font build risk. [Font source](https://github.com/google/fonts/tree/main/ofl/manrope)
