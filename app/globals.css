@@ -205,16 +205,16 @@
 }
 
 /* Keep the full landscape composition when space is narrow; wide screens
-   place the text directly over the full-bleed background video. */
+   place the text directly over the full-bleed background image. */
 .hero-banner {
-  padding-bottom: 55.88vw;
+  padding-bottom: 56.28vw;
 }
 
 .hero-banner-media {
   position: absolute;
   inset-inline: 0;
   bottom: 0;
-  aspect-ratio: 553 / 309;
+  aspect-ratio: 1672 / 941;
   overflow: hidden;
 }
 
@@ -248,7 +248,7 @@
 
 @media (min-width: 1024px) {
   .hero-banner {
-    min-height: clamp(36rem, 55.88vw, 54rem);
+    min-height: clamp(36rem, 56.28vw, 54rem);
     padding-bottom: 0;
   }
 

@@ -97,7 +97,7 @@ Next phase upon user instruction: Phase 3, authentication and role-based authori
 The project owner requested section-by-section review and individual local commits before moving to the next section. The website brand is EcoCycle, using the existing `public/assets/logo.gif`. Preserve the existing implementation and review/refine each section in this order:
 
 - [x] Navbar (EcoCycle brand, supplied logo, centered desktop navigation, account actions and mobile menu).
-- [x] Hero (full-width background video derived from supplied GIF artwork, headline and CTAs on the left, single truck moving right to left, stationary people and scenery, pause/play and reduced-motion support). On narrow screens the full landscape is anchored below the left-aligned text to preserve both characters.
+- [x] Hero (full-width supplied `public/assets/hero.png` still image at 1672 × 941, headline and CTAs on the left). On narrow screens the full landscape is anchored below the left-aligned text to preserve both characters. Lint, typecheck, production build and image optimization endpoint passed. Local headless browsers failed to start, so visual verification of the replacement is pending.
 - [ ] Waste categories.
 - [ ] Why choose us.
 - [ ] How it works.

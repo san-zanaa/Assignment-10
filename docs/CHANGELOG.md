@@ -1,5 +1,10 @@
 # Changelog
 
+## Public website section review — Hero image replacement
+
+- Replaced the video banner with the supplied 1672 × 941 PNG, using responsive Next.js image optimization and preload. Removed video playback controls and matched the narrow-screen layout to the new image aspect ratio.
+- Lint, typecheck, production build and the image optimization endpoint passed. Headless Chrome and Edge failed to start in the local environment; visual browser verification remains pending.
+
 ## Public website section review — Hero
 
 - Converted the supplied hero artwork into a full-bleed silent looping WebM background, with the EcoCycle headline and collection/service CTAs over the left side. The scene and both people stay stationary while exactly one truck travels right to left.
