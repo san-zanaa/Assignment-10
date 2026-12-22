@@ -1,5 +1,10 @@
 # Changelog
 
+## Public website section review — Full-footer forest backdrop
+
+- Extended the forest illustration behind the entire footer, including its content and legal bar, and removed the dedicated illustration gap. Muted the artwork to maintain contrast against overlaid text. The desktop footer is now 347 px tall at 1440 px.
+- Lint, typecheck, production build and eight responsive browser checks passed, including full-width and full-height background coverage, all 15 links, keyboard navigation and reduced-motion logo behavior.
+
 ## Public website section review — Compact footer
 
 - Reduced footer spacing, illustration height and legal-bar padding while retaining its logo, navigation, contact notice and forest-green design. The two-column mobile layout now extends to 320 px.

@@ -109,18 +109,18 @@ export function PublicFooter({
   const socialLinks = getPublicSocialLinks()
 
   return (
-    <footer className="bg-forest text-warm-white">
-      <div className="relative isolate overflow-hidden">
-        <Image
-          src="/illustrations/footer-grove.svg"
-          width={1440}
-          height={72}
-          alt=""
-          unoptimized
-          className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-12 w-full object-cover object-bottom opacity-55 sm:h-16 lg:object-fill"
-        />
+    <footer className="relative isolate overflow-hidden bg-forest text-warm-white">
+      <Image
+        src="/illustrations/footer-grove.svg"
+        fill
+        sizes="100vw"
+        alt=""
+        unoptimized
+        className="pointer-events-none -z-10 object-cover object-bottom opacity-25"
+      />
 
-        <div className="page-container grid grid-cols-1 gap-x-4 gap-y-6 pt-8 pb-14 min-[320px]:grid-cols-2 sm:gap-x-6 sm:pt-10 sm:pb-18 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)_minmax(0,1fr)_minmax(0,1fr)] lg:gap-x-8">
+      <div className="relative">
+        <div className="page-container grid grid-cols-1 gap-x-4 gap-y-6 pt-8 pb-7 min-[320px]:grid-cols-2 sm:gap-x-6 sm:pt-10 sm:pb-9 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)_minmax(0,1fr)_minmax(0,1fr)] lg:gap-x-8">
           <div className="min-w-0 min-[320px]:max-sm:col-span-2">
             <Brand className="flex gap-2 text-warm-white focus-visible:outline-lime [&_picture]:rounded-lg [&_picture]:bg-warm-white" />
             <p className="mt-2 max-w-xs leading-relaxed text-mint">
@@ -223,7 +223,7 @@ export function PublicFooter({
         </div>
       </div>
 
-      <div className="border-t border-light-green/30 bg-ink">
+      <div className="relative border-t border-light-green/30 bg-ink/45">
         <div className="page-container flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
           <p className="text-sm text-mint">
             © {new Date().getFullYear()} EcoCycle · Smart Waste Collection &amp;
