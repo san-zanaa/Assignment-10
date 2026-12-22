@@ -39,7 +39,11 @@ const links = [
     label: "Payment History",
     icon: Wallet,
   },
-  { href: "#impact", label: "Recycling Impact", icon: Leaf },
+  {
+    href: "/dashboard/recycling-impact",
+    label: "Recycling Impact",
+    icon: Leaf,
+  },
   { href: "#profile", label: "Profile", icon: UserRound },
 ]
 
