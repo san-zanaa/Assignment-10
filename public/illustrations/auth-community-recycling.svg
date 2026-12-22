@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 1000" fill="none">
+<style>
+  .sway { animation: sway 7s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  .sway-2 { animation-delay: 2.5s; }
+  .sway-3 { animation-delay: 4.5s; }
+  @keyframes sway {
+    0%, 100% { transform: rotate(-5deg) translateY(0); }
+    50% { transform: rotate(5deg) translateY(-7px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sway { animation: none; }
+  }
+</style>
+<!-- sky accents on the forest panel -->
+<circle cx="620" cy="110" r="54" fill="#f4c34e" opacity=".9"/>
+<path d="M470 160q10-11 21 0m0 0q10-11 21 0" stroke="#ddf0d2" stroke-width="4" stroke-linecap="round"/>
+<path d="M530 210q8-9 17 0m0 0q8-9 17 0" stroke="#ddf0d2" stroke-width="3.5" stroke-linecap="round"/>
+<g class="sway">
+  <path d="M580 300C592 280 616 278 628 292C614 310 592 312 580 300Z" fill="#83c96b"/>
+  <path d="M584 299L624 292" stroke="#218b4e" stroke-width="3" stroke-linecap="round"/>
+</g>
+<g class="sway sway-2">
+  <path d="M690 235C702 215 726 213 738 227C724 245 702 247 690 235Z" fill="#b9d96b"/>
+  <path d="M694 234L734 227" stroke="#218b4e" stroke-width="3" stroke-linecap="round"/>
+</g>
+<g class="sway sway-3">
+  <path d="M505 360C515 343 535 341 545 353C533 368 515 370 505 360Z" fill="#ddf0d2"/>
+  <path d="M508 359L542 353" stroke="#218b4e" stroke-width="2.5" stroke-linecap="round"/>
+</g>
+<!-- layered hills -->
+<path d="M0 640Q150 555 320 605Q480 655 620 590Q690 560 760 585V1000H0Z" fill="#b9d96b"/>
+<path d="M0 745Q170 675 350 730Q520 782 760 715V1000H0Z" fill="#83c96b"/>
+<path d="M0 862Q210 805 430 855Q610 896 760 850V1000H0Z" fill="#39a85a"/>
+<!-- tree -->
+<path d="M118 878Q112 800 122 726H158Q150 806 156 878Z" fill="#145b36"/>
+<path d="M142 786Q180 764 206 736" stroke="#145b36" stroke-width="15" stroke-linecap="round"/>
+<circle cx="150" cy="650" r="92" fill="#218b4e"/>
+<circle cx="215" cy="702" r="64" fill="#39a85a"/>
+<circle cx="88" cy="708" r="58" fill="#39a85a"/>
+<circle cx="128" cy="594" r="56" fill="#83c96b"/>
+<circle cx="198" cy="618" r="40" fill="#b9d96b"/>
+<!-- person carrying a recyclable bag -->
+<ellipse cx="272" cy="940" rx="40" ry="8" fill="#218b4e" opacity=".55"/>
+<path d="M258 880L252 930M282 880L292 930" stroke="#145b36" stroke-width="16" stroke-linecap="round"/>
+<ellipse cx="246" cy="932" rx="11" ry="5" fill="#145b36"/>
+<ellipse cx="298" cy="932" rx="11" ry="5" fill="#145b36"/>
+<path d="M252 824Q268 815 286 823L291 880H248Z" fill="#145b36"/>
+<path d="M284 834L300 872" stroke="#145b36" stroke-width="13" stroke-linecap="round"/>
+<circle cx="268" cy="800" r="22" fill="#fffcf5"/>
+<path d="M247 798Q248 776 268 776Q288 776 289 798Q280 789 268 789Q256 789 247 798Z" fill="#145b36"/>
+<path d="M300 876Q311 864 322 876" stroke="#145b36" stroke-width="4" fill="none" stroke-linecap="round"/>
+<rect x="288" y="874" width="46" height="56" rx="8" fill="#b9d96b"/>
+<path d="M300 900L313 922L287 922Z" stroke="#145b36" stroke-width="4" fill="none" stroke-linejoin="round"/>
+<!-- bins -->
+<ellipse cx="400" cy="942" rx="46" ry="8" fill="#218b4e" opacity=".55"/>
+<path d="M364 872H436L429 936H371Z" fill="#145b36"/>
+<rect x="388" y="846" width="24" height="10" rx="5" fill="#218b4e"/>
+<path d="M356 856H444L438 874H362Z" fill="#218b4e"/>
+<path d="M400 892L413 916H387Z" stroke="#b9d96b" stroke-width="4.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="522" cy="938" rx="44" ry="8" fill="#218b4e" opacity=".55"/>
+<path d="M490 862H554L546 934H498Z" fill="#218b4e"/>
+<rect x="510" y="838" width="26" height="10" rx="5" fill="#145b36"/>
+<path d="M482 846H562L556 864H488Z" fill="#145b36"/>
+<path d="M522 888L535 912H509Z" stroke="#fffcf5" stroke-width="4.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<!-- person placing a bottle into the bin -->
+<ellipse cx="622" cy="940" rx="42" ry="8" fill="#218b4e" opacity=".55"/>
+<path d="M610 878L606 930M632 878L640 930" stroke="#145b36" stroke-width="17" stroke-linecap="round"/>
+<ellipse cx="600" cy="932" rx="11" ry="5" fill="#145b36"/>
+<ellipse cx="646" cy="932" rx="11" ry="5" fill="#145b36"/>
+<path d="M600 818Q618 808 638 816L644 878H596Z" fill="#145b36"/>
+<path d="M636 830L646 862" stroke="#145b36" stroke-width="14" stroke-linecap="round"/>
+<path d="M604 830L562 848" stroke="#145b36" stroke-width="15" stroke-linecap="round"/>
+<g transform="translate(546 836) rotate(-32)">
+  <rect width="15" height="25" rx="4" fill="#ddf0d2"/>
+  <rect x="4" y="-7" width="7" height="8" rx="2" fill="#ddf0d2"/>
+</g>
+<circle cx="618" cy="792" r="24" fill="#fffcf5"/>
+<path d="M595 790Q596 766 618 766Q640 766 641 790Q632 780 618 780Q604 780 595 790Z" fill="#145b36"/>
+<circle cx="608" cy="793" r="2.5" fill="#173b2a"/>
+<path d="M603 802Q608 807 614 803" stroke="#173b2a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<!-- ground details -->
+<g stroke="#145b36" stroke-width="4" fill="none" stroke-linecap="round">
+  <path d="M62 968q3-13 1-19M69 968q8-10 14-13M76 968q0-8 5-15"/>
+  <path d="M700 956q3-13 1-19M707 956q8-10 14-13M714 956q0-8 5-15"/>
+  <path d="M466 976q3-11 1-17M473 976q7-9 13-12"/>
+</g>
+<g fill="#fffcf5">
+  <circle cx="118" cy="952" r="5"/>
+  <circle cx="668" cy="972" r="5"/>
+</g>
+<g fill="#f4c34e">
+  <circle cx="176" cy="974" r="4.5"/>
+  <circle cx="596" cy="962" r="4.5"/>
+</g>
+</svg>
