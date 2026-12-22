@@ -1,0 +1,70 @@
+"use server"
+
+import { headers } from "next/headers"
+import { revalidatePath } from "next/cache"
+import { z } from "zod"
+import { auth } from "@/lib/auth"
+import { customerApi } from "@/lib/customer-api"
+import { getSessionUser } from "@/lib/session"
+import { readRole } from "@/lib/roles"
+
+type ActionResult = { success: boolean; message: string }
+const operatorIdSchema = z.string().trim().min(1).max(128).regex(/^[A-Za-z0-9_-]+$/)
+const operatorCreateSchema = z.object({
+  name: z.string().trim().min(2).max(100),
+  email: z.email().trim().toLowerCase(),
+  password: z.string().min(8).max(128),
+}).strict()
+
+export async function createOperatorAccount(input: { name: string; email: string; password: string }): Promise<ActionResult> {
+  const user = await getSessionUser()
+  if (!user || readRole(user) !== "admin") return { success: false, message: "Sign in with an Admin account to create operators." }
+  const parsed = operatorCreateSchema.safeParse(input)
+  if (!parsed.success) return { success: false, message: "Enter a valid name, email and password of at least 8 characters." }
+  try {
+    const result = await auth.api.createUser({
+      headers: await headers(),
+      body: { ...parsed.data, role: "operator" },
+    })
+    revalidatePath("/admin/operators")
+    return { success: true, message: `Operator account created for ${result.user.email}.` }
+  } catch (error) {
+    const status = typeof error === "object" && error !== null && "status" in error ? Number(error.status) : 0
+    const body = typeof error === "object" && error !== null && "body" in error && typeof error.body === "object" && error.body !== null ? error.body as { message?: string; code?: string } : undefined
+    if (body?.code === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL" || body?.code === "USER_ALREADY_EXISTS")
+      return { success: false, message: "An account with that email already exists." }
+    if (status === 401 || status === 403) return { success: false, message: "Your Admin authorization is unavailable. Sign in again." }
+    return { success: false, message: "The operator account could not be created. Check the details and try again." }
+  }
+}
+
+async function updateOperator(id: string, path: "profile" | "status", body: Record<string, string | boolean>): Promise<ActionResult> {
+  const user = await getSessionUser()
+  if (!user || readRole(user) !== "admin") return { success: false, message: "Sign in with an Admin account to manage operators." }
+  const parsedId = operatorIdSchema.safeParse(id)
+  if (!parsedId.success) return { success: false, message: "Invalid operator ID." }
+  try {
+    const result = await customerApi(`/api/admin/operators/${encodeURIComponent(parsedId.data)}/${path}`, {
+      method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    })
+    const payload = await result.json() as { success: boolean; message?: string }
+    if (!result.ok || !payload.success) return { success: false, message: payload.message || "The operator update was not saved." }
+    revalidatePath("/admin/operators")
+    revalidatePath(`/admin/operators/${encodeURIComponent(parsedId.data)}`)
+    revalidatePath("/admin/requests")
+    return { success: true, message: path === "profile" ? "Operator name updated." : "Operator account status updated." }
+  } catch {
+    return { success: false, message: "The operator service is unavailable. Try again." }
+  }
+}
+
+export async function updateOperatorName(id: string, name: string) {
+  if (typeof name !== "string" || name.trim().length < 2 || name.trim().length > 100)
+    return { success: false, message: "Enter a name between 2 and 100 characters." }
+  return updateOperator(id, "profile", { name: name.trim() })
+}
+
+export async function setOperatorActive(id: string, active: boolean) {
+  if (typeof active !== "boolean") return { success: false, message: "Choose a valid account status." }
+  return updateOperator(id, "status", { active })
+}

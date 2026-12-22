@@ -2,6 +2,9 @@ import { betterAuth } from "better-auth"
 import { MongoClient } from "mongodb"
 import { mongodbAdapter } from "@better-auth/mongo-adapter"
 import { jwt } from "better-auth/plugins"
+import { admin } from "better-auth/plugins/admin"
+import { defaultAc } from "better-auth/plugins/admin/access"
+import { APIError, createAuthMiddleware } from "better-auth/api"
 import { readRole } from "@/lib/roles"
 
 const mongoUri = process.env.MONGODB_URL || "mongodb://localhost:27017/database"
@@ -16,6 +19,15 @@ export const auth = betterAuth({
     enabled: true,
   },
   plugins: [
+    admin({
+      defaultRole: "customer",
+      adminRoles: ["admin"],
+      roles: {
+        admin: defaultAc.newRole({ user: ["create", "set-role"] }),
+        customer: defaultAc.newRole({ user: [] }),
+        operator: defaultAc.newRole({ user: [] }),
+      },
+    }),
     jwt({
       disableSettingJwtHeader: true,
       jwks: { keyPairConfig: { alg: "EdDSA", crv: "Ed25519" } },
@@ -45,5 +57,15 @@ export const auth = betterAuth({
         input: false,
       },
     },
+  },
+  hooks: {
+    before: createAuthMiddleware(async (context) => {
+      const isAdminPath = context.path.includes("/admin/")
+      if (!isAdminPath) return
+      const isOperatorCreation = context.path.endsWith("/admin/create-user") && context.body?.role === "operator"
+      if (!isOperatorCreation) {
+        throw APIError.fromStatus("FORBIDDEN", { message: "Admin account management is limited to creating operator accounts." })
+      }
+    }),
   },
 })
