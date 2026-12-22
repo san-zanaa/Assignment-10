@@ -33,7 +33,7 @@ const links = [
     label: "Request Waste Pickup",
     icon: Truck,
   },
-  { href: "#requests", label: "My Requests", icon: ClipboardList },
+  { href: "/dashboard/my-requests", label: "My Requests", icon: ClipboardList },
   { href: "#payments", label: "Payment History", icon: Wallet },
   { href: "#impact", label: "Recycling Impact", icon: Leaf },
   { href: "#profile", label: "Profile", icon: UserRound },
@@ -98,7 +98,11 @@ export function DashboardShell({
     () => window.location.hash || "#overview",
     () => "#overview"
   )
-  const active = overviewPage ? hash : pathname
+  const active = overviewPage
+    ? hash
+    : pathname.startsWith("/dashboard/my-requests")
+      ? "/dashboard/my-requests"
+      : pathname
   const initials =
     name
       .trim()
