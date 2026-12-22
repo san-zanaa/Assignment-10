@@ -1,0 +1,67 @@
+"use client"
+
+import { useState, useTransition } from "react"
+import { useRouter } from "next/navigation"
+import { Check, CalendarClock, UserRoundCog, X } from "lucide-react"
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Select } from "@/components/ui/select"
+import { buttonVariants } from "@/components/ui/button"
+import type { AdminRequest, EligibleOperator } from "@/lib/admin-requests"
+import { runAdminRequestAction, type AdminRequestAction } from "@/app/admin/requests/actions"
+
+function localDateTimeDefaults() {
+  const now = new Date(Date.now() + 60 * 60 * 1000)
+  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000)
+  return { date: local.toISOString().slice(0, 10), time: "09:00" }
+}
+
+function ActionDialog({
+  request, action, operators = [],
+}: { request: AdminRequest; action: AdminRequestAction; operators?: EligibleOperator[] }) {
+  const router = useRouter()
+  const [pending, startTransition] = useTransition()
+  const [message, setMessage] = useState("")
+  const defaults = localDateTimeDefaults()
+  const titles = { approve: "Approve request", reject: "Reject request", assign: "Assign operator and schedule pickup", schedule: "Update pickup schedule" }
+  function submit(formData: FormData) {
+    const payload: Record<string, string> = {}
+    if (action === "reject") payload.reason = String(formData.get("reason") || "").trim()
+    if (action === "assign") payload.operatorId = String(formData.get("operatorId") || "")
+    if (action === "assign" || action === "schedule") {
+      payload.scheduledDate = String(formData.get("scheduledDate") || "")
+      payload.scheduledTime = String(formData.get("scheduledTime") || "")
+    }
+    setMessage("")
+    startTransition(async () => {
+      const result = await runAdminRequestAction(request.requestNumber, action, payload)
+      setMessage(result.message)
+      if (result.success) router.refresh()
+    })
+  }
+  const dateTimeFields = action === "assign" || action === "schedule"
+  return <Dialog>
+    <DialogTrigger className={buttonVariants({ variant: action === "reject" ? "outline" : "default", size: "sm" })}>
+      {action === "approve" ? <Check aria-hidden="true" /> : action === "reject" ? <X aria-hidden="true" /> : action === "assign" ? <UserRoundCog aria-hidden="true" /> : <CalendarClock aria-hidden="true" />}
+      {action === "approve" ? "Approve" : action === "reject" ? "Reject" : action === "assign" ? request.operator ? "Reassign / schedule" : "Assign & schedule" : "Reschedule"}
+    </DialogTrigger>
+    <DialogContent>
+      <DialogTitle>{titles[action]}</DialogTitle>
+      <DialogDescription>Request {request.requestNumber}. The server checks the current request state before saving.</DialogDescription>
+      <form action={submit} className="mt-5 grid gap-4">
+        {action === "reject" && <label className="grid gap-1.5 text-sm font-semibold">Reason<textarea name="reason" minLength={10} maxLength={500} required rows={4} className="min-h-24 rounded-lg border bg-background px-3 py-2 text-sm font-normal" placeholder="Explain why this request cannot be accepted." /></label>}
+        {action === "assign" && <label className="grid gap-1.5 text-sm font-semibold">Operator<Select name="operatorId" required defaultValue=""><option value="" disabled>Select an active operator</option>{operators.map((operator) => <option key={operator.id} value={operator.id}>{operator.name}{operator.email ? ` · ${operator.email}` : ""}</option>)}</Select>{!operators.length && <span className="text-xs font-normal text-muted-foreground">No active operators are available.</span>}</label>}
+        {dateTimeFields && <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1.5 text-sm font-semibold">Pickup date<Input name="scheduledDate" type="date" required defaultValue={defaults.date} /></label><label className="grid gap-1.5 text-sm font-semibold">Pickup time<Input name="scheduledTime" type="time" required defaultValue={defaults.time} /></label></div>}
+        {action === "approve" && <p className="rounded-lg bg-secondary p-3 text-sm">This moves the request to Approved. Assign an operator and schedule it as a separate step.</p>}
+        {message && <p role="status" className="text-sm text-destructive">{message}</p>}
+        <button type="submit" disabled={pending || (action === "assign" && !operators.length)} className={buttonVariants({ size: "lg" })}>{pending ? "Saving…" : titles[action]}</button>
+      </form>
+    </DialogContent>
+  </Dialog>
+}
+
+export function AdminRequestActions({ request, operators }: { request: AdminRequest; operators: EligibleOperator[] }) {
+  const allowed = request.status === "REQUESTED" ? ["approve", "reject"] as const : request.status === "APPROVED" ? ["assign"] as const : request.status === "SCHEDULED" ? ["assign", "schedule"] as const : []
+  if (!allowed.length) return <p className="text-sm text-muted-foreground">No admin actions are available for this request status.</p>
+  return <div className="flex flex-wrap gap-2">{allowed.map((action) => <ActionDialog key={action} request={request} action={action} operators={operators} />)}</div>
+}
