@@ -1,35 +1,194 @@
+"use client"
+
 import type { ReactNode } from "react"
+import { useState, useSyncExternalStore } from "react"
+import Link from "next/link"
+import {
+  LayoutGrid,
+  Truck,
+  ClipboardList,
+  Wallet,
+  Leaf,
+  UserRound,
+  Menu,
+  ArrowUpRight,
+} from "lucide-react"
 import { Brand } from "./brand"
-import { NavigationLinks, type NavigationLink } from "./navigation"
+import { SignOutButton } from "@/components/auth/sign-out-button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
+import { buttonVariants } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
+
+const links = [
+  { href: "#overview", label: "Overview", icon: LayoutGrid },
+  { href: "#pickup", label: "Request Waste Pickup", icon: Truck },
+  { href: "#requests", label: "My Requests", icon: ClipboardList },
+  { href: "#payments", label: "Payment History", icon: Wallet },
+  { href: "#impact", label: "Recycling Impact", icon: Leaf },
+  { href: "#profile", label: "Profile", icon: UserRound },
+]
+
+function subscribeToHash(callback: () => void) {
+  window.addEventListener("hashchange", callback)
+  return () => window.removeEventListener("hashchange", callback)
+}
+
+function DashboardNavigation({
+  active,
+  onSelect,
+}: {
+  active: string
+  onSelect: (href: string) => void
+}) {
+  return (
+    <nav aria-label="Customer dashboard navigation">
+      <ul className="grid gap-1.5">
+        {links.map(({ href, label, icon: Icon }) => (
+          <li key={href}>
+            <a
+              href={href}
+              onClick={() => onSelect(href)}
+              aria-current={active === href ? "location" : undefined}
+              className={cn(
+                "flex min-h-12 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-sidebar-ring",
+                active === href
+                  ? "bg-sidebar-primary text-sidebar-primary-foreground"
+                  : "text-mint hover:bg-sidebar-border hover:text-warm-white"
+              )}
+            >
+              <Icon aria-hidden="true" className="size-5 shrink-0" />
+              {label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}
 
 export function DashboardShell({
   children,
-  links,
-  header,
+  name,
 }: {
   children: ReactNode
-  links: readonly NavigationLink[]
-  header?: ReactNode
+  name: string
 }) {
+  const [open, setOpen] = useState(false)
+  const active = useSyncExternalStore(
+    subscribeToHash,
+    () => window.location.hash || "#overview",
+    () => "#overview"
+  )
+  const initials =
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase())
+      .join("") || "C"
+
+  function select() {
+    setOpen(false)
+  }
+
+  const sidebar = (
+    <>
+      <Brand className="mb-10 gap-2 text-warm-white focus-visible:outline-sidebar-ring [&_picture]:rounded-lg [&_picture]:bg-warm-white" />
+      <p className="mb-3 px-3 text-xs font-bold tracking-wider text-mint uppercase">
+        Customer workspace
+      </p>
+      <DashboardNavigation active={active} onSelect={select} />
+      <div className="mt-auto space-y-4 pt-10">
+        <Link
+          href="/"
+          className="flex items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold text-mint hover:bg-sidebar-border hover:text-warm-white"
+        >
+          Visit website <ArrowUpRight aria-hidden="true" className="size-4" />
+        </Link>
+        <div className="border-t border-sidebar-border pt-4">
+          <SignOutButton label="Logout" className="h-11 w-full justify-start border-sidebar-border bg-transparent text-warm-white hover:bg-sidebar-border hover:text-warm-white focus-visible:outline-sidebar-ring" />
+        </div>
+      </div>
+    </>
+  )
+
   return (
-    <div className="min-h-svh lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
+    <div className="min-h-svh bg-background lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)] xl:grid-cols-[17rem_minmax(0,1fr)]">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-3 focus:text-primary-foreground"
       >
         Skip to content
       </a>
-      <aside className="bg-sidebar p-4 text-sidebar-foreground lg:sticky lg:top-0 lg:h-svh lg:overflow-y-auto">
-        <Brand className="mb-4 focus-visible:outline-sidebar-ring" />
-        <nav aria-label="Dashboard navigation">
-          <NavigationLinks links={links} sidebar className="lg:flex-col" />
-        </nav>
+      <aside className="hidden min-w-0 flex-col bg-sidebar px-5 py-6 text-sidebar-foreground lg:sticky lg:top-0 lg:flex lg:h-svh lg:overflow-y-auto">
+        {sidebar}
       </aside>
       <div className="min-w-0">
-        {header && (
-          <header className="border-b bg-card p-4 sm:px-8">{header}</header>
-        )}
-        <main id="main-content" tabIndex={-1} className="min-w-0 p-4 sm:p-8">
+        <header className="sticky top-0 z-30 flex min-h-17 items-center justify-between gap-3 border-b bg-card px-4 py-3 sm:px-7 lg:px-8">
+          <div className="flex min-w-0 items-center gap-3">
+            <Dialog open={open} onOpenChange={setOpen}>
+              <DialogTrigger
+                aria-label="Open dashboard navigation"
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "icon" }),
+                  "shrink-0 lg:hidden"
+                )}
+              >
+                <Menu aria-hidden="true" className="size-5" />
+              </DialogTrigger>
+              <DialogContent className="flex min-h-[min(36rem,85svh)] max-w-xs flex-col bg-sidebar pr-6 text-sidebar-foreground [&>button]:text-warm-white">
+                <DialogTitle className="sr-only">
+                  Customer dashboard menu
+                </DialogTitle>
+                <DialogDescription className="sr-only">
+                  Navigate your EcoCycle account.
+                </DialogDescription>
+                {sidebar}
+              </DialogContent>
+            </Dialog>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-muted-foreground">
+                Customer dashboard
+              </p>
+              <p className="truncate text-base font-extrabold sm:text-lg">
+                {links.find((link) => link.href === active)?.label ||
+                  "Overview"}
+              </p>
+            </div>
+          </div>
+          <a
+            href="#profile"
+            onClick={select}
+            className="flex min-w-0 items-center gap-2 rounded-lg p-1.5 transition-colors hover:bg-secondary sm:gap-3"
+            aria-label={`View profile for ${name}`}
+          >
+            <span
+              aria-hidden="true"
+              className="grid size-10 shrink-0 place-items-center rounded-full bg-secondary text-sm font-extrabold text-primary"
+            >
+              {initials}
+            </span>
+            <span className="min-w-0">
+              <span className="block max-w-18 truncate text-sm font-bold sm:max-w-44">
+                {name}
+              </span>
+              <span className="hidden text-xs text-muted-foreground sm:block">
+                Customer
+              </span>
+            </span>
+          </a>
+        </header>
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="mx-auto max-w-[96rem] min-w-0 space-y-7 p-4 sm:p-7 lg:p-8 [&_[id]]:scroll-mt-24"
+        >
           {children}
         </main>
       </div>

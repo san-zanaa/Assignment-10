@@ -1,5 +1,12 @@
 # Project plan
 
+## Customer dashboard overview (Phase 4)
+
+- [x] Responsive customer workspace, session-backed profile, collection summary, recent request details and paginated payment history, recycling impact and quick navigation.
+- [x] Express read-only overview endpoint with Better Auth JWT verification, live session and customer-role checks, customer-owned aggregation and genuine loading, empty and error states. No live pickup, payment or recycling records existed at inspection.
+- [x] Verified isolated MongoDB data, ownership and role boundaries, logout revocation, verified payment aggregation, pagination, and responsive browser checks (320, 768, 1440 px). Lint, typecheck, frontend production build and Express syntax checks passed.
+- [ ] Next customer phase: implement the real pickup request creation workflow using active categories, service areas and saved backend prices. Profile editing, notification delivery, payments and recycling operations remain in their assigned phases.
+
 ## Sign-in page refinement (Phase 3)
 
 - [x] Responsive illustrated sign-in page matching the signup palette and shared components, with real email/password authentication and session-supported Remember Me.

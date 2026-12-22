@@ -1,5 +1,12 @@
 # Changelog
 
+## Customer dashboard overview
+
+- Created a responsive customer workspace with a forest sidebar, mobile menu, account header, real request and payment metrics, quick actions, recent request details, paginated requests and payment history, recycling totals and session-backed profile.
+- Added a read-only `GET /api/customer/dashboard` endpoint to the separate Express repository. Better Auth issues short-lived JWTs; Express verifies the key, issuer, audience, expiry, live session and customer role and scopes MongoDB queries to the authenticated user.
+- Initial domain collections are empty, so the dashboard shows genuine empty states. Pickup booking is explicitly unavailable until its operational workflow is implemented; no fabricated records, payment or impact claims were added.
+- Passed lint, typecheck, production build, Express syntax checks, isolated two-customer MongoDB tests, role and anonymous access denial, logout revocation, and Edge checks at 320, 768 and 1440 px including loading, empty, error, pagination and navigation behavior.
+
 ## Premium sign-in page
 
 - Redesigned the sign-in page with a responsive illustrated forest panel, accessible form controls, password visibility and Remember Me. Reused the existing Better Auth email/password and session system.

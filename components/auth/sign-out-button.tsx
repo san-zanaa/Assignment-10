@@ -6,7 +6,7 @@ import { Loader2, LogOut } from "lucide-react"
 import { authClient } from "@/lib/auth-client"
 import { Button } from "@/components/ui/button"
 
-export function SignOutButton({ className }: { className?: string }) {
+export function SignOutButton({ className, label = "Sign out" }: { className?: string; label?: string }) {
   const router = useRouter()
   const [pending, setPending] = useState(false)
 
@@ -39,7 +39,7 @@ export function SignOutButton({ className }: { className?: string }) {
       ) : (
         <LogOut aria-hidden="true" />
       )}
-      Sign out
+      {label}
     </Button>
   )
 }
