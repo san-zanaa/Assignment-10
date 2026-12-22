@@ -1,5 +1,10 @@
 # Changelog
 
+## Public website section review — Service areas design revision
+
+- Reworked the section after owner feedback with a centered heading and a continuous panoramic illustration above a compact, light coverage strip. Created an original local SVG of a neighbourhood collection route using the brand palette, with a central location marker, collection truck, houses and trees.
+- Preserved the planned Bangladesh coverage, unpublished-coverage notice and collection journey link. Verified lint, typecheck, production build, illustration loading and responsive layout at 1440, 1280, 1024, 768, 640, 375, 320 and 280 px, along with hover, reduced motion, keyboard navigation, shared Services section and footer anchor. No visible overflow or runtime exceptions.
+
 ## Public website section review — Service areas redesign
 
 - Redesigned the section with a stronger headline and subtitle, a large framed illustration of a neighbourhood collection route, and a forest-green planned-coverage card with subtle botanical detail and lime accents. Stacked the coverage information first on narrow screens and added restrained map and CTA hover interactions that respect reduced-motion preferences.

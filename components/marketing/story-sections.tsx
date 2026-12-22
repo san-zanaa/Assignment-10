@@ -125,84 +125,75 @@ export function ServiceAreas() {
     <section
       id="service-areas"
       aria-labelledby="service-areas-heading"
-      className="section-spacing bg-background"
+      className="section-spacing bg-card"
     >
       <div className="page-container">
-        <header className="mb-8 grid gap-4 sm:mb-10 lg:grid-cols-[1.25fr_0.75fr] lg:items-end lg:gap-10">
-          <div>
-            <p className="mb-3 text-label tracking-widest text-primary uppercase">
-              Service areas
-            </p>
-            <h2
-              id="service-areas-heading"
-              className="max-w-xl text-3xl text-pretty sm:text-4xl lg:text-5xl"
-            >
-              Waste collection, closer to home.
-            </h2>
-          </div>
-          <p className="max-w-lg text-base leading-relaxed text-muted-foreground sm:text-lg">
-            Cleaner neighbourhoods start with convenient local collection. We
-            are planning pickups around confirmed service areas in Bangladesh.
+        <header className="mx-auto mb-8 max-w-2xl text-center sm:mb-10">
+          <p className="mb-3 text-label tracking-widest text-primary uppercase">
+            Service areas
+          </p>
+          <h2
+            id="service-areas-heading"
+            className="text-3xl text-balance sm:text-4xl lg:text-5xl"
+          >
+            A greener neighbourhood starts here.
+          </h2>
+          <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+            Collection will be organised around confirmed service areas in
+            Bangladesh. Discover how a local pickup will work.
           </p>
         </header>
 
-        <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-[1.2fr_0.8fr] lg:items-stretch">
-          <article className="relative isolate flex min-w-0 flex-col overflow-hidden rounded-2xl bg-forest p-6 text-warm-white sm:p-8 lg:order-2 lg:p-9">
-            <Leaf
-              aria-hidden="true"
-              className="pointer-events-none absolute -right-8 -bottom-12 -z-10 size-56 -rotate-12 text-light-green/15"
-              strokeWidth={0.8}
+        <div className="overflow-hidden rounded-2xl border bg-background sm:rounded-3xl">
+          <figure className="group relative aspect-[16/10] overflow-hidden bg-mint md:aspect-[20/7]">
+            <Image
+              src="/illustrations/service-areas-landscape.svg"
+              fill
+              sizes="(min-width: 1280px) 1184px, 100vw"
+              alt="Illustration of a collection truck following a winding route past homes and trees."
+              unoptimized
+              className="object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-[1.015]"
             />
-            <div className="mb-6 flex items-center gap-3">
-              <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-lime text-ink">
-                <MapPin aria-hidden="true" className="size-6" />
-              </span>
-              <p className="text-sm leading-snug font-bold text-mint">
-                Coverage updates pending
-              </p>
-            </div>
-            <p className="mb-2 text-sm font-semibold text-mint">
-              Planned coverage
-            </p>
-            <h3 className="text-3xl sm:text-4xl">Bangladesh</h3>
-            <p className="mt-4 max-w-sm leading-relaxed text-mint">
-              Verified service areas and collection schedules will appear here
-              once they are published. Until then, explore how to prepare for
-              your first pickup.
-            </p>
-            <div className="mt-auto pt-8">
-              <Link
-                href="/services#pickup"
-                className={cn(
-                  buttonVariants({ size: "lg" }),
-                  "group h-auto min-h-12 max-w-full bg-warm-white px-4 py-3 text-center text-sm whitespace-normal text-forest hover:bg-lime hover:text-ink focus-visible:outline-lime sm:px-6 sm:text-base"
-                )}
-              >
-                View collection journey
-                <ArrowRight
-                  aria-hidden="true"
-                  className="motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:translate-x-1"
-                />
-              </Link>
-            </div>
-          </article>
-
-          <figure className="group flex min-w-0 flex-col rounded-2xl border bg-card p-3 sm:p-4 lg:order-1">
-            <div className="relative aspect-[26/15] flex-1 overflow-hidden rounded-xl bg-mint">
-              <Image
-                src="/illustrations/collection-neighbourhood.svg"
-                fill
-                sizes="(min-width: 1280px) 660px, (min-width: 1024px) 55vw, 100vw"
-                alt="Illustrative neighbourhood route connecting homes and a location marker."
-                unoptimized
-                className="object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-[1.025]"
-              />
-            </div>
-            <figcaption className="flex items-center gap-2 px-2 pt-4 pb-1 text-sm font-medium text-muted-foreground sm:px-3 sm:pb-2">
-              <Leaf aria-hidden="true" className="size-5 shrink-0 text-primary" />
-              Illustrative neighbourhood collection route
+            <figcaption className="absolute bottom-3 left-3 max-w-[calc(100%_-_1.5rem)] rounded-md bg-warm-white px-3 py-2 text-xs font-semibold text-ink max-[360px]:bottom-2 max-[360px]:left-2 max-[360px]:px-2 max-[360px]:py-1 max-[360px]:text-[11px] sm:bottom-5 sm:left-5">
+              Illustrative collection route
             </figcaption>
           </figure>
+
+          <article className="grid grid-cols-1 gap-5 p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-6 sm:p-7 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.3fr)_auto] lg:gap-8 lg:p-8">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-secondary text-primary sm:size-14">
+                <MapPin aria-hidden="true" className="size-6" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-muted-foreground">
+                  Planned coverage
+                </p>
+                <h3 className="mt-1 text-xl sm:text-2xl">Bangladesh</h3>
+              </div>
+            </div>
+            <div className="min-w-0 border-t pt-4 sm:col-start-1 sm:row-start-2 sm:border-0 sm:pt-0 lg:col-start-2 lg:row-start-1 lg:border-l lg:pl-6">
+              <p className="text-sm font-bold text-primary">
+                Coverage updates pending
+              </p>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground sm:text-base">
+                Verified service areas and collection schedules will appear here
+                once published.
+              </p>
+            </div>
+            <Link
+              href="/services#pickup"
+              className={cn(
+                buttonVariants({ size: "lg" }),
+                "group h-auto min-h-12 max-w-full justify-self-start px-4 py-3 text-center text-sm whitespace-normal sm:col-start-2 sm:row-span-2 sm:row-start-1 lg:col-start-3 lg:row-span-1"
+              )}
+            >
+              View collection journey
+              <ArrowRight
+                aria-hidden="true"
+                className="motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:translate-x-1"
+              />
+            </Link>
+          </article>
         </div>
       </div>
     </section>
