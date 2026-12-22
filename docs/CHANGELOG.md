@@ -1,5 +1,10 @@
 # Changelog
 
+## Public website section review — How it works
+
+- Preserved the existing four illustrated steps, layout, colors and typography. Aligned the desktop descriptions when headings wrap and clarified preferred pickup time, per-category actual weighing and saved pricing, and recycling results after verified payment according to the planned collection workflow.
+- Passed lint, typecheck, production build and before-and-after Edge checks at 1440, 1280, 1024, 768, 640, 375 and 320 px. Verified all illustrations, step order, description alignment, responsive columns, Home and Services sections, and the footer link to the workflow. No overflow or browser runtime exceptions.
+
 ## Public website section review — Why choose us
 
 - Preserved the approved three-card layout and content. Aligned descriptions below wrapped headings, gave text slightly more horizontal room at narrower three-column breakpoints, and named the section with its heading for accessibility.

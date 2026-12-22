@@ -12,19 +12,19 @@ const steps = [
     illustration: "schedule",
     title: "Request a pickup",
     description:
-      "Provide your address, preferred date and an active service area for approval and scheduling.",
+      "Provide your address, active service area and preferred pickup date and time for approval and scheduling.",
   },
   {
     illustration: "weigh",
     title: "Collect and weigh",
     description:
-      "An assigned operator records the actual collected weight. The final fee is based on the saved category prices.",
+      "An assigned operator records the actual weight of each category. The final fee uses those weights and saved category prices.",
   },
   {
     illustration: "recover",
     title: "Pay and recover",
     description:
-      "Complete payment, then follow how each material is processed and separated for recycling.",
+      "Pay the final fee. After payment is verified, view recyclable and non-recyclable weights as each category is processed.",
   },
 ]
 
@@ -37,9 +37,12 @@ export function Workflow() {
           title="From your doorstep to recovery"
           description="A straightforward collection journey, designed around clear steps."
         />
-        <ol className="grid gap-7 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+        <ol className="grid gap-7 sm:grid-cols-2 lg:grid-cols-4 lg:gap-x-8 lg:gap-y-0">
           {steps.map(({ illustration, title, description }, index) => (
-            <li key={title} className="relative">
+            <li
+              key={title}
+              className="relative lg:row-span-4 lg:grid lg:grid-rows-subgrid"
+            >
               <Image
                 src={"/illustrations/step-" + illustration + ".svg"}
                 width={240}
