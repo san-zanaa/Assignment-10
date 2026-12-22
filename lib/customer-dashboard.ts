@@ -1,5 +1,4 @@
-import { headers } from "next/headers"
-import { auth } from "@/lib/auth"
+import { customerApi } from "@/lib/customer-api"
 
 export type RequestStatus =
   | "REQUESTED"
@@ -56,19 +55,11 @@ export async function getCustomerOverview(
   requestsPage: number,
   paymentsPage: number
 ): Promise<CustomerOverview> {
-  const { token } = await auth.api.getToken({ headers: await headers() })
-  const apiUrl = (
-    process.env.API_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
-  ).replace(/\/+$/, "")
   const query = new URLSearchParams({
     requestsPage: String(requestsPage),
     paymentsPage: String(paymentsPage),
   })
-  const response = await fetch(`${apiUrl}/api/customer/dashboard?${query}`, {
-    headers: { Authorization: `Bearer ${token}` },
-    cache: "no-store",
-    signal: AbortSignal.timeout(12000),
-  })
+  const response = await customerApi(`/api/customer/dashboard?${query}`)
   if (!response.ok) throw new Error("Customer overview unavailable")
   const result = (await response.json()) as {
     success: boolean

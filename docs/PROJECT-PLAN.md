@@ -1,5 +1,12 @@
 # Project plan
 
+## Request waste pickup (Phase 4)
+
+- [x] Customer-only `/dashboard/request-pickup` with multi-category waste details, authenticated contact name, pickup information, live catalogue options, fee review and saved request confirmation. Existing dashboard links now open the pickup page.
+- [x] Express catalogue and submission APIs validate active categories and service areas, calculate fees in BDT, snapshot category pricing and customer/pickup data, enforce `REQUESTED` and `UNPAID`, and prevent duplicate writes using customer-scoped idempotency keys and unique indexes.
+- [x] Verified isolated MongoDB submission, pricing and snapshot changes, duplicate/concurrent retries, ownership and role denial, field validation, unsupported options, loading, empty/error and success states, responsiveness at 320/768/1440 px, lint, typecheck, production build and Express syntax.
+- [ ] Live booking requires admin-supplied active priced categories and service areas. My Requests filtering/detail/cancellation and customer profile editing remain part of the customer workflow delivery checklist.
+
 ## Customer dashboard overview (Phase 4)
 
 - [x] Responsive customer workspace, session-backed profile, collection summary, recent request details and paginated payment history, recycling impact and quick navigation.

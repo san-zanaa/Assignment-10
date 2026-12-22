@@ -3,6 +3,7 @@
 import type { ReactNode } from "react"
 import { useState, useSyncExternalStore } from "react"
 import Link from "next/link"
+import { usePathname } from "next/navigation"
 import {
   LayoutGrid,
   Truck,
@@ -27,7 +28,11 @@ import { cn } from "@/lib/utils"
 
 const links = [
   { href: "#overview", label: "Overview", icon: LayoutGrid },
-  { href: "#pickup", label: "Request Waste Pickup", icon: Truck },
+  {
+    href: "/dashboard/request-pickup",
+    label: "Request Waste Pickup",
+    icon: Truck,
+  },
   { href: "#requests", label: "My Requests", icon: ClipboardList },
   { href: "#payments", label: "Payment History", icon: Wallet },
   { href: "#impact", label: "Recycling Impact", icon: Leaf },
@@ -41,9 +46,11 @@ function subscribeToHash(callback: () => void) {
 
 function DashboardNavigation({
   active,
+  overviewPage,
   onSelect,
 }: {
   active: string
+  overviewPage: boolean
   onSelect: (href: string) => void
 }) {
   return (
@@ -52,7 +59,11 @@ function DashboardNavigation({
         {links.map(({ href, label, icon: Icon }) => (
           <li key={href}>
             <a
-              href={href}
+              href={
+                href.startsWith("#") && !overviewPage
+                  ? `/dashboard${href}`
+                  : href
+              }
               onClick={() => onSelect(href)}
               aria-current={active === href ? "location" : undefined}
               className={cn(
@@ -80,11 +91,14 @@ export function DashboardShell({
   name: string
 }) {
   const [open, setOpen] = useState(false)
-  const active = useSyncExternalStore(
+  const pathname = usePathname()
+  const overviewPage = pathname === "/dashboard"
+  const hash = useSyncExternalStore(
     subscribeToHash,
     () => window.location.hash || "#overview",
     () => "#overview"
   )
+  const active = overviewPage ? hash : pathname
   const initials =
     name
       .trim()
@@ -103,7 +117,11 @@ export function DashboardShell({
       <p className="mb-3 px-3 text-xs font-bold tracking-wider text-mint uppercase">
         Customer workspace
       </p>
-      <DashboardNavigation active={active} onSelect={select} />
+      <DashboardNavigation
+        active={active}
+        overviewPage={overviewPage}
+        onSelect={select}
+      />
       <div className="mt-auto space-y-4 pt-10">
         <Link
           href="/"
@@ -112,7 +130,10 @@ export function DashboardShell({
           Visit website <ArrowUpRight aria-hidden="true" className="size-4" />
         </Link>
         <div className="border-t border-sidebar-border pt-4">
-          <SignOutButton label="Logout" className="h-11 w-full justify-start border-sidebar-border bg-transparent text-warm-white hover:bg-sidebar-border hover:text-warm-white focus-visible:outline-sidebar-ring" />
+          <SignOutButton
+            label="Logout"
+            className="h-11 w-full justify-start border-sidebar-border bg-transparent text-warm-white hover:bg-sidebar-border hover:text-warm-white focus-visible:outline-sidebar-ring"
+          />
         </div>
       </div>
     </>
@@ -163,7 +184,7 @@ export function DashboardShell({
             </div>
           </div>
           <a
-            href="#profile"
+            href={overviewPage ? "#profile" : "/dashboard#profile"}
             onClick={select}
             className="flex min-w-0 items-center gap-2 rounded-lg p-1.5 transition-colors hover:bg-secondary sm:gap-3"
             aria-label={`View profile for ${name}`}

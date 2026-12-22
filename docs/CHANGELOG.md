@@ -1,5 +1,12 @@
 # Changelog
 
+## Request waste pickup
+
+- Added the three-step pickup request page with multiple waste categories, estimated kg and notes, contact and address details, preferred date/time, additional instructions, review and confirmation with the saved request number. Linked existing dashboard actions to the new route.
+- Implemented `GET /api/customer/pickup-options` and `POST /api/customer/requests` on Express with verified customer access, catalogue selection validation, backend fee calculation and snapshots, `REQUESTED`/`UNPAID` status, and concurrent-safe idempotency. Requests appear in the existing customer overview.
+- The live database has no active categories or service areas yet. Display an honest unavailable state until the catalogue is configured. No production fixture records were inserted.
+- Passed lint, typecheck, frontend build, Express syntax, isolated MongoDB ownership/validation/pricing/idempotency tests and browser form/loading/error/confirmation checks at 320, 768 and 1440 px. The temporary database was removed.
+
 ## Customer dashboard overview
 
 - Created a responsive customer workspace with a forest sidebar, mobile menu, account header, real request and payment metrics, quick actions, recent request details, paginated requests and payment history, recycling totals and session-backed profile.

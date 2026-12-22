@@ -151,7 +151,7 @@ export function DashboardWelcomePanel({ name }: { name: string }) {
           is recovered.
         </p>
         <a
-          href="#pickup"
+          href="/dashboard/request-pickup"
           className={cn(
             buttonVariants({ size: "lg" }),
             "mt-6 h-auto min-h-12 bg-lime px-4 py-3 whitespace-normal text-ink hover:bg-mint focus-visible:outline-lime"
@@ -236,7 +236,7 @@ function Metrics({ data }: { data: CustomerOverview }) {
 export function QuickActions() {
   const actions = [
     {
-      href: "#pickup",
+      href: "/dashboard/request-pickup",
       title: "Request a Waste Pickup",
       description: "Prepare for your next collection",
       icon: Truck,
@@ -401,7 +401,7 @@ function RecentRequests({ data }: { data: CustomerOverview }) {
           }
           action={
             <a
-              href="#pickup"
+              href="/dashboard/request-pickup"
               className={buttonVariants({ variant: "outline" })}
             >
               Explore pickup options <ArrowDown aria-hidden="true" />
@@ -571,19 +571,15 @@ export function PickupAndProfile({
     <div className="grid gap-4 xl:grid-cols-2">
       <section id="pickup" className="rounded-xl border bg-card p-5 sm:p-6">
         <h2 className="text-xl">Request waste pickup</h2>
-        <Badge variant="warning" className="mt-3">
-          Booking not available yet
-        </Badge>
         <p className="mt-3 text-sm text-muted-foreground">
-          Online requests will open when collection categories and service areas
-          are available. You can learn how to sort your materials in the
-          meantime.
+          Check available waste categories and service areas before submitting a
+          pickup request.
         </p>
         <Link
-          href="/waste-categories"
+          href="/dashboard/request-pickup"
           className={cn(buttonVariants({ variant: "outline" }), "mt-4")}
         >
-          Explore waste categories <ArrowRight aria-hidden="true" />
+          Request a Waste Pickup <ArrowRight aria-hidden="true" />
         </Link>
       </section>
       <section
