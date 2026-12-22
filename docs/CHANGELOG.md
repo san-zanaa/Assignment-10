@@ -1,5 +1,11 @@
 # Changelog
 
+## Public website section review — FAQ redesign
+
+- Redesigned the FAQ with a soft mint background, warm-white accordion cards, a friendly original recycling conversation illustration and five accessible question buttons. The first question starts expanded and each panel can be opened or closed independently with a smooth, reduced-motion-aware transition.
+- Preserved the existing FAQ topics and clarified saved category pricing, verified payment and material processing. Moved the existing final CTA directly above FAQ on Home, so one FAQ is the last content section before the unchanged footer. Services continues to use the shared FAQ.
+- Passed lint, typecheck, production build and Edge checks at 1440, 1280, 1024, 768, 640, 375, 320 and 280 px. Verified actual homepage order, image loading, accessible panel relationships, keyboard, pointer and mobile touch activation, animated expansion and collapse, reduced motion, footer anchor and no overflow or browser console/runtime errors.
+
 ## Public website section review — Service areas design revision
 
 - Reworked the section after owner feedback with a centered heading and a continuous panoramic illustration above a compact, light coverage strip. Created an original local SVG of a neighbourhood collection route using the brand palette, with a central location marker, collection truck, houses and trees.

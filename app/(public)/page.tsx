@@ -18,8 +18,8 @@ export default function Page() {
       <Workflow />
       <Impact />
       <ServiceAreas />
-      <FAQ />
       <FinalCTA />
+      <FAQ />
     </>
   )
 }
