@@ -3,6 +3,7 @@ export type WasteCategory = {
   name: string
   summary: string
   illustration: string
+  pricePerKg?: number
   examples: readonly string[]
   preparation: string
   active: boolean

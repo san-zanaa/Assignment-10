@@ -1,23 +1,38 @@
 import Image from "next/image"
 import Link from "next/link"
 import { Suspense } from "react"
-import { ArrowUpRight, ArrowRight } from "lucide-react"
+import { ArrowRight } from "lucide-react"
 import { Card } from "@/components/ui/card"
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states"
 import { buttonVariants } from "@/components/ui/button"
 import { getPublicCategories } from "@/lib/public-categories"
+import { cn } from "@/lib/utils"
 import { SectionHeading } from "./section-heading"
 import { RetryCategories } from "./retry-categories"
 
-function CategorySkeleton() {
+const categoryGrid = "grid gap-4 sm:gap-5 lg:grid-cols-3 lg:gap-6"
+const priceFormatter = new Intl.NumberFormat("en-BD", {
+  style: "currency",
+  currency: "BDT",
+})
+
+function CategorySkeleton({ compact }: { compact: boolean }) {
   return (
     <div
       role="status"
       aria-label="Loading waste categories"
-      className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
+      className={cn(
+        categoryGrid,
+        compact ? "min-[360px]:grid-cols-2" : "sm:grid-cols-2"
+      )}
     >
       {Array.from({ length: 6 }, (_, index) => (
-        <Skeleton key={index} className="h-52" />
+        <Card key={index} className="space-y-4 p-3 sm:p-4">
+          <Skeleton className="aspect-[5/3] w-full" />
+          <Skeleton className="h-5 w-3/4" />
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-1/2" />
+        </Card>
       ))}
     </div>
   )
@@ -43,54 +58,63 @@ async function CategoryList({ compact }: { compact: boolean }) {
   return (
     <>
       <div
-        className={
-          compact
-            ? "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
-            : "grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
-        }
+        className={cn(
+          categoryGrid,
+          compact ? "min-[360px]:grid-cols-2" : "sm:grid-cols-2"
+        )}
       >
         {catalog.categories.map((category) => (
           <Card
             key={category.slug}
-            className="group relative overflow-hidden transition-colors hover:border-primary"
+            className="group min-w-0 border-border/80 transition-colors duration-200 hover:border-primary focus-within:border-primary motion-safe:transition-[border-color,transform] motion-safe:hover:-translate-y-1"
           >
             <Link
               href={"/waste-categories/" + category.slug}
-              className="flex h-full flex-col rounded-xl focus-visible:outline-offset-[-3px]"
+              className="flex h-full flex-col rounded-xl p-2.5 focus-visible:outline-offset-2 sm:p-4"
             >
-              <div className="bg-secondary/70 px-3 pt-4">
+              <div className="grid aspect-[5/3] place-items-center overflow-hidden rounded-lg bg-secondary/75 px-2 sm:px-5">
                 <Image
                   src={category.illustration}
                   width={240}
                   height={155}
                   alt=""
-                  className="mx-auto h-auto w-full max-w-56 motion-safe:transition-transform motion-safe:group-hover:scale-105"
+                  className="h-full w-full max-w-60 object-contain motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-105"
                   unoptimized
                 />
               </div>
-              <div className="flex flex-1 flex-col gap-2 p-3 sm:p-4">
-                <h3 className="flex items-start justify-between gap-1 text-base font-extrabold">
+              <div className="flex flex-1 flex-col px-1 pt-4 pb-1 sm:px-1.5">
+                <h3 className="text-base leading-snug font-extrabold sm:text-xl">
                   {category.name}
-                  <ArrowUpRight
-                    aria-hidden="true"
-                    className="mt-0.5 size-4 shrink-0 text-primary"
-                  />
                 </h3>
-                <p className="text-sm text-muted-foreground">
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground sm:text-base">
                   {category.summary}
                 </p>
                 {!compact && (
-                  <p className="mt-1 text-caption">
+                  <p className="mt-2 text-caption">
                     {category.examples.join(" · ")}
                   </p>
                 )}
+                {category.pricePerKg !== undefined && (
+                  <p className="mt-3 text-sm font-bold text-primary">
+                    {priceFormatter.format(category.pricePerKg)} / kg
+                  </p>
+                )}
+                <div className="mt-auto pt-4">
+                  <span className="flex min-h-10 items-center justify-between gap-2 border-t border-border/80 pt-3 text-sm font-bold text-primary sm:text-base">
+                    View details
+                    <ArrowRight
+                      aria-hidden="true"
+                      className="size-4 shrink-0 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5 sm:size-5"
+                    />
+                  </span>
+                </div>
               </div>
             </Link>
           </Card>
         ))}
       </div>
       {catalog.source === "preview" && (
-        <p className="mt-4 text-caption">
+        <p className="mt-5 max-w-3xl text-caption sm:mt-6">
           Illustrative category catalogue. Accepted materials and collection
           availability will be confirmed when the service launches.
         </p>
@@ -109,7 +133,7 @@ export function CategorySection({
   description?: string
 }) {
   return (
-    <section id="categories" className="bg-card section-spacing">
+    <section id="categories" className="section-spacing bg-background">
       <div className="page-container">
         <SectionHeading
           title={title}
@@ -125,7 +149,7 @@ export function CategorySection({
             </Link>
           )}
         </SectionHeading>
-        <Suspense fallback={<CategorySkeleton />}>
+        <Suspense fallback={<CategorySkeleton compact={compact} />}>
           <CategoryList compact={compact} />
         </Suspense>
       </div>

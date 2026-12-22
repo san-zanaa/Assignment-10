@@ -1,5 +1,11 @@
 # Changelog
 
+## Public website section review — Waste categories
+
+- Refined the shared waste category section with a warm cream background, spacious original vector illustrations in mint panels, consistent card spacing, readable descriptions, aligned detail actions, and subtle reduced-motion-aware hover interactions.
+- Preserved all six existing preview categories, details links, material examples on catalogue and services pages, and the existing loading, empty and error states. Optional BDT price per kg is displayed only when supplied by category data; no pricing was added to the preview catalogue.
+- Passed lint, typecheck and production build. Production Edge checks at 1440, 768, 375 and 320 px verified responsive columns, all illustrations, aligned actions and no horizontal overflow. Reviewed screenshots, verified the catalogue and service category sections, all six detail routes, unknown-category 404, keyboard navigation, reduced-motion styles and no browser runtime exceptions.
+
 ## Public website section review — Hero image replacement
 
 - Replaced the video banner with the supplied 1672 × 941 PNG, using responsive Next.js image optimization and preload. Removed video playback controls and matched the narrow-screen layout to the new image aspect ratio.

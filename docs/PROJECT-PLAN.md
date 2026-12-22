@@ -98,7 +98,7 @@ The project owner requested section-by-section review and individual local commi
 
 - [x] Navbar (EcoCycle brand, supplied logo, centered desktop navigation, account actions and mobile menu).
 - [x] Hero (full-width supplied `public/assets/hero.png` still image at 1672 × 941, headline and CTAs on the left). On narrow screens the full landscape is anchored below the left-aligned text to preserve both characters. Lint, typecheck, production build and image optimization endpoint passed. Local headless browsers failed to start, so visual verification of the replacement is pending.
-- [ ] Waste categories.
+- [x] Waste categories (cream section, larger original SVG illustrations in mint panels, balanced responsive cards with aligned detail actions and optional price per kg). Existing six preview categories, catalogue adapter, category routes and loading/empty/error states preserved. Lint, typecheck, production build and Edge checks at 1440, 768, 375 and 320 px passed, including image loading, action alignment, no overflow, reduced-motion styles, keyboard navigation and category link destinations.
 - [ ] Why choose us.
 - [ ] How it works.
 - [ ] Environmental impact.
