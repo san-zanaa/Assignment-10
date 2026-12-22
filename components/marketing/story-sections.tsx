@@ -11,7 +11,6 @@ import {
 } from "lucide-react"
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import { SectionHeading } from "./section-heading"
 
 const reasons = [
   {
@@ -123,45 +122,87 @@ export function Impact() {
 
 export function ServiceAreas() {
   return (
-    <section id="service-areas" className="bg-card section-spacing">
+    <section
+      id="service-areas"
+      aria-labelledby="service-areas-heading"
+      className="section-spacing bg-background"
+    >
       <div className="page-container">
-        <SectionHeading
-          eyebrow="Service areas"
-          title="A neighbourhood-first approach"
-          description="Collection will be organised around confirmed service areas in Bangladesh."
-        />
-        <div className="grid grid-cols-1 items-center gap-8 rounded-2xl border bg-background p-5 sm:p-8 lg:grid-cols-[1fr_0.8fr]">
+        <header className="mb-8 grid gap-4 sm:mb-10 lg:grid-cols-[1.25fr_0.75fr] lg:items-end lg:gap-10">
           <div>
-            <span className="mb-4 inline-flex items-center gap-2 rounded-md bg-secondary px-3 py-2 text-sm font-bold text-secondary-foreground">
-              <MapPin className="size-4 shrink-0" aria-hidden="true" />
-              Coverage updates pending
-            </span>
-            <h3 className="text-2xl">
-              Check availability before planning a pickup.
-            </h3>
-            <p className="mt-3 max-w-lg text-muted-foreground">
-              Verified service areas and collection schedules will appear here
-              once they are published. Until then, learn which materials you can
-              prepare and how the collection process is designed to work.
+            <p className="mb-3 text-label tracking-widest text-primary uppercase">
+              Service areas
             </p>
-            <Link
-              href="/services#pickup"
-              className={cn(
-                buttonVariants({ variant: "outline" }),
-                "mt-6 h-auto min-h-11 max-w-full py-2 text-center whitespace-normal"
-              )}
+            <h2
+              id="service-areas-heading"
+              className="max-w-xl text-3xl text-pretty sm:text-4xl lg:text-5xl"
             >
-              View collection journey <ArrowRight aria-hidden="true" />
-            </Link>
+              Waste collection, closer to home.
+            </h2>
           </div>
-          <Image
-            src="/illustrations/collection-neighbourhood.svg"
-            width={520}
-            height={300}
-            alt="Illustrative neighbourhood route connecting homes and a location marker."
-            unoptimized
-            className="h-auto w-full rounded-xl"
-          />
+          <p className="max-w-lg text-base leading-relaxed text-muted-foreground sm:text-lg">
+            Cleaner neighbourhoods start with convenient local collection. We
+            are planning pickups around confirmed service areas in Bangladesh.
+          </p>
+        </header>
+
+        <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-[1.2fr_0.8fr] lg:items-stretch">
+          <article className="relative isolate flex min-w-0 flex-col overflow-hidden rounded-2xl bg-forest p-6 text-warm-white sm:p-8 lg:order-2 lg:p-9">
+            <Leaf
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-8 -bottom-12 -z-10 size-56 -rotate-12 text-light-green/15"
+              strokeWidth={0.8}
+            />
+            <div className="mb-6 flex items-center gap-3">
+              <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-lime text-ink">
+                <MapPin aria-hidden="true" className="size-6" />
+              </span>
+              <p className="text-sm leading-snug font-bold text-mint">
+                Coverage updates pending
+              </p>
+            </div>
+            <p className="mb-2 text-sm font-semibold text-mint">
+              Planned coverage
+            </p>
+            <h3 className="text-3xl sm:text-4xl">Bangladesh</h3>
+            <p className="mt-4 max-w-sm leading-relaxed text-mint">
+              Verified service areas and collection schedules will appear here
+              once they are published. Until then, explore how to prepare for
+              your first pickup.
+            </p>
+            <div className="mt-auto pt-8">
+              <Link
+                href="/services#pickup"
+                className={cn(
+                  buttonVariants({ size: "lg" }),
+                  "group h-auto min-h-12 max-w-full bg-warm-white px-4 py-3 text-center text-sm whitespace-normal text-forest hover:bg-lime hover:text-ink focus-visible:outline-lime sm:px-6 sm:text-base"
+                )}
+              >
+                View collection journey
+                <ArrowRight
+                  aria-hidden="true"
+                  className="motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:translate-x-1"
+                />
+              </Link>
+            </div>
+          </article>
+
+          <figure className="group flex min-w-0 flex-col rounded-2xl border bg-card p-3 sm:p-4 lg:order-1">
+            <div className="relative aspect-[26/15] flex-1 overflow-hidden rounded-xl bg-mint">
+              <Image
+                src="/illustrations/collection-neighbourhood.svg"
+                fill
+                sizes="(min-width: 1280px) 660px, (min-width: 1024px) 55vw, 100vw"
+                alt="Illustrative neighbourhood route connecting homes and a location marker."
+                unoptimized
+                className="object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-[1.025]"
+              />
+            </div>
+            <figcaption className="flex items-center gap-2 px-2 pt-4 pb-1 text-sm font-medium text-muted-foreground sm:px-3 sm:pb-2">
+              <Leaf aria-hidden="true" className="size-5 shrink-0 text-primary" />
+              Illustrative neighbourhood collection route
+            </figcaption>
+          </figure>
         </div>
       </div>
     </section>
