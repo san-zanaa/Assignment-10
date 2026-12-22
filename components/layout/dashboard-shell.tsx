@@ -34,7 +34,11 @@ const links = [
     icon: Truck,
   },
   { href: "/dashboard/my-requests", label: "My Requests", icon: ClipboardList },
-  { href: "#payments", label: "Payment History", icon: Wallet },
+  {
+    href: "/dashboard/payment-history",
+    label: "Payment History",
+    icon: Wallet,
+  },
   { href: "#impact", label: "Recycling Impact", icon: Leaf },
   { href: "#profile", label: "Profile", icon: UserRound },
 ]
