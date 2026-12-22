@@ -4,7 +4,6 @@ import {
   WhyChooseUs,
   Impact,
   ServiceAreas,
-  FinalCTA,
 } from "@/components/marketing/story-sections"
 import { Workflow } from "@/components/marketing/workflow"
 import { FAQ } from "@/components/marketing/faq"
@@ -18,7 +17,6 @@ export default function Page() {
       <Workflow />
       <Impact />
       <ServiceAreas />
-      <FinalCTA />
       <FAQ />
     </>
   )

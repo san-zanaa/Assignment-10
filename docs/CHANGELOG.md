@@ -1,5 +1,10 @@
 # Changelog
 
+## Public website section review — Homepage CTA removal
+
+- Removed the final CTA from Home at the owner's request, leaving Service Areas, FAQ and Footer as the closing sequence. The shared CTA remains available on supporting public pages.
+- Lint, typecheck, production build and Edge checks at 280–1440 px passed. Verified homepage section order, FAQ interactions and the supporting Services page's CTA.
+
 ## Public website section review — FAQ redesign
 
 - Redesigned the FAQ with a soft mint background, warm-white accordion cards, a friendly original recycling conversation illustration and five accessible question buttons. The first question starts expanded and each panel can be opened or closed independently with a smooth, reduced-motion-aware transition.
