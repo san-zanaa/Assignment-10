@@ -44,7 +44,7 @@ const links = [
     label: "Recycling Impact",
     icon: Leaf,
   },
-  { href: "#profile", label: "Profile", icon: UserRound },
+  { href: "/dashboard/profile", label: "Profile", icon: UserRound },
 ]
 
 function subscribeToHash(callback: () => void) {
@@ -196,7 +196,7 @@ export function DashboardShell({
             </div>
           </div>
           <a
-            href={overviewPage ? "#profile" : "/dashboard#profile"}
+            href="/dashboard/profile"
             onClick={select}
             className="flex min-w-0 items-center gap-2 rounded-lg p-1.5 transition-colors hover:bg-secondary sm:gap-3"
             aria-label={`View profile for ${name}`}
