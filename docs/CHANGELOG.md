@@ -1,5 +1,10 @@
 # Changelog
 
+## Public website section review — Why choose us
+
+- Preserved the approved three-card layout and content. Aligned descriptions below wrapped headings, gave text slightly more horizontal room at narrower three-column breakpoints, and named the section with its heading for accessibility.
+- Passed lint, typecheck, production build and before-and-after Edge checks at 1440, 1280, 1024, 768, 640, 375 and 320 px. Verified the Home and About section content, decorative icons, description alignment and no overflow or runtime exceptions. The section contains informational cards without interactive controls.
+
 ## Public website section review — Waste categories
 
 - Refined the shared waste category section with a warm cream background, spacious original vector illustrations in mint panels, consistent card spacing, readable descriptions, aligned detail actions, and subtle reduced-motion-aware hover interactions.

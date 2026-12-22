@@ -33,13 +33,13 @@ const reasons = [
 
 export function WhyChooseUs() {
   return (
-    <section className="section-spacing">
+    <section className="section-spacing" aria-labelledby="why-choose-us-heading">
       <div className="page-container grid gap-8 lg:grid-cols-[0.75fr_1.25fr] lg:items-center">
         <div>
           <p className="mb-2 text-label tracking-widest text-primary uppercase">
             Why Smart Waste
           </p>
-          <h2 className="text-3xl sm:text-4xl">
+          <h2 id="why-choose-us-heading" className="text-3xl sm:text-4xl">
             Less guesswork.
             <br />
             More responsible choices.
@@ -51,11 +51,14 @@ export function WhyChooseUs() {
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
           {reasons.map(({ icon: Icon, title, text }) => (
-            <article key={title} className="rounded-xl border bg-card p-5">
+            <article
+              key={title}
+              className="rounded-xl border bg-card p-5 sm:max-md:px-4 lg:max-xl:px-4"
+            >
               <span className="mb-4 grid size-12 place-items-center rounded-xl bg-secondary text-primary">
                 <Icon aria-hidden="true" className="size-6" />
               </span>
-              <h3 className="text-lg">{title}</h3>
+              <h3 className="text-lg sm:min-h-[2lh]">{title}</h3>
               <p className="mt-2 text-sm text-muted-foreground">{text}</p>
             </article>
           ))}
