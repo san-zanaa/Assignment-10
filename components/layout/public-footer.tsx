@@ -17,7 +17,7 @@ type FooterGroup = { title: string; links: readonly NavigationLink[] }
 type Contact = { label: string; value: string; href?: string; icon?: LucideIcon }
 
 const footerLink =
-  "inline-flex min-h-9 items-center rounded-sm py-1.5 text-sm leading-relaxed text-mint underline-offset-4 transition-colors hover:text-lime hover:underline focus-visible:outline-lime"
+  "inline-flex min-h-8 items-center rounded-sm py-1 text-sm leading-relaxed text-mint underline-offset-4 transition-colors hover:text-lime hover:underline focus-visible:outline-lime sm:min-h-7"
 
 function getPublicContacts(): Contact[] {
   const email = process.env.PUBLIC_CONTACT_EMAIL?.trim()
@@ -114,22 +114,22 @@ export function PublicFooter({
         <Image
           src="/illustrations/footer-grove.svg"
           width={1440}
-          height={140}
+          height={72}
           alt=""
           unoptimized
-          className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-20 w-full object-cover object-bottom opacity-55 sm:h-28"
+          className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-12 w-full object-cover object-bottom opacity-55 sm:h-16 lg:object-fill"
         />
 
-        <div className="page-container grid grid-cols-1 gap-x-6 gap-y-9 pt-12 pb-24 min-[360px]:grid-cols-2 sm:pt-16 sm:pb-32 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)_minmax(0,1fr)_minmax(0,1fr)] lg:gap-x-8">
-          <div className="min-w-0 min-[360px]:max-sm:col-span-2">
+        <div className="page-container grid grid-cols-1 gap-x-4 gap-y-6 pt-8 pb-14 min-[320px]:grid-cols-2 sm:gap-x-6 sm:pt-10 sm:pb-18 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)_minmax(0,1fr)_minmax(0,1fr)] lg:gap-x-8">
+          <div className="min-w-0 min-[320px]:max-sm:col-span-2">
             <Brand className="flex gap-2 text-warm-white focus-visible:outline-lime [&_picture]:rounded-lg [&_picture]:bg-warm-white" />
-            <p className="mt-3 max-w-xs leading-relaxed text-mint">
+            <p className="mt-2 max-w-xs leading-relaxed text-mint">
               Smart waste collection and responsible recycling, designed for
               cleaner homes and healthier neighbourhoods.
             </p>
 
             {socialLinks.length > 0 && (
-              <nav aria-label="Social media" className="mt-5">
+              <nav aria-label="Social media" className="mt-3">
                 <ul className="flex flex-wrap gap-2">
                   {socialLinks.map(({ label, href, icon: Icon }) => (
                     <li key={label}>
@@ -148,7 +148,7 @@ export function PublicFooter({
             )}
 
             {accountLinks.length > 0 && (
-              <nav aria-label="Footer account links" className="mt-4">
+              <nav aria-label="Footer account links" className="mt-2">
                 <ul className="flex flex-wrap gap-x-4 gap-y-1">
                   {accountLinks.map(({ href, label }) => (
                     <li key={href}>
@@ -167,10 +167,10 @@ export function PublicFooter({
 
           {groups.map(({ title, links }) => (
             <nav key={title} aria-label={title} className="min-w-0">
-              <h2 className="mb-3 text-base font-bold text-warm-white sm:text-lg">
+              <h2 className="mb-2 text-base font-bold text-warm-white sm:text-lg">
                 {title}
               </h2>
-              <ul className="grid gap-y-0.5">
+              <ul className="grid">
                 {links.map(({ href, label }) => (
                   <li key={href}>
                     <Link href={href} className={footerLink}>
@@ -182,12 +182,12 @@ export function PublicFooter({
             </nav>
           ))}
 
-          <div className="min-w-0 min-[360px]:max-sm:col-span-2">
-            <h2 className="mb-3 text-base font-bold text-warm-white sm:text-lg">
+          <div className="min-w-0 min-[320px]:max-sm:col-span-2">
+            <h2 className="mb-2 text-base font-bold text-warm-white sm:text-lg">
               Contact Information
             </h2>
             {contacts.length > 0 ? (
-              <dl className="grid gap-4 text-sm text-mint">
+              <dl className="grid gap-3 text-sm text-mint">
                 {contacts.map(({ label, value, href, icon: Icon }) => (
                   <div key={label} className="flex min-w-0 items-start gap-3">
                     {Icon && (
@@ -224,7 +224,7 @@ export function PublicFooter({
       </div>
 
       <div className="border-t border-light-green/30 bg-ink">
-        <div className="page-container flex flex-col gap-3 py-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+        <div className="page-container flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
           <p className="text-sm text-mint">
             © {new Date().getFullYear()} EcoCycle · Smart Waste Collection &amp;
             Recycling

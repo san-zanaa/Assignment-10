@@ -1,5 +1,10 @@
 # Changelog
 
+## Public website section review — Compact footer
+
+- Reduced footer spacing, illustration height and legal-bar padding while retaining its logo, navigation, contact notice and forest-green design. The two-column mobile layout now extends to 320 px.
+- Before-and-after Edge measurements showed the footer height dropping from 530 to 383 px at 1440 px, 750 to 560 px at 768 px, 871 to 709 px at 375 px and 1115 to 735 px at 320 px. Lint, typecheck, production build and all eight responsive, link and interaction checks passed.
+
 ## Public website section review — Footer redesign
 
 - Redesigned the shared footer with a forest-green background, existing EcoCycle logo, original grove illustration, responsive Brand, Quick Links, Our Services and Contact Information areas, and a separate legal and copyright bar. Preserved account and service-area navigation; linked every service and legal item to an existing route or section.
