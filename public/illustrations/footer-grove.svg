@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 140">
+  <defs>
+    <g id="tree" fill="#83c96b">
+      <path d="M-4 0h8v-48h-8z"/>
+      <circle cx="-10" cy="-42" r="20"/>
+      <circle cx="10" cy="-49" r="24"/>
+      <circle cy="-65" r="21"/>
+    </g>
+    <g id="leaves" fill="#83c96b">
+      <path d="M0 0q-25-10-25-33Q-2-28 0 0M0 0q1-34 25-40Q29-11 0 0"/>
+      <path d="M0 3v-26" stroke="#83c96b" stroke-width="2" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <path d="M0 95Q157 59 292 94T532 91Q688 55 813 94T1044 88Q1238 45 1440 89V140H0z" fill="#218b4e"/>
+  <g opacity=".8">
+    <use href="#tree" transform="translate(44 119) scale(1.05)"/>
+    <use href="#tree" transform="translate(111 108) scale(.72)"/>
+    <use href="#tree" transform="translate(313 130) scale(.66)"/>
+    <use href="#tree" transform="translate(553 120) scale(.78)"/>
+    <use href="#tree" transform="translate(741 130) scale(.71)"/>
+    <use href="#tree" transform="translate(1005 115) scale(.82)"/>
+    <use href="#tree" transform="translate(1301 116) scale(.67)"/>
+    <use href="#tree" transform="translate(1379 119) scale(1.07)"/>
+  </g>
+  <path d="M0 121Q146 89 282 123T528 120Q660 99 796 123T1027 117Q1183 86 1440 120V140H0z" fill="#39a85a"/>
+  <g opacity=".8">
+    <use href="#leaves" transform="translate(205 137) scale(.8)"/>
+    <use href="#leaves" transform="translate(441 136) scale(.55)"/>
+    <use href="#leaves" transform="translate(640 135) scale(.7)"/>
+    <use href="#leaves" transform="translate(852 137) scale(.72)"/>
+    <use href="#leaves" transform="translate(1151 135) scale(.7)"/>
+  </g>
+</svg>

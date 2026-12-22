@@ -1,5 +1,11 @@
 # Changelog
 
+## Public website section review — Footer redesign
+
+- Redesigned the shared footer with a forest-green background, existing EcoCycle logo, original grove illustration, responsive Brand, Quick Links, Our Services and Contact Information areas, and a separate legal and copyright bar. Preserved account and service-area navigation; linked every service and legal item to an existing route or section.
+- Added optional blank public contact and social-profile variables to `.env.example`. Email and phone links are rendered from supplied valid values, and social links are rendered only for configured HTTPS profile URLs on their matching platforms. No contact information or social profiles are configured in the current project, so the contact notice remains and social icons are omitted.
+- Passed lint, typecheck, production build and Edge checks at 1440, 1280, 1024, 768, 640, 375, 320 and 280 px. Verified all 15 visible links and their destinations, logo and illustration loading, keyboard and hover behavior, reduced-motion logo and footer placement after FAQ. Optional contact/social validation passed with in-memory fixtures. No overflow or browser runtime/console errors.
+
 ## Public website section review — Homepage CTA removal
 
 - Removed the final CTA from Home at the owner's request, leaving Service Areas, FAQ and Footer as the closing sequence. The shared CTA remains available on supporting public pages.

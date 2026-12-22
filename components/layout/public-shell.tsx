@@ -27,24 +27,31 @@ export function PublicShell({ children }: { children: ReactNode }) {
       </main>
       <PublicFooter
         groups={[
-          { title: "Explore", links: publicLinks },
           {
-            title: "Collection",
+            title: "Quick Links",
             links: [
-              { href: "/#how-it-works", label: "How it works" },
+              { href: "/", label: "Home" },
+              { href: "/about", label: "About Us" },
+              { href: "/services", label: "Services" },
+              { href: "/#how-it-works", label: "How It Works" },
               { href: "/#service-areas", label: "Service areas" },
               { href: "/#faq", label: "FAQ" },
             ],
           },
           {
-            title: "Information",
+            title: "Our Services",
             links: [
-              { href: "/privacy", label: "Privacy" },
-              { href: "/terms", label: "Terms" },
-              login,
-              register,
+              { href: "/services#pickup", label: "Waste Collection" },
+              { href: "/waste-categories", label: "Recycling" },
+              { href: "/register?intent=pickup", label: "Pickup Request" },
+              { href: "/services#how-it-works", label: "Waste Management" },
             ],
           },
+        ]}
+        accountLinks={[login, register]}
+        legalLinks={[
+          { href: "/privacy", label: "Privacy Policy" },
+          { href: "/terms", label: "Terms & Conditions" },
         ]}
       />
     </div>

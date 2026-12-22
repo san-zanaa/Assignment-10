@@ -1,69 +1,247 @@
+import Image from "next/image"
 import Link from "next/link"
+import {
+  BriefcaseBusiness,
+  Camera,
+  Mail,
+  MapPin,
+  Phone,
+  UsersRound,
+  Video,
+  type LucideIcon,
+} from "lucide-react"
 import { Brand } from "./brand"
 import type { NavigationLink } from "./navigation"
 
 type FooterGroup = { title: string; links: readonly NavigationLink[] }
-type Contact = { label: string; value: string }
+type Contact = { label: string; value: string; href?: string; icon?: LucideIcon }
+
+const footerLink =
+  "inline-flex min-h-9 items-center rounded-sm py-1.5 text-sm leading-relaxed text-mint underline-offset-4 transition-colors hover:text-lime hover:underline focus-visible:outline-lime"
+
+function getPublicContacts(): Contact[] {
+  const email = process.env.PUBLIC_CONTACT_EMAIL?.trim()
+  const phone = process.env.PUBLIC_CONTACT_PHONE?.trim()
+  const location = process.env.PUBLIC_CONTACT_LOCATION?.trim()
+  const contacts: Contact[] = []
+
+  if (email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    contacts.push({
+      label: "Email",
+      value: email,
+      href: `mailto:${encodeURIComponent(email).replace("%40", "@")}`,
+      icon: Mail,
+    })
+  }
+
+  const phoneNumber = phone?.replace(/[().\s-]/g, "")
+  if (phone && phoneNumber && /^\+?\d{7,15}$/.test(phoneNumber)) {
+    contacts.push({
+      label: "Phone",
+      value: phone,
+      href: `tel:${phoneNumber}`,
+      icon: Phone,
+    })
+  }
+
+  if (location) {
+    contacts.push({ label: "Location", value: location, icon: MapPin })
+  }
+
+  return contacts
+}
+
+function getPublicSocialLinks() {
+  const profiles = [
+    {
+      label: "Facebook",
+      domain: "facebook.com",
+      url: process.env.PUBLIC_FACEBOOK_URL,
+      icon: UsersRound,
+    },
+    {
+      label: "Instagram",
+      domain: "instagram.com",
+      url: process.env.PUBLIC_INSTAGRAM_URL,
+      icon: Camera,
+    },
+    {
+      label: "LinkedIn",
+      domain: "linkedin.com",
+      url: process.env.PUBLIC_LINKEDIN_URL,
+      icon: BriefcaseBusiness,
+    },
+    {
+      label: "YouTube",
+      domain: "youtube.com",
+      url: process.env.PUBLIC_YOUTUBE_URL,
+      icon: Video,
+    },
+  ]
+
+  return profiles.flatMap(({ label, domain, url, icon }) => {
+    const value = url?.trim()
+    if (!value || !URL.canParse(value)) return []
+
+    const parsed = new URL(value)
+    const isProfile =
+      parsed.protocol === "https:" &&
+      (parsed.hostname === domain || parsed.hostname.endsWith(`.${domain}`)) &&
+      !parsed.username &&
+      !parsed.password &&
+      parsed.pathname !== "/"
+
+    return isProfile ? [{ label, href: parsed.href, icon }] : []
+  })
+}
 
 export function PublicFooter({
   groups,
-  contacts = [],
+  contacts = getPublicContacts(),
+  accountLinks = [],
+  legalLinks = [],
 }: {
   groups: readonly FooterGroup[]
   contacts?: readonly Contact[]
+  accountLinks?: readonly NavigationLink[]
+  legalLinks?: readonly NavigationLink[]
 }) {
+  const socialLinks = getPublicSocialLinks()
+
   return (
     <footer className="bg-forest text-warm-white">
-      <div className="page-container py-10 sm:py-14">
-        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="space-y-3">
-            <Brand className="focus-visible:outline-lime" />
-            <p className="max-w-xs text-sm leading-relaxed text-mint">
-              Smart waste collection and recycling platform.
+      <div className="relative isolate overflow-hidden">
+        <Image
+          src="/illustrations/footer-grove.svg"
+          width={1440}
+          height={140}
+          alt=""
+          unoptimized
+          className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-20 w-full object-cover object-bottom opacity-55 sm:h-28"
+        />
+
+        <div className="page-container grid grid-cols-1 gap-x-6 gap-y-9 pt-12 pb-24 min-[360px]:grid-cols-2 sm:pt-16 sm:pb-32 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)_minmax(0,1fr)_minmax(0,1fr)] lg:gap-x-8">
+          <div className="min-w-0 min-[360px]:max-sm:col-span-2">
+            <Brand className="flex gap-2 text-warm-white focus-visible:outline-lime [&_picture]:rounded-lg [&_picture]:bg-warm-white" />
+            <p className="mt-3 max-w-xs leading-relaxed text-mint">
+              Smart waste collection and responsible recycling, designed for
+              cleaner homes and healthier neighbourhoods.
             </p>
-            {contacts.length === 0 && (
-              <p className="text-sm text-mint">
-                Contact details will be published before service launch.
-              </p>
+
+            {socialLinks.length > 0 && (
+              <nav aria-label="Social media" className="mt-5">
+                <ul className="flex flex-wrap gap-2">
+                  {socialLinks.map(({ label, href, icon: Icon }) => (
+                    <li key={label}>
+                      <a
+                        href={href}
+                        aria-label={label}
+                        title={label}
+                        className="grid size-10 place-items-center rounded-full border border-mint/40 text-mint transition-colors hover:border-lime hover:bg-lime hover:text-ink focus-visible:outline-lime motion-safe:transition-[background-color,border-color,color,transform] motion-safe:hover:-translate-y-0.5"
+                      >
+                        <Icon aria-hidden="true" className="size-5" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            )}
+
+            {accountLinks.length > 0 && (
+              <nav aria-label="Footer account links" className="mt-4">
+                <ul className="flex flex-wrap gap-x-4 gap-y-1">
+                  {accountLinks.map(({ href, label }) => (
+                    <li key={href}>
+                      <Link
+                        href={href}
+                        className={`${footerLink} font-semibold`}
+                      >
+                        {label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
             )}
           </div>
-          {groups.map((group) => (
-            <nav
-              key={group.title}
-              aria-label={group.title}
-              className="space-y-3"
-            >
-              <h2 className="text-label text-mint">{group.title}</h2>
-              <ul className="space-y-2">
-                {group.links.map((link) => (
-                  <li key={link.href}>
-                    <Link
-                      className="inline-block rounded-sm py-1 text-sm hover:underline focus-visible:outline-lime"
-                      href={link.href}
-                    >
-                      {link.label}
+
+          {groups.map(({ title, links }) => (
+            <nav key={title} aria-label={title} className="min-w-0">
+              <h2 className="mb-3 text-base font-bold text-warm-white sm:text-lg">
+                {title}
+              </h2>
+              <ul className="grid gap-y-0.5">
+                {links.map(({ href, label }) => (
+                  <li key={href}>
+                    <Link href={href} className={footerLink}>
+                      {label}
                     </Link>
                   </li>
                 ))}
               </ul>
             </nav>
           ))}
-          {contacts.length > 0 && (
-            <div className="space-y-3">
-              <h2 className="text-label text-mint">Contact</h2>
-              <dl className="space-y-2 text-sm">
-                {contacts.map(({ label, value }) => (
-                  <div key={label}>
-                    <dt className="font-bold">{label}</dt>
-                    <dd className="break-words">{value}</dd>
+
+          <div className="min-w-0 min-[360px]:max-sm:col-span-2">
+            <h2 className="mb-3 text-base font-bold text-warm-white sm:text-lg">
+              Contact Information
+            </h2>
+            {contacts.length > 0 ? (
+              <dl className="grid gap-4 text-sm text-mint">
+                {contacts.map(({ label, value, href, icon: Icon }) => (
+                  <div key={label} className="flex min-w-0 items-start gap-3">
+                    {Icon && (
+                      <Icon
+                        aria-hidden="true"
+                        className="mt-0.5 size-5 shrink-0 text-lime"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <dt className="font-semibold text-warm-white">{label}</dt>
+                      <dd className="mt-1 break-words">
+                        {href ? (
+                          <a
+                            href={href}
+                            className="rounded-sm underline-offset-4 hover:text-lime hover:underline focus-visible:outline-lime"
+                          >
+                            {value}
+                          </a>
+                        ) : (
+                          value
+                        )}
+                      </dd>
+                    </div>
                   </div>
                 ))}
               </dl>
-            </div>
-          )}
+            ) : (
+              <p className="max-w-xs text-sm leading-relaxed text-mint">
+                Contact details will be published before service launch.
+              </p>
+            )}
+          </div>
         </div>
-        <div className="mt-8 border-t border-sidebar-border pt-5 text-xs text-mint">
-          © {new Date().getFullYear()} Smart Waste Collection & Recycling
+      </div>
+
+      <div className="border-t border-light-green/30 bg-ink">
+        <div className="page-container flex flex-col gap-3 py-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+          <p className="text-sm text-mint">
+            © {new Date().getFullYear()} EcoCycle · Smart Waste Collection &amp;
+            Recycling
+          </p>
+          {legalLinks.length > 0 && (
+            <nav aria-label="Legal links" className="shrink-0">
+              <ul className="flex flex-wrap gap-x-5 gap-y-1">
+                {legalLinks.map(({ href, label }) => (
+                  <li key={href}>
+                    <Link href={href} className={footerLink}>
+                      {label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
         </div>
       </div>
     </footer>
