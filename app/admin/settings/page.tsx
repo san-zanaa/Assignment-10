@@ -1,0 +1,33 @@
+import type { Metadata } from "next"
+import Link from "next/link"
+import { headers } from "next/headers"
+import { ArrowLeft } from "lucide-react"
+import { RoleGate } from "@/components/auth/role-gate"
+import { DashboardShell } from "@/components/layout/dashboard-shell"
+import { buttonVariants } from "@/components/ui/button"
+import { AdminSettings } from "@/components/admin/admin-settings"
+import { auth } from "@/lib/auth"
+
+export const metadata: Metadata = { title: "Admin settings | EcoCycle" }
+
+export default function AdminSettingsPage() {
+  return <RoleGate role="admin">{(user) => <DashboardShell name={user.name}>
+    <Link href="/admin/dashboard" className={buttonVariants({ variant: "ghost", size: "sm" })}><ArrowLeft aria-hidden="true" /> Admin dashboard</Link>
+    <AdminSettingsData user={user} />
+  </DashboardShell>}</RoleGate>
+}
+
+async function AdminSettingsData({ user }: { user: { name: string; email: string; image?: string | null; createdAt: Date } }) {
+  let sessionId: string | null = null
+  let sessions: { id: string; createdAt: string; expiresAt: string; userAgent: string; current: boolean }[] = []
+  try {
+    const requestHeaders = await headers()
+    const current = await auth.api.getSession({ headers: requestHeaders })
+    sessionId = current?.session.id ?? null
+    const active = await auth.api.listSessions({ headers: requestHeaders })
+    sessions = active.map((session) => ({ id: session.id, createdAt: session.createdAt.toISOString(), expiresAt: session.expiresAt.toISOString(), userAgent: session.userAgent || "Device details unavailable", current: session.id === sessionId }))
+  } catch {
+    sessions = []
+  }
+  return <AdminSettings profile={{ name: user.name, email: user.email, image: user.image ?? null, createdAt: user.createdAt.toISOString() }} sessions={sessions} sessionsAvailable={sessionId !== null} />
+}
