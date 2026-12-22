@@ -130,11 +130,11 @@ export function ServiceAreas() {
           title="A neighbourhood-first approach"
           description="Collection will be organised around confirmed service areas in Bangladesh."
         />
-        <div className="grid items-center gap-8 rounded-2xl border bg-background p-5 sm:p-8 lg:grid-cols-[1fr_0.8fr]">
+        <div className="grid grid-cols-1 items-center gap-8 rounded-2xl border bg-background p-5 sm:p-8 lg:grid-cols-[1fr_0.8fr]">
           <div>
             <span className="mb-4 inline-flex items-center gap-2 rounded-md bg-secondary px-3 py-2 text-sm font-bold text-secondary-foreground">
-              <MapPin className="size-4" aria-hidden="true" /> Coverage updates
-              pending
+              <MapPin className="size-4 shrink-0" aria-hidden="true" />
+              Coverage updates pending
             </span>
             <h3 className="text-2xl">
               Check availability before planning a pickup.
@@ -146,7 +146,10 @@ export function ServiceAreas() {
             </p>
             <Link
               href="/services#pickup"
-              className={cn(buttonVariants({ variant: "outline" }), "mt-6")}
+              className={cn(
+                buttonVariants({ variant: "outline" }),
+                "mt-6 h-auto min-h-11 max-w-full py-2 text-center whitespace-normal"
+              )}
             >
               View collection journey <ArrowRight aria-hidden="true" />
             </Link>

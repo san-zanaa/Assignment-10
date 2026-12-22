@@ -1,5 +1,10 @@
 # Changelog
 
+## Public website section review — Service areas
+
+- Preserved the approved service area design, neighbourhood illustration, coverage-pending notice and collection journey link. Prevented the single-column card from expanding beyond its padding, allowed the CTA label to wrap on very narrow screens, and kept the location icon at its original size.
+- Passed lint, typecheck, production build and before-and-after Edge checks at 1440, 1280, 1024, 768, 640, 375, 320 and 280 px. Confirmed the normal desktop and mobile layouts match the baseline, and verified illustration fit, CTA keyboard navigation, the shared Services section and footer anchor without overflow or runtime exceptions.
+
 ## Public website section review — How it works
 
 - Preserved the existing four illustrated steps, layout, colors and typography. Aligned the desktop descriptions when headings wrap and clarified preferred pickup time, per-category actual weighing and saved pricing, and recycling results after verified payment according to the planned collection workflow.

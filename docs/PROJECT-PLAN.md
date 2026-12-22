@@ -102,7 +102,7 @@ The project owner requested section-by-section review and individual local commi
 - [x] Why choose us (approved design preserved; aligned card descriptions in the three-column layout, slightly reduced horizontal card padding at narrower three-column breakpoints, and associated the section with its heading for accessibility). Lint, typecheck, production build and Edge checks at 1440, 1280, 1024, 768, 640, 375 and 320 px passed. All existing text and icons verified on Home and the shared About section; no overflow or runtime exceptions.
 - [x] How it works (approved four-step design and original illustrations preserved; aligned desktop descriptions when step titles wrap, clarified preferred pickup date/time, per-category actual weights and saved prices, and verified payment before recycling results). Lint, typecheck, production build and Edge checks at 1440, 1280, 1024, 768, 640, 375 and 320 px passed. Verified step order, descriptions, illustrations, responsive columns, Home and Services sections, and footer anchor navigation; no overflow or runtime exceptions.
 - [ ] Environmental impact.
-- [ ] Service areas.
+- [x] Service areas (approved layout, colors, typography, illustration and unpublished-coverage notice preserved; fixed card sizing, CTA wrapping and location-icon shrinking on very narrow screens). Lint, typecheck, production build and Edge checks at 1440, 1280, 1024, 768, 640, 375, 320 and 280 px passed. Verified card spacing, image fit, keyboard navigation to collection journey, shared Services section and footer anchor; no overflow or runtime exceptions.
 - [ ] FAQ.
 - [ ] Final CTA.
 - [ ] Footer.
