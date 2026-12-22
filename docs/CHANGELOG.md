@@ -1,5 +1,11 @@
 # Changelog
 
+## Premium sign-in page
+
+- Redesigned the sign-in page with a responsive illustrated forest panel, accessible form controls, password visibility and Remember Me. Reused the existing Better Auth email/password and session system.
+- Require a valid backend session before selecting the role dashboard. Keep the server-side role gate, safe credential errors, loading feedback and field validation. Password recovery remains unavailable because no recovery service is configured.
+- Lint, typecheck and production build passed. Live isolated MongoDB tests verified all three role redirects, incorrect credentials, anonymous and cross-role access denial, session persistence, logout and customer-only signup. Browser checks passed at 320, 768 and 1440 px. Test databases were removed.
+
 ## Public website section review — Full-footer forest backdrop
 
 - Extended the forest illustration behind the entire footer, including its content and legal bar, and removed the dedicated illustration gap. Muted the artwork to maintain contrast against overlaid text. The desktop footer is now 347 px tall at 1440 px.

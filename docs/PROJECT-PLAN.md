@@ -1,5 +1,11 @@
 # Project plan
 
+## Sign-in page refinement (Phase 3)
+
+- [x] Responsive illustrated sign-in page matching the signup palette and shared components, with real email/password authentication and session-supported Remember Me.
+- [x] Verify a backend session before redirection. Tested customer, operator and admin sign-in, invalid credentials, role boundaries, persistence, logout compatibility and public signup role enforcement against disposable MongoDB fixtures. All test databases were cleaned up.
+- [x] Lint, typecheck, production build and browser layout checks at 320, 768 and 1440 px passed. The separate Express service currently exposes health and readiness endpoints; domain authorization and JWT work remain part of the Phase 3 delivery checklist.
+
 Phase 0 audit date: 2026-12-21. Follow `AGENTS.md` sequentially, one phase per user instruction. The architecture audit describes the actual checkout and the proposed backend boundaries.
 
 ## Requirements inventory
