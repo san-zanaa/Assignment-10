@@ -8,6 +8,7 @@ import {
   UserRound,
 } from "lucide-react"
 import { CollectPickupButton } from "@/components/operator/collect-pickup-button"
+import { OperatorWeightRecording } from "@/components/operator/operator-weight-recording"
 import { RequestStatusBadge } from "@/components/operator/operator-request-status"
 import { buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -33,9 +34,6 @@ const dateTimeFormat = new Intl.DateTimeFormat("en-BD", {
   hour: "numeric",
   minute: "2-digit",
   timeZone: "Asia/Dhaka",
-})
-const weightFormat = new Intl.NumberFormat("en-BD", {
-  maximumFractionDigits: 2,
 })
 
 function dateText(value?: string | null) {
@@ -189,7 +187,6 @@ export async function OperatorRequestDetail({
   const request = result.request
   const pickup = request.pickup
   const phoneHref = telephoneHref(request.customer.phone)
-  const categories = request.categories
   return (
     <div className="space-y-5">
       <DetailNavigation />
@@ -271,40 +268,9 @@ export async function OperatorRequestDetail({
               {dateTimeText(request.collectionDate)}
             </Definition>
           </dl>
-          <div className="mt-5 border-t pt-4">
-            <h3 className="text-sm font-bold">
-              Waste categories and estimated weight
-            </h3>
-            {categories.length ? (
-              <ul className="mt-3 grid gap-2">
-                {categories.map((category, index) => (
-                  <li
-                    key={`${category.categoryName}-${index}`}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-background px-3 py-2 text-sm"
-                  >
-                    <span className="font-semibold">
-                      {category.categoryName}
-                    </span>
-                    <span className="text-muted-foreground">
-                      Estimated{" "}
-                      {typeof category.estimatedWeight === "number"
-                        ? `${weightFormat.format(category.estimatedWeight)} kg`
-                        : "not recorded"}
-                      {typeof category.actualWeight === "number"
-                        ? ` · Actual ${weightFormat.format(category.actualWeight)} kg`
-                        : ""}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-3 text-sm text-muted-foreground">
-                No waste categories recorded.
-              </p>
-            )}
-          </div>
         </Card>
       </div>
+      <OperatorWeightRecording key={request.requestNumber} request={request} />
       <div className="grid gap-5 xl:grid-cols-2">
         <Card className="min-w-0 p-5 sm:p-6">
           <h2 className="flex items-center gap-2 text-lg font-extrabold">

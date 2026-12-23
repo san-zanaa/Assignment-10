@@ -1,5 +1,11 @@
 # Changelog
 
+## Operator actual weight recording
+
+- Added category-by-category actual weight entry to the existing pickup detail page, with estimated and actual weights, live weight differences, positive two-decimal validation, pending/error/success feedback and read-only saved weights. Assigned requests and Operator overview display the recorded weights.
+- Added an Operator-only weight finalization endpoint for assigned unpaid `COLLECTED` requests. It preserves estimates and previously recorded weights, calculates the final fee from saved unit-price snapshots, and atomically records weights and the actor/timestamp transition to `AWAITING_PAYMENT`. Payment status remains separate. Admin and Customer views use existing fields.
+- Frontend lint, typecheck and production build passed. Express syntax and all 54 backend tests passed. Isolated frontend browser tests at 320, 768 and 1440 px verified input validation, above/below estimates, duplicate prevention, retry and read-only saved weights. Live authenticated MongoDB/browser integration remains unverified.
+
 ## Operator collection status updates
 
 - Strengthened the existing scheduled-to-collected confirmation with current and new status badges, duplicate-click protection, pending/success/error feedback, and recorded previous status in the request timeline.

@@ -1,5 +1,11 @@
 # Project plan
 
+## Operator actual weight recording (Phase 6)
+
+- [x] Add category-specific actual-weight recording to the existing assigned pickup detail route, with positive 0.01–10,000 kg validation, two-decimal precision and differences from saved estimates. Show collected weights in assigned requests and Operator overview.
+- [x] Enforce verified assignment and unpaid `COLLECTED` status. Require every saved category, preserve existing recorded weights and price snapshots, compute the final fee on Express, and atomically finalize weights and the audited `AWAITING_PAYMENT` transition without changing payment status. Revalidate relevant Operator, Customer and Admin pages.
+- [x] Verify validation, denied roles and ownership, invalid request numbers, concurrent and stale submissions, immutable snapshots and refreshed Operator/Customer/Admin read APIs with isolated backend fixtures. Browser test the real weight form at 320, 768 and 1440 px with isolated fixtures. Lint, typecheck, production build and all 54 backend tests passed. Live authenticated MongoDB/browser integration remains unverified.
+
 ## Operator collection status updates (Phase 6)
 
 - [x] Enhance the existing Operator collection confirmation for `SCHEDULED` to `COLLECTED`, with current/new status, duplicate-click prevention, feedback, and status-based action visibility. No unsuccessful-pickup transition exists. Payment readiness still depends on the separate actual-weight and final-fee workflow.

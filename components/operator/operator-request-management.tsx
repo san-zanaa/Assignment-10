@@ -86,6 +86,18 @@ function totalEstimatedWeight(request: OperatorAssignedRequest) {
   )
 }
 
+function recordedWeightText(request: OperatorAssignedRequest) {
+  const recorded = request.categories.filter(
+    (category) => typeof category.actualWeight === "number"
+  )
+  if (!recorded.length) return null
+  const total = recorded.reduce(
+    (sum, category) => sum + (category.actualWeight ?? 0),
+    0
+  )
+  return `${recorded.length === request.categories.length ? "Actual" : "Recorded so far"} ${weightFormat.format(total)} kg`
+}
+
 function categoryText(request: OperatorAssignedRequest) {
   return (
     request.categories.map((category) => category.categoryName).join(", ") ||
@@ -138,6 +150,11 @@ function RequestCard({ request }: { request: OperatorAssignedRequest }) {
           <p className="text-xs text-muted-foreground">
             Estimated {weightFormat.format(totalEstimatedWeight(request))} kg
           </p>
+          {recordedWeightText(request) && (
+            <p className="text-xs text-muted-foreground">
+              {recordedWeightText(request)}
+            </p>
+          )}
         </div>
         <div>
           <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
@@ -173,7 +190,7 @@ function RequestTable({ requests }: { requests: OperatorAssignedRequest[] }) {
             {[
               "Request",
               "Customer",
-              "Waste category / estimate",
+              "Waste category / weight",
               "Pickup",
               "Status",
               "Action",
@@ -210,6 +227,11 @@ function RequestTable({ requests }: { requests: OperatorAssignedRequest[] }) {
                   Estimated {weightFormat.format(totalEstimatedWeight(request))}{" "}
                   kg
                 </p>
+                {recordedWeightText(request) && (
+                  <p className="text-xs text-muted-foreground">
+                    {recordedWeightText(request)}
+                  </p>
+                )}
               </td>
               <td className="max-w-64 px-3 py-3 align-top">
                 <PickupSummary request={request} />
@@ -251,7 +273,11 @@ function Statistics({ stats }: { stats: OperatorRequestListData["stats"] }) {
       value: stats.totalAssignedRequests,
       icon: ClipboardList,
     },
-    { label: "Assigned in last 7 days", value: stats.newAssignedRequests, icon: Clock3 },
+    {
+      label: "Assigned in last 7 days",
+      value: stats.newAssignedRequests,
+      icon: Clock3,
+    },
     {
       label: "Scheduled pickups",
       value: stats.scheduledPickups,

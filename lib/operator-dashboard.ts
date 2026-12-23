@@ -14,7 +14,11 @@ export type OperatorRequestStatus =
 export type OperatorDashboardRequest = {
   requestNumber: string
   customerName: string
-  categories: { categoryName: string; estimatedWeight?: number }[]
+  categories: {
+    categoryName: string
+    estimatedWeight?: number
+    actualWeight?: number
+  }[]
   pickupAddress: string
   pickupDate: string | null
   scheduledTime: string | null

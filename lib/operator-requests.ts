@@ -42,7 +42,13 @@ export type OperatorAssignedRequest = {
     previousStatus?: AdminRequestStatus
   }[]
   collectionDate?: string | null
+  weightRecording?: { allowed: boolean; maxWeight: number }
 }
+
+export type ActualWeightInput = { categoryIndex: number; actualWeight: number }
+export type ActualWeightResult =
+  | { success: true; message: string; request: OperatorAssignedRequest }
+  | { success: false; message: string }
 
 export type OperatorRequestList = {
   stats: {
@@ -183,5 +189,50 @@ export async function collectAssignedOperatorRequest(requestNumber: string) {
     success: false,
     message:
       "We couldn’t confirm this collection. Refresh and check the request status.",
+  }
+}
+
+export async function recordAssignedOperatorWeights(
+  requestNumber: string,
+  weights: ActualWeightInput[]
+): Promise<ActualWeightResult> {
+  if (
+    typeof requestNumber !== "string" ||
+    !/^[A-Za-z0-9_-]{1,100}$/.test(requestNumber)
+  )
+    return { success: false, message: "Invalid request number." }
+  const response = await customerApi(
+    `/api/operator/requests/${encodeURIComponent(requestNumber)}/weights`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ weights }),
+    }
+  )
+  const result = (await response.json()) as {
+    success: boolean
+    message?: string
+    data?: OperatorAssignedRequest
+  }
+  if (response.ok && result.success && result.data)
+    return {
+      success: true,
+      message: "Actual weights saved. The request is awaiting payment.",
+      request: result.data,
+    }
+  if (response.status === 401 || response.status === 403)
+    return {
+      success: false,
+      message: "Your Operator session is unavailable. Sign in again.",
+    }
+  if ([400, 404, 409].includes(response.status))
+    return {
+      success: false,
+      message: result.message || "Actual weights could not be saved.",
+    }
+  return {
+    success: false,
+    message:
+      "We couldn’t save the weights. Refresh and check the request before retrying.",
   }
 }

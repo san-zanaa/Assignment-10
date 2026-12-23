@@ -83,6 +83,11 @@ function CategoryLines({ request }: { request: OperatorDashboardRequest }) {
               {number.format(category.estimatedWeight)} kg estimated
             </span>
           )}
+          {typeof category.actualWeight === "number" && (
+            <span className="ml-2 text-muted-foreground">
+              {number.format(category.actualWeight)} kg collected
+            </span>
+          )}
         </li>
       ))}
     </ul>
