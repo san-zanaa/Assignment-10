@@ -1,5 +1,11 @@
 # Project plan
 
+## Public Navbar authentication state
+
+- [x] Subscribe the existing public Navbar to Better Auth's shared session, showing guest actions only after unauthenticated state is confirmed. Use an initials-based account dropdown with role-specific dashboard/profile links and the shared logout flow.
+- [x] Preserve static public routes and responsive navigation, with loading and retry states and an expiry-triggered session recheck. Verify Customer, Admin and Operator login, refresh, client navigation without repeated session requests, logout, expired sessions, mobile and desktop menus and API role isolation using a disposable MongoDB database and Edge.
+- [x] Frontend lint, TypeScript, production build and all 60 backend tests passed.
+
 ## Initial Admin account configuration
 
 - [x] Move the existing one-time Admin seed into the Express backend with an environment-configured `npm run seed:admin` command. Keep the frontend command as a local compatibility entry point.

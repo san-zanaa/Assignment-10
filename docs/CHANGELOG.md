@@ -1,5 +1,10 @@
 # Changelog
 
+## Public Navbar authentication state
+
+- Public navigation now reads Better Auth's reactive session instead of always rendering guest links. Authenticated users see their name, initials, role-specific dashboard and profile links, and an accessible logout menu on desktop and mobile.
+- Added pending and retry states, shared logout behavior and a session-expiry recheck. Live isolated MongoDB and Edge checks verified all three roles, refresh, client navigation without repeated session requests, logout, expired sessions, mobile layout and API authorization. Frontend lint, typecheck, production build and all 60 backend tests passed.
+
 ## Initial Admin account configuration
 
 - Moved the Admin seed to the Express backend and documented its ignored local environment variables. The frontend command delegates to the same implementation.

@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { Loader2, LogOut } from "lucide-react"
-import { authClient } from "@/lib/auth-client"
+import { signOutToLogin } from "@/lib/auth-client"
 import { Button } from "@/components/ui/button"
 
 export function SignOutButton({
@@ -20,12 +20,7 @@ export function SignOutButton({
     setPending(true)
     setError(false)
     try {
-      const result = await authClient.signOut()
-      if (result.error) {
-        setError(true)
-        return
-      }
-      window.location.replace("/login")
+      await signOutToLogin()
     } catch {
       setError(true)
     } finally {
