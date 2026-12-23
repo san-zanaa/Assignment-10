@@ -437,7 +437,11 @@ function QuickActions() {
       label: "Assigned pickup requests",
       icon: ClipboardList,
     },
-    { href: "#today-schedule", label: "Pickup schedule", icon: CalendarDays },
+    {
+      href: "/operator/schedule",
+      label: "Pickup schedule",
+      icon: CalendarDays,
+    },
     { href: "#collection-progress", label: "Collection history", icon: Scale },
     { href: "#operator-profile", label: "Operator profile", icon: UserRound },
   ]

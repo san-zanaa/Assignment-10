@@ -1,5 +1,11 @@
 # Project plan
 
+## Operator pickup schedule (Phase 6)
+
+- [x] Add an Operator-only `/operator/schedule` with day, week and month calendar views, date navigation, today highlighting, time-sorted daily details, and filterable upcoming assigned pickups.
+- [x] Add read-only schedule statistics and calendar/upcoming data from an Express API scoped to the authenticated Operator. Preserve Admin-controlled pickup dates/times; no schedule-change request workflow exists in the current system.
+- [x] Verify Dhaka date boundaries, bounded schedule ranges, status filters, own-operator query scope, Operator middleware, lint, typecheck, production build, backend syntax and tests. Responsive styles are breakpoint-based; live authenticated database/browser testing was unavailable.
+
 ## Operator assigned pickup requests (Phase 6)
 
 - [x] Add Operator-only assigned request list and detail routes, with search by request/customer, status/category/pickup-date filters, pickup/creation sorting, responsive table/cards, and server-side pagination.

@@ -52,7 +52,7 @@ const links = [
 
 const operatorLinks = [
   { href: "#overview", label: "Overview", icon: LayoutGrid },
-  { href: "#today-schedule", label: "Pickup Schedule", icon: CalendarDays },
+  { href: "/operator/schedule", label: "Pickup Schedule", icon: CalendarDays },
   {
     href: "/operator/requests",
     label: "Assigned Requests",

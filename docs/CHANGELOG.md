@@ -1,5 +1,11 @@
 # Changelog
 
+## Operator pickup schedule
+
+- Added an Operator-only `/operator/schedule` with day, week and month views, previous/next and Today navigation, today highlighting, selected-day details and a filtered upcoming pickup list.
+- Added scoped schedule overview counters and calendar/upcoming records through a read-only Express endpoint using Dhaka date boundaries. Schedule items link to existing Operator request details; Operators cannot change Admin-assigned dates or times.
+- Passed frontend lint, typecheck and production build, plus backend syntax and schedule scope/date/filter tests. No live authenticated database/browser test was available.
+
 ## Operator assigned pickup requests
 
 - Added `/operator/requests` and request details under `/operator/requests/[requestNumber]`, with operator-only page guards, responsive list/cards, customer contact and pickup information, status history, and a scheduled-pickup collection confirmation.
