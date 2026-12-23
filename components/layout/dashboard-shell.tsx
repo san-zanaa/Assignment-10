@@ -11,6 +11,8 @@ import {
   Wallet,
   Leaf,
   UserRound,
+  CalendarDays,
+  Scale,
   Menu,
   ArrowUpRight,
 } from "lucide-react"
@@ -25,6 +27,7 @@ import {
 } from "@/components/ui/dialog"
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import type { AppRole } from "@/lib/roles"
 
 const links = [
   { href: "#overview", label: "Overview", icon: LayoutGrid },
@@ -47,6 +50,15 @@ const links = [
   { href: "/dashboard/profile", label: "Profile", icon: UserRound },
 ]
 
+const operatorLinks = [
+  { href: "#overview", label: "Overview", icon: LayoutGrid },
+  { href: "#today-schedule", label: "Pickup Schedule", icon: CalendarDays },
+  { href: "#recent-requests", label: "Assigned Requests", icon: ClipboardList },
+  { href: "#collection-progress", label: "Collection History", icon: Scale },
+  { href: "#operator-profile", label: "Operator Profile", icon: UserRound },
+]
+type DashboardLink = (typeof links)[number]
+
 function subscribeToHash(callback: () => void) {
   window.addEventListener("hashchange", callback)
   return () => window.removeEventListener("hashchange", callback)
@@ -56,13 +68,15 @@ function DashboardNavigation({
   active,
   overviewPage,
   onSelect,
+  links,
 }: {
   active: string
   overviewPage: boolean
   onSelect: (href: string) => void
+  links: DashboardLink[]
 }) {
   return (
-    <nav aria-label="Customer dashboard navigation">
+    <nav aria-label="Dashboard navigation">
       <ul className="grid gap-1.5">
         {links.map(({ href, label, icon: Icon }) => (
           <li key={href}>
@@ -94,13 +108,18 @@ function DashboardNavigation({
 export function DashboardShell({
   children,
   name,
+  role = "customer",
 }: {
   children: ReactNode
   name: string
+  role?: AppRole
 }) {
   const [open, setOpen] = useState(false)
   const pathname = usePathname()
-  const overviewPage = pathname === "/dashboard"
+  const dashboardPath =
+    role === "operator" ? "/operator/dashboard" : "/dashboard"
+  const roleLinks = role === "operator" ? operatorLinks : links
+  const overviewPage = pathname === dashboardPath
   const hash = useSyncExternalStore(
     subscribeToHash,
     () => window.location.hash || "#overview",
@@ -127,12 +146,13 @@ export function DashboardShell({
     <>
       <Brand className="mb-10 gap-2 text-warm-white focus-visible:outline-sidebar-ring [&_picture]:rounded-lg [&_picture]:bg-warm-white" />
       <p className="mb-3 px-3 text-xs font-bold tracking-wider text-mint uppercase">
-        Customer workspace
+        {role === "operator" ? "Operator workspace" : "Customer workspace"}
       </p>
       <DashboardNavigation
         active={active}
         overviewPage={overviewPage}
         onSelect={select}
+        links={roleLinks}
       />
       <div className="mt-auto space-y-4 pt-10">
         <Link
@@ -187,16 +207,18 @@ export function DashboardShell({
             </Dialog>
             <div className="min-w-0">
               <p className="text-xs font-semibold text-muted-foreground">
-                Customer dashboard
+                {role === "operator" ? "Operator dashboard" : "Customer dashboard"}
               </p>
               <p className="truncate text-base font-extrabold sm:text-lg">
-                {links.find((link) => link.href === active)?.label ||
+                {roleLinks.find((link) => link.href === active)?.label ||
                   "Overview"}
               </p>
             </div>
           </div>
           <a
-            href="/dashboard/profile"
+            href={
+              role === "operator" ? "#operator-profile" : "/dashboard/profile"
+            }
             onClick={select}
             className="flex min-w-0 items-center gap-2 rounded-lg p-1.5 transition-colors hover:bg-secondary sm:gap-3"
             aria-label={`View profile for ${name}`}
@@ -212,7 +234,7 @@ export function DashboardShell({
                 {name}
               </span>
               <span className="hidden text-xs text-muted-foreground sm:block">
-                Customer
+                {role === "operator" ? "Operator" : "Customer"}
               </span>
             </span>
           </a>
