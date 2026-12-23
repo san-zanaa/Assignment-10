@@ -10,7 +10,7 @@
     "lint": "eslint",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit",
-    "seed:admin": "node --env-file-if-exists=.env scripts/seed-admin.mjs"
+    "seed:admin": "node scripts/seed-admin.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

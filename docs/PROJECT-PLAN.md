@@ -1,5 +1,11 @@
 # Project plan
 
+## Initial Admin account configuration
+
+- [x] Move the existing one-time Admin seed into the Express backend with an environment-configured `npm run seed:admin` command. Keep the frontend command as a local compatibility entry point.
+- [x] Preserve existing Admin accounts on repeated runs, reject email conflicts and additional Admin accounts, and use Better Auth registration to hash credentials for new accounts.
+- [x] Verify the configured active Admin and the user-authorized password reset through Better Auth hash verification, common-page browser login, Admin dashboard redirection and logout. Isolated MongoDB checks covered fresh creation, idempotency, conflicts and public role injection. Lint, typecheck, build and all 60 backend tests passed.
+
 ## Role-based authentication and dashboard redirection
 
 - [x] Use one email/password sign-in form and server-verified account role for all three dashboard destinations. Deny missing, unrecognized and inactive roles. Keep dashboard navigation role-specific.

@@ -1,5 +1,11 @@
 # Changelog
 
+## Initial Admin account configuration
+
+- Moved the Admin seed to the Express backend and documented its ignored local environment variables. The frontend command delegates to the same implementation.
+- Repeated runs preserve existing Admin accounts and credentials; email conflicts and additional initial Admin creation are rejected. Better Auth handles password hashing for new accounts.
+- Verified the configured Admin, the explicitly authorized one-time password reset, common login redirect and logout. Isolated seed creation, repeated execution and public signup role restrictions passed, along with frontend lint, typecheck, production build and all 60 backend tests.
+
 ## Role-based authentication and dashboard redirection
 
 - Added authoritative role lookup for sign-in, dashboard access and JWT issuance. Customer registration remains customer-only; invalid or missing roles and inactive accounts are denied.
