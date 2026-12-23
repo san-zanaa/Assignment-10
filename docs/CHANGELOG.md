@@ -1,5 +1,11 @@
 # Changelog
 
+## Operator customer and pickup details
+
+- Refined the existing Operator request detail route with pickup contact and instructions, validated tap-to-call, a chronological status timeline, loading skeletons, access/error/empty states and return navigation to both Operator lists.
+- Narrowed the existing Express detail projection and retained verified Operator ownership and Admin scheduling restrictions. Added an authorization and privacy regression test with signed tokens and isolated database fixtures.
+- Frontend lint, typecheck and production build passed. Express syntax and all 51 backend tests passed. Fixture-based detail rendering and Edge layout checks passed at 320, 768 and 1440 px. Live authenticated database/browser integration remains unverified.
+
 ## Operator pickup schedule
 
 - Added an Operator-only `/operator/schedule` with day, week and month views, previous/next and Today navigation, today highlighting, selected-day details and a filtered upcoming pickup list.

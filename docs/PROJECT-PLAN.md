@@ -1,5 +1,11 @@
 # Project plan
 
+## Operator customer and pickup details (Phase 6)
+
+- [x] Extend the existing assigned-request detail route with safe tap-to-call, pickup contact and instructions, chronological recorded history, loading and access/error states, and links to assigned requests and pickup schedule.
+- [x] Restrict the Express detail projection to operational fields and keep authentication and ownership checks in the existing middleware and query. Preserve the existing scheduled-to-collected action and Admin-controlled scheduling.
+- [x] Verify signed-token role and ownership checks, invalid/missing request numbers, minimal disclosure and missing optional fields with isolated backend fixtures. Verify the rendered detail component at 320, 768 and 1440 px with Edge using isolated frontend fixtures. Live authenticated database/browser integration remains unverified.
+
 ## Operator pickup schedule (Phase 6)
 
 - [x] Add an Operator-only `/operator/schedule` with day, week and month calendar views, date navigation, today highlighting, time-sorted daily details, and filterable upcoming assigned pickups.

@@ -23,6 +23,7 @@ export type OperatorAssignedRequest = {
     actualWeight?: number
   }[]
   pickup: {
+    contactName?: string
     address: string
     serviceAreaName: string
     preferredDate: string | null
@@ -32,10 +33,10 @@ export type OperatorAssignedRequest = {
     instructions?: string
   }
   status: AdminRequestStatus
-  operator: { id?: string; name?: string; assignedAt?: string } | null
+  operator: { name?: string; assignedAt?: string | null } | null
   assignedAt: string | null
-  createdAt: string
-  timeline?: { status: AdminRequestStatus; at: string; actorId?: string }[]
+  createdAt?: string | null
+  timeline?: { status: AdminRequestStatus; at: string }[]
   collectionDate?: string | null
 }
 
@@ -128,15 +129,19 @@ export async function getOperatorRequests(filters: OperatorRequestFilters) {
 }
 
 export async function getOperatorRequest(requestNumber: string) {
-  if (!/^[A-Za-z0-9_-]{1,100}$/.test(requestNumber)) return null
+  if (!/^[A-Za-z0-9_-]{1,100}$/.test(requestNumber))
+    return { status: "not-found" } as const
   const response = await customerApi(
     `/api/operator/requests/${encodeURIComponent(requestNumber)}`
   )
-  if (response.status === 404) return null
-  return data<OperatorAssignedRequest>(
+  if (response.status === 404) return { status: "not-found" } as const
+  if (response.status === 401) return { status: "unauthorized" } as const
+  if (response.status === 403) return { status: "forbidden" } as const
+  const request = await data<OperatorAssignedRequest>(
     response,
     "Assigned request details are unavailable"
   )
+  return { status: "success", request } as const
 }
 
 export async function collectAssignedOperatorRequest(requestNumber: string) {
