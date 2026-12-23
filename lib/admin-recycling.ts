@@ -1,4 +1,4 @@
-import { customerApi } from "@/lib/customer-api"
+import { customerApi, readApiData, readApiDetail } from "@/lib/customer-api"
 
 export type AdminRecyclingFilters = {
   search: string
@@ -46,20 +46,16 @@ export function readAdminRecyclingFilters(query: Record<string, string | string[
   const rawStatus = value(query, "processingStatus"); const rawSort = value(query, "sort")
   return { search: value(query, "search").slice(0, 100), category: value(query, "category").slice(0, 120) || "ALL", processingStatus: rawStatus === "PENDING" || rawStatus === "PROCESSED" ? rawStatus : "ALL", from: from && to && from > to ? "" : from, to: from && to && from > to ? "" : to, sort: (["date_desc", "date_asc", "weight_desc", "weight_asc"] as const).find((sort) => sort === rawSort) || "date_desc", page: /^\d{1,5}$/.test(rawPage) ? Math.max(1, Math.min(Number(rawPage), 10000)) : 1 }
 }
-export function adminRecyclingQuery(filters: AdminRecyclingFilters) { return new URLSearchParams({ ...filters, page: String(filters.page) }).toString() }
+export function adminRecyclingQuery(filters: AdminRecyclingFilters) {
+  const { from, to, ...rest } = filters
+  return new URLSearchParams({ ...rest, ...(from ? { from } : {}), ...(to ? { to } : {}), page: String(filters.page) }).toString()
+}
 export async function getAdminRecycling(filters: AdminRecyclingFilters) {
   const response = await customerApi(`/api/admin/recycling?${adminRecyclingQuery(filters)}`)
-  if (!response.ok) throw new Error("Recycling records are unavailable")
-  const result = await response.json() as { success: boolean; data?: AdminRecyclingList }
-  if (!result.success || !result.data) throw new Error("Recycling records are unavailable")
-  return result.data
+  return readApiData<AdminRecyclingList>(response)
 }
 export async function getAdminRecyclingRecord(requestNumber: string, categoryIndex: number) {
   if (!/^[A-Za-z0-9_-]{1,100}$/.test(requestNumber) || !Number.isInteger(categoryIndex) || categoryIndex < 0 || categoryIndex > 99) return null
   const response = await customerApi(`/api/admin/recycling/${encodeURIComponent(requestNumber)}/${categoryIndex}`)
-  if (response.status === 404) return null
-  if (!response.ok) throw new Error("Recycling record details are unavailable")
-  const result = await response.json() as { success: boolean; data?: AdminRecyclingRecord }
-  if (!result.success || !result.data) throw new Error("Recycling record details are unavailable")
-  return result.data
+  return readApiDetail<AdminRecyclingRecord>(response, "Collected recycling record not found")
 }

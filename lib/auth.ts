@@ -11,7 +11,8 @@ import {
 } from "better-auth/api"
 import { readRole } from "@/lib/roles"
 
-const mongoUri = process.env.MONGODB_URL || "mongodb://localhost:27017/database"
+const mongoUri = process.env.MONGODB_URI || process.env.MONGODB_URL
+if (!mongoUri) throw new Error("Configure MONGODB_URI or MONGODB_URL for Better Auth.")
 const client = new MongoClient(mongoUri)
 const db = client.db()
 

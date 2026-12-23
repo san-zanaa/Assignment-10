@@ -1,5 +1,11 @@
 # Changelog
 
+## Database persistence and Admin API integration
+
+- Corrected the optional date query contracts for Admin requests, customers, payments and recycling, and preserved active category/area fields in pickup queries and submission validation.
+- Made the Express database connection retry after initial failure and load its own local configuration. Admin requests now report specific connection, authentication, validation and response errors. The dashboard overview uses actual analytics data.
+- Verified every Admin page and endpoint against the configured services and tested real Customer and Operator creation, duplicate prevention, catalogue, area and pickup mutations, authentication boundaries, and database persistence across service restarts in an isolated MongoDB database. Existing records were preserved. Lint, TypeScript, build and all 65 backend tests passed.
+
 ## Public Navbar authentication state
 
 - Public navigation now reads Better Auth's reactive session instead of always rendering guest links. Authenticated users see their name, initials, role-specific dashboard and profile links, and an accessible logout menu on desktop and mobile.

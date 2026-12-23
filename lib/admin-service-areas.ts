@@ -1,4 +1,4 @@
-import { customerApi } from "@/lib/customer-api"
+import { customerApi, readApiData } from "@/lib/customer-api"
 
 export type AdminServiceArea = {
   id: string
@@ -34,8 +34,5 @@ export function readServiceAreaFilters(query: Record<string, string | string[] |
 export function serviceAreaQuery(filters: ServiceAreaFilters) { return new URLSearchParams({ search: filters.search, status: filters.status, sort: filters.sort, page: String(filters.page) }).toString() }
 export async function getAdminServiceAreas(filters: ServiceAreaFilters) {
   const response = await customerApi(`/api/admin/service-areas?${serviceAreaQuery(filters)}`)
-  if (!response.ok) throw new Error("Service area records are unavailable")
-  const result = await response.json() as { success: boolean; data?: ServiceAreaList }
-  if (!result.success || !result.data) throw new Error("Service area records are unavailable")
-  return result.data
+  return readApiData<ServiceAreaList>(response)
 }

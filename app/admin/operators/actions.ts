@@ -4,7 +4,7 @@ import { headers } from "next/headers"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { auth } from "@/lib/auth"
-import { customerApi } from "@/lib/customer-api"
+import { apiErrorMessage, assertApiSuccess, customerApi } from "@/lib/customer-api"
 import { getSessionUser } from "@/lib/session"
 import { readRole } from "@/lib/roles"
 
@@ -29,11 +29,12 @@ export async function createOperatorAccount(input: { name: string; email: string
     revalidatePath("/admin/operators")
     return { success: true, message: `Operator account created for ${result.user.email}.` }
   } catch (error) {
-    const status = typeof error === "object" && error !== null && "status" in error ? Number(error.status) : 0
+    const status = typeof error === "object" && error !== null && "statusCode" in error ? Number(error.statusCode) : 0
     const body = typeof error === "object" && error !== null && "body" in error && typeof error.body === "object" && error.body !== null ? error.body as { message?: string; code?: string } : undefined
     if (body?.code === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL" || body?.code === "USER_ALREADY_EXISTS")
       return { success: false, message: "An account with that email already exists." }
-    if (status === 401 || status === 403) return { success: false, message: "Your Admin authorization is unavailable. Sign in again." }
+    if (status === 401 || status === 403) return { success: false, message: "Your Admin authorization could not be verified. Sign in again." }
+    if (status >= 500) return { success: false, message: "Better Auth could not save the operator account. Check the database connection and try again." }
     return { success: false, message: "The operator account could not be created. Check the details and try again." }
   }
 }
@@ -47,14 +48,13 @@ async function updateOperator(id: string, path: "profile" | "status", body: Reco
     const result = await customerApi(`/api/admin/operators/${encodeURIComponent(parsedId.data)}/${path}`, {
       method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
     })
-    const payload = await result.json() as { success: boolean; message?: string }
-    if (!result.ok || !payload.success) return { success: false, message: payload.message || "The operator update was not saved." }
+    await assertApiSuccess(result)
     revalidatePath("/admin/operators")
     revalidatePath(`/admin/operators/${encodeURIComponent(parsedId.data)}`)
     revalidatePath("/admin/requests")
     return { success: true, message: path === "profile" ? "Operator name updated." : "Operator account status updated." }
-  } catch {
-    return { success: false, message: "The operator service is unavailable. Try again." }
+  } catch (error) {
+    return { success: false, message: apiErrorMessage(error) }
   }
 }
 

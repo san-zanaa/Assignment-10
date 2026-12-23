@@ -60,8 +60,8 @@ function ActionDialog({
   </Dialog>
 }
 
-export function AdminRequestActions({ request, operators }: { request: AdminRequest; operators: EligibleOperator[] }) {
+export function AdminRequestActions({ request, operators, operatorError }: { request: AdminRequest; operators: EligibleOperator[]; operatorError?: string }) {
   const allowed = request.status === "REQUESTED" ? ["approve", "reject"] as const : request.status === "APPROVED" ? ["assign"] as const : request.status === "SCHEDULED" ? ["assign", "schedule"] as const : []
   if (!allowed.length) return <p className="text-sm text-muted-foreground">No admin actions are available for this request status.</p>
-  return <div className="flex flex-wrap gap-2">{allowed.map((action) => <ActionDialog key={action} request={request} action={action} operators={operators} />)}</div>
+  return <div className="flex flex-wrap gap-2">{operatorError && <p role="alert" className="w-full text-sm text-destructive">Operator assignment could not be loaded. {operatorError}</p>}{allowed.filter((action) => action !== "assign" || !operatorError).map((action) => <ActionDialog key={action} request={request} action={action} operators={operators} />)}</div>
 }

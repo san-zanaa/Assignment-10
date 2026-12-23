@@ -1,5 +1,12 @@
 # Project plan
 
+## Database persistence and Admin API integration
+
+- [x] Audit the actual Better Auth and Express MongoDB configuration, credential linkage, JWT/CORS, every Admin list/detail/mutation path and the existing setup. Identified an unready Express process, blank optional date filters returning 400, and omitted `active` projections preventing valid pickups.
+- [x] Use the same database variable precedence, load the backend environment consistently, retry failed initial database connections, sanitize backend error logs, and preserve meaningful API status/error feedback across Admin sections. Add real overview metrics through the existing analytics API.
+- [x] Verify the configured database read-only, all nine Admin pages and authenticated endpoints, and real Customer registration, Admin-created Operator, account updates, category/area changes, pickup lifecycle, role isolation and persistence after both services restart in a disposable MongoDB database. No existing business record was changed. Frontend lint, TypeScript, production build and 65 backend tests passed.
+- [ ] Existing accounts with missing/unrecognized roles require explicit owner review. Payment gateway and paid recycling execution remain in their existing delivery phases. Deployed services, if applicable, require the reachable API and matching authentication origins in their environment configuration.
+
 ## Public Navbar authentication state
 
 - [x] Subscribe the existing public Navbar to Better Auth's shared session, showing guest actions only after unauthenticated state is confirmed. Use an initials-based account dropdown with role-specific dashboard/profile links and the shared logout flow.

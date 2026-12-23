@@ -1,4 +1,4 @@
-import { customerApi } from "@/lib/customer-api"
+import { customerApi, readApiData, readApiDetail } from "@/lib/customer-api"
 
 export type AdminCustomerStatus = "ACTIVE" | "INACTIVE" | "BANNED"
 export type AdminCustomer = {
@@ -82,21 +82,15 @@ export function readAdminCustomerFilters(query: Record<string, string | string[]
   }
 }
 export function adminCustomerQuery(filters: AdminCustomerFilters) {
-  return new URLSearchParams({ ...filters, page: String(filters.page) }).toString()
-}
-async function readResponse<T>(response: Response, fallback: string): Promise<T> {
-  if (!response.ok) throw new Error(fallback)
-  const result = (await response.json()) as { success: boolean; data?: T }
-  if (!result.success || !result.data) throw new Error(fallback)
-  return result.data
+  const { from, to, ...rest } = filters
+  return new URLSearchParams({ ...rest, ...(from ? { from } : {}), ...(to ? { to } : {}), page: String(filters.page) }).toString()
 }
 export async function getAdminCustomers(filters: AdminCustomerFilters) {
   const response = await customerApi(`/api/admin/customers?${adminCustomerQuery(filters)}`)
-  return readResponse<AdminCustomerList>(response, "Customer records are unavailable")
+  return readApiData<AdminCustomerList>(response)
 }
 export async function getAdminCustomer(id: string) {
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(id)) return null
   const response = await customerApi(`/api/admin/customers/${encodeURIComponent(id)}`)
-  if (response.status === 404) return null
-  return readResponse<AdminCustomerDetail>(response, "Customer details are unavailable")
+  return readApiDetail<AdminCustomerDetail>(response, "Customer not found")
 }

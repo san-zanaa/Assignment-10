@@ -22,6 +22,7 @@ type SignUpError = { code?: string; message?: string; status?: number }
 
 function mapSignUpError(error: SignUpError): string {
   switch (error.code) {
+    case "USER_ALREADY_EXISTS":
     case "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL":
       return "An account with this email already exists. Try signing in instead."
     case "PASSWORD_TOO_SHORT":
@@ -44,7 +45,7 @@ function mapSignUpError(error: SignUpError): string {
       if (error.status && error.status >= 500) {
         return "Something went wrong on our side. Please try again in a moment."
       }
-      return error.message || "Account creation failed. Please try again."
+      return "Account creation could not be confirmed. Check your details and try again."
   }
 }
 

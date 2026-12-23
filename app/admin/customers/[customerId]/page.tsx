@@ -1,3 +1,4 @@
+import { apiErrorMessage } from "@/lib/customer-api"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
@@ -48,7 +49,7 @@ function Metric({ label, value, icon: Icon }: { label: string; value: number | s
 
 async function Detail({ customerId }: { customerId: string }) {
   let data: AdminCustomerDetail | null
-  try { data = await getAdminCustomer(customerId) } catch { return <Card className="mt-3 p-5"><p role="alert" className="text-sm text-destructive">Customer details are unavailable. Check the API connection and try again.</p></Card> }
+  try { data = await getAdminCustomer(customerId) } catch (error) { return <Card className="mt-3 p-5"><p role="alert" className="text-sm text-destructive">{apiErrorMessage(error)}</p></Card> }
   if (!data) notFound()
   return <CustomerDetails data={data} />
 }

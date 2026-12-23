@@ -1,4 +1,4 @@
-import { customerApi } from "@/lib/customer-api"
+import { customerApi, readApiData, readApiDetail } from "@/lib/customer-api"
 
 export const adminRequestStatuses = [
   "REQUESTED",
@@ -88,8 +88,8 @@ export function adminRequestQuery(filters: AdminRequestFilters) {
     status: filters.status,
     category: filters.category,
     serviceArea: filters.serviceArea,
-    from: filters.from,
-    to: filters.to,
+    ...(filters.from ? { from: filters.from } : {}),
+    ...(filters.to ? { to: filters.to } : {}),
     sort: filters.sort,
     page: String(filters.page),
   }).toString()
@@ -131,14 +131,7 @@ export function readAdminRequestFilters(
 
 export async function getAdminRequests(filters: AdminRequestFilters) {
   const response = await customerApi(`/api/admin/requests?${adminRequestQuery(filters)}`)
-  if (!response.ok) throw new Error("Admin requests unavailable")
-  const result = (await response.json()) as {
-    success: boolean
-    data?: AdminRequestList
-  }
-  if (!result.success || !result.data)
-    throw new Error("Admin requests unavailable")
-  return result.data
+  return readApiData<AdminRequestList>(response)
 }
 
 export async function getAdminRequest(requestNumber: string) {
@@ -146,25 +139,10 @@ export async function getAdminRequest(requestNumber: string) {
   const response = await customerApi(
     `/api/admin/requests/${encodeURIComponent(requestNumber)}`
   )
-  if (response.status === 404) return null
-  if (!response.ok) throw new Error("Admin request details unavailable")
-  const result = (await response.json()) as {
-    success: boolean
-    data?: AdminRequest
-  }
-  if (!result.success || !result.data)
-    throw new Error("Admin request details unavailable")
-  return result.data
+  return readApiDetail<AdminRequest>(response, "Request not found")
 }
 
 export async function getEligibleOperators() {
   const response = await customerApi("/api/admin/requests/options")
-  if (!response.ok) throw new Error("Operator list unavailable")
-  const result = (await response.json()) as {
-    success: boolean
-    data?: { operators: EligibleOperator[] }
-  }
-  if (!result.success || !result.data)
-    throw new Error("Operator list unavailable")
-  return result.data.operators
+  return (await readApiData<{ operators: EligibleOperator[] }>(response)).operators
 }

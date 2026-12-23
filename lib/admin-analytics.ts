@@ -1,4 +1,4 @@
-import { customerApi } from "@/lib/customer-api"
+import { customerApi, readApiData } from "@/lib/customer-api"
 
 export type AnalyticsFilters = { period: "7d" | "30d" | "90d" | "year" | "custom"; from: string; to: string }
 export type AnalyticsData = {
@@ -21,8 +21,5 @@ export function readAnalyticsFilters(query: Record<string, string | string[] | u
 export function analyticsQuery(filters: AnalyticsFilters) { return new URLSearchParams({ period: filters.period, ...(filters.period === "custom" ? { from: filters.from, to: filters.to } : {}) }).toString() }
 export async function getAdminAnalytics(filters: AnalyticsFilters) {
   const response = await customerApi(`/api/admin/analytics?${analyticsQuery(filters)}`)
-  if (!response.ok) throw new Error("Analytics are unavailable")
-  const result = await response.json() as { success: boolean; data?: AnalyticsData }
-  if (!result.success || !result.data) throw new Error("Analytics are unavailable")
-  return result.data
+  return readApiData<AnalyticsData>(response)
 }

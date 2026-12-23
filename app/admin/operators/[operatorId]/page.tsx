@@ -1,3 +1,4 @@
+import { apiErrorMessage } from "@/lib/customer-api"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
@@ -25,5 +26,5 @@ function Details({ data }: { data: OperatorDetail }) {
   </>
 }
 function Metric({ label, value, icon: Icon }: { label: string; value: string | number; icon: typeof Truck }) { return <Card className="flex items-center gap-3 p-4"><span className="grid size-10 place-items-center rounded-lg bg-secondary text-primary"><Icon aria-hidden="true" className="size-5" /></span><div><p className="text-xs font-semibold text-muted-foreground">{label}</p><p className="mt-1 text-xl font-extrabold">{value}</p></div></Card> }
-async function OperatorData({ operatorId }: { operatorId: string }) { let data: OperatorDetail | null; try { data = await getAdminOperator(operatorId) } catch { return <Card className="mt-3 p-5"><p role="alert" className="text-sm text-destructive">Operator details are unavailable. Check the API connection and try again.</p></Card> } if (!data) notFound(); return <Details data={data} /> }
+async function OperatorData({ operatorId }: { operatorId: string }) { let data: OperatorDetail | null; try { data = await getAdminOperator(operatorId) } catch (error) { return <Card className="mt-3 p-5"><p role="alert" className="text-sm text-destructive">{apiErrorMessage(error)}</p></Card> } if (!data) notFound(); return <Details data={data} /> }
 export default async function AdminOperatorDetailPage({ params }: { params: Promise<{ operatorId: string }> }) { const { operatorId } = await params; return <RoleGate role="admin">{(user) => <DashboardShell name={user.name} role="admin"><Link href="/admin/operators" className={buttonVariants({ variant: "ghost", size: "sm" })}><ArrowLeft aria-hidden="true" /> All operators</Link><OperatorData operatorId={operatorId} /></DashboardShell>}</RoleGate> }

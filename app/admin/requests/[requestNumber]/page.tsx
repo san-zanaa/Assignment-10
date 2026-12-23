@@ -8,7 +8,9 @@ import { Card } from "@/components/ui/card"
 import { buttonVariants } from "@/components/ui/button"
 import { AdminRequestActions } from "@/components/admin/request-actions"
 import { AdminRequestStatusBadge } from "@/components/admin/request-management"
-import { getAdminRequest, getEligibleOperators, type EligibleOperator } from "@/lib/admin-requests"
+import { getAdminRequest, getEligibleOperators, type AdminRequest, type EligibleOperator } from "@/lib/admin-requests"
+import { apiErrorMessage } from "@/lib/customer-api"
+import { ErrorState } from "@/components/ui/states"
 
 export const metadata: Metadata = { title: "Pickup request details | EcoCycle" }
 const date = new Intl.DateTimeFormat("en-BD", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" })
@@ -17,17 +19,23 @@ function displayDate(value?: string) { if (!value) return "Not recorded"; const 
 function displayMoney(value?: number) { return typeof value === "number" && Number.isFinite(value) ? money.format(value) : "Not recorded" }
 
 async function RequestDetail({ requestNumber, name }: { requestNumber: string; name: string }) {
-    const request = await getAdminRequest(requestNumber)
+    let request: AdminRequest | null
+    try {
+      request = await getAdminRequest(requestNumber)
+    } catch (error) {
+      return <DashboardShell name={name} role="admin"><ErrorState title="Pickup details could not be loaded" description={apiErrorMessage(error)} action={<Link href="/admin/requests" className={buttonVariants({ variant: "outline" })}>Back to requests</Link>} /></DashboardShell>
+    }
     if (!request) notFound()
     let operators: EligibleOperator[] = []
+    let operatorError: string | undefined
     if (request.status === "APPROVED" || request.status === "SCHEDULED") {
-      try { operators = await getEligibleOperators() } catch { operators = [] }
+      try { operators = await getEligibleOperators() } catch (error) { operatorError = apiErrorMessage(error) }
     }
     return <DashboardShell name={name} role="admin">
       <Link href="/admin/requests" className={buttonVariants({ variant: "ghost", size: "sm" })}><ArrowLeft aria-hidden="true" /> All requests</Link>
       <section className="mt-3 flex flex-wrap items-start justify-between gap-4 rounded-2xl border bg-card p-5 sm:p-7">
         <div><p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Pickup request</p><h1 className="mt-1 break-all text-2xl sm:text-3xl">{request.requestNumber}</h1><div className="mt-3 flex flex-wrap gap-2"><AdminRequestStatusBadge status={request.status} />{request.paymentStatus && <span className="rounded-full border px-3 py-1 text-xs font-bold">Payment: {request.paymentStatus}</span>}</div><p className="mt-3 text-sm text-muted-foreground">Submitted {displayDate(request.createdAt)}</p></div>
-        <AdminRequestActions request={request} operators={operators} />
+        <AdminRequestActions request={request} operators={operators} operatorError={operatorError} />
       </section>
       <div className="mt-5 grid gap-4 lg:grid-cols-3">
         <Card className="p-5"><h2 className="flex items-center gap-2 text-lg font-bold"><UserRound aria-hidden="true" className="size-5 text-primary" />Customer</h2><dl className="mt-4 grid gap-3 text-sm"><div><dt className="text-muted-foreground">Name</dt><dd className="font-semibold">{request.customer.name || request.pickup.contactName || "Not recorded"}</dd></div><div><dt className="text-muted-foreground">Email</dt><dd className="break-all">{request.customer.email || "Not recorded"}</dd></div><div><dt className="text-muted-foreground">Pickup phone</dt><dd>{request.pickup.phone || "Not recorded"}</dd></div></dl></Card>

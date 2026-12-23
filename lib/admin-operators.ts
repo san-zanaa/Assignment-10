@@ -1,4 +1,4 @@
-import { customerApi } from "@/lib/customer-api"
+import { customerApi, readApiData, readApiDetail } from "@/lib/customer-api"
 
 export type OperatorStatus = "ACTIVE" | "INACTIVE" | "BANNED"
 export type AdminOperator = {
@@ -66,19 +66,12 @@ export function readOperatorFilters(query: Record<string, string | string[] | un
   }
 }
 export function operatorQuery(filters: OperatorFilters) { return new URLSearchParams({ search: filters.search, status: filters.status, sort: filters.sort, page: String(filters.page) }).toString() }
-async function parseData<T>(response: Response, message: string): Promise<T> {
-  if (!response.ok) throw new Error(message)
-  const result = await response.json() as { success: boolean; data?: T }
-  if (!result.success || !result.data) throw new Error(message)
-  return result.data
-}
 export async function getAdminOperators(filters: OperatorFilters) {
   const response = await customerApi(`/api/admin/operators?${operatorQuery(filters)}`)
-  return parseData<OperatorList>(response, "Operator records are unavailable")
+  return readApiData<OperatorList>(response)
 }
 export async function getAdminOperator(id: string) {
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(id)) return null
   const response = await customerApi(`/api/admin/operators/${encodeURIComponent(id)}`)
-  if (response.status === 404) return null
-  return parseData<OperatorDetail>(response, "Operator details are unavailable")
+  return readApiDetail<OperatorDetail>(response, "Operator not found")
 }

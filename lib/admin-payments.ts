@@ -1,4 +1,4 @@
-import { customerApi } from "@/lib/customer-api"
+import { customerApi, readApiData, readApiDetail } from "@/lib/customer-api"
 
 export const adminPaymentStatuses = ["UNPAID", "PENDING", "PAID", "FAILED"] as const
 export type AdminPaymentStatus = (typeof adminPaymentStatuses)[number]
@@ -76,21 +76,15 @@ export function readAdminPaymentFilters(query: Record<string, string | string[] 
   }
 }
 export function adminPaymentQuery(filters: AdminPaymentFilters) {
-  return new URLSearchParams({ ...filters, page: String(filters.page) }).toString()
+  const { from, to, ...rest } = filters
+  return new URLSearchParams({ ...rest, ...(from ? { from } : {}), ...(to ? { to } : {}), page: String(filters.page) }).toString()
 }
 export async function getAdminPayments(filters: AdminPaymentFilters) {
   const response = await customerApi(`/api/admin/payments?${adminPaymentQuery(filters)}`)
-  if (!response.ok) throw new Error("Payment records are unavailable")
-  const result = await response.json() as { success: boolean; data?: AdminPaymentList }
-  if (!result.success || !result.data) throw new Error("Payment records are unavailable")
-  return result.data
+  return readApiData<AdminPaymentList>(response)
 }
 export async function getAdminPayment(paymentId: string) {
   if (!/^[a-f\d]{24}$/i.test(paymentId)) return null
   const response = await customerApi(`/api/admin/payments/${encodeURIComponent(paymentId)}`)
-  if (response.status === 404) return null
-  if (!response.ok) throw new Error("Payment details are unavailable")
-  const result = await response.json() as { success: boolean; data?: AdminPayment }
-  if (!result.success || !result.data) throw new Error("Payment details are unavailable")
-  return result.data
+  return readApiDetail<AdminPayment>(response, "Payment not found")
 }

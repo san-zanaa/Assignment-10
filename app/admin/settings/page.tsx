@@ -19,15 +19,21 @@ export default function AdminSettingsPage() {
 
 async function AdminSettingsData({ user }: { user: { name: string; email: string; image?: string | null; createdAt: Date } }) {
   let sessionId: string | null = null
+  let sessionsAvailable = false
+  let sessionsIssue = "Your session could not be verified. Please sign in again."
   let sessions: { id: string; createdAt: string; expiresAt: string; userAgent: string; current: boolean }[] = []
   try {
     const requestHeaders = await headers()
     const current = await auth.api.getSession({ headers: requestHeaders })
     sessionId = current?.session.id ?? null
-    const active = await auth.api.listSessions({ headers: requestHeaders })
-    sessions = active.map((session) => ({ id: session.id, createdAt: session.createdAt.toISOString(), expiresAt: session.expiresAt.toISOString(), userAgent: session.userAgent || "Device details unavailable", current: session.id === sessionId }))
+    if (sessionId) {
+      sessionsIssue = "Better Auth could not load the active sessions. Please retry."
+      const active = await auth.api.listSessions({ headers: requestHeaders })
+      sessions = active.map((session) => ({ id: session.id, createdAt: session.createdAt.toISOString(), expiresAt: session.expiresAt.toISOString(), userAgent: session.userAgent || "Device details unavailable", current: session.id === sessionId }))
+      sessionsAvailable = true
+    }
   } catch {
     sessions = []
   }
-  return <AdminSettings profile={{ name: user.name, email: user.email, image: user.image ?? null, createdAt: user.createdAt.toISOString() }} sessions={sessions} sessionsAvailable={sessionId !== null} />
+  return <AdminSettings profile={{ name: user.name, email: user.email, image: user.image ?? null, createdAt: user.createdAt.toISOString() }} sessions={sessions} sessionsAvailable={sessionsAvailable} sessionsIssue={sessionsIssue} />
 }

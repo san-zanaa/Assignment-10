@@ -1,3 +1,4 @@
+import { apiErrorMessage } from "@/lib/customer-api"
 import Link from "next/link"
 import {
   ArrowRight,
@@ -255,8 +256,8 @@ export async function AdminRequestsContent({ filters }: { filters: AdminRequestF
   let list: AdminRequestList
   try {
     list = await getAdminRequests(filters)
-  } catch {
-    return <Card><ErrorState title="Pickup requests are unavailable" description="We couldn't load current request records. Please try again." action={<Link href="/admin/requests" className={buttonVariants({ variant: "outline" })}>Retry</Link>} /></Card>
+  } catch (error) {
+    return <Card><ErrorState title="Pickup requests could not be loaded" description={apiErrorMessage(error)} action={<Link href="/admin/requests" className={buttonVariants({ variant: "outline" })}>Retry</Link>} /></Card>
   }
 
   const cards = [

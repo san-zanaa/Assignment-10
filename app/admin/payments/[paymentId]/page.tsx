@@ -1,3 +1,4 @@
+import { apiErrorMessage } from "@/lib/customer-api"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { ArrowLeft, CheckCircle2, Clock3, FileText } from "lucide-react"
@@ -23,7 +24,7 @@ export default async function AdminPaymentDetailsPage({ params }: { params: Prom
 }
 async function PaymentDetails({ paymentId }: { paymentId: string }) {
   let payment
-  try { payment = await getAdminPayment(paymentId) } catch { return <div className="mt-5"><ErrorState title="Payment details unavailable" description="The transaction record could not be loaded. Please return to the payment list and retry." action={<Link href="/admin/payments" className={buttonVariants({ variant: "outline" })}>Back to payments</Link>} /></div> }
+  try { payment = await getAdminPayment(paymentId) } catch (error) { return <div className="mt-5"><ErrorState title="Payment details could not be loaded" description={apiErrorMessage(error)} action={<Link href="/admin/payments" className={buttonVariants({ variant: "outline" })}>Back to payments</Link>} /></div> }
   if (!payment) notFound()
   const statusVariant = payment.status === "PAID" ? "success" : payment.status === "FAILED" ? "danger" : payment.status === "PENDING" ? "warning" : "neutral"
   const rows = [["Transaction ID", payment.transactionId], ["Payment record ID", payment.id], ["Payment amount", money.format(payment.amount)], ["Payment method", payment.paymentMethod], ["Transaction date", displayDate(payment.createdAt)], ["Verified date", displayDate(payment.verifiedAt)], ["Updated date", displayDate(payment.updatedAt)], ["Gateway reference", payment.providerReference || "Not recorded"]]

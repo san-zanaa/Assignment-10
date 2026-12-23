@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { Suspense } from "react"
 import {
   ArrowRight,
   BarChart3,
@@ -16,6 +17,9 @@ import type { LucideIcon } from "lucide-react"
 import { buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
+import { getAdminAnalytics, type AnalyticsData } from "@/lib/admin-analytics"
+import { apiErrorMessage } from "@/lib/customer-api"
+import { ErrorState, Skeleton } from "@/components/ui/states"
 
 type AdminSection = {
   href: string
@@ -81,11 +85,75 @@ const sections: readonly AdminSection[] = [
   },
 ]
 
-/**
- * Admin dashboard landing: a welcome panel plus quick links into the admin
- * sections. It shows no statistics of its own, so every number on the platform
- * still comes from real database records on the pages that own them.
- */
+async function AdminOverviewStats() {
+  let data: AnalyticsData
+  try {
+    data = await getAdminAnalytics({ period: "30d", from: "", to: "" })
+  } catch (error) {
+    return (
+      <Card>
+        <ErrorState
+          title="Platform overview could not be loaded"
+          description={apiErrorMessage(error)}
+          action={
+            <Link
+              href="/admin/dashboard"
+              className={buttonVariants({ variant: "outline" })}
+            >
+              Retry
+            </Link>
+          }
+        />
+      </Card>
+    )
+  }
+  const { overview, range } = data
+  const metrics = [
+    {
+      label: "Customer accounts",
+      value: overview.totalCustomers,
+      href: "/admin/customers",
+    },
+    {
+      label: "Active operators",
+      value: overview.activeOperators,
+      href: "/admin/operators",
+    },
+    {
+      label: "Pickup requests (30 days)",
+      value: overview.totalPickupRequests,
+      href: "/admin/requests",
+    },
+    {
+      label: "Collected waste (30 days)",
+      value: `${overview.totalCollectedWeight.toLocaleString("en-BD")} kg`,
+      href: "/admin/recycling",
+    },
+  ]
+  return (
+    <section aria-label="Platform overview" className="space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-bold">Platform overview</h2>
+        <span className="text-xs text-muted-foreground">
+          Collection period {range.from} – {range.to}
+        </span>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {metrics.map(({ label, value, href }) => (
+          <Link key={label} href={href}>
+            <Card className="h-full p-4 hover:border-primary/40">
+              <p className="text-sm font-semibold text-muted-foreground">
+                {label}
+              </p>
+              <p className="mt-2 text-2xl font-extrabold">{value}</p>
+            </Card>
+          </Link>
+        ))}
+      </div>
+    </section>
+  )
+}
+
 export function AdminOverview({ name }: { name: string }) {
   return (
     <div className="space-y-5">
@@ -117,6 +185,18 @@ export function AdminOverview({ name }: { name: string }) {
           </Link>
         </div>
       </section>
+
+      <Suspense
+        fallback={
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {Array.from({ length: 4 }, (_, index) => (
+              <Skeleton key={index} className="h-24" />
+            ))}
+          </div>
+        }
+      >
+        <AdminOverviewStats />
+      </Suspense>
 
       <section aria-label="Admin sections">
         <h2 className="sr-only">Admin sections</h2>

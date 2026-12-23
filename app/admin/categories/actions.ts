@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
-import { customerApi } from "@/lib/customer-api"
+import { apiErrorMessage, assertApiSuccess, customerApi } from "@/lib/customer-api"
 import { getSessionUser } from "@/lib/session"
 import { readRole } from "@/lib/roles"
 
@@ -20,14 +20,13 @@ async function save(method: "POST" | "PATCH", path: string, body: unknown): Prom
   if (!user || readRole(user) !== "admin") return { success: false, message: "Sign in with an Admin account to manage categories." }
   try {
     const response = await customerApi(path, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
-    const result = await response.json() as { success: boolean; message?: string }
-    if (!response.ok || !result.success) return { success: false, message: result.message || "The category was not saved." }
+    await assertApiSuccess(response)
     revalidatePath("/admin/categories")
     revalidatePath("/dashboard/request-pickup")
     revalidatePath("/admin/requests")
     return { success: true, message: method === "POST" ? "Category created." : "Category updated." }
-  } catch {
-    return { success: false, message: "The category service is unavailable. Try again." }
+  } catch (error) {
+    return { success: false, message: apiErrorMessage(error) }
   }
 }
 

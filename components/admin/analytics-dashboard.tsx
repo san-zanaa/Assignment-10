@@ -1,3 +1,4 @@
+import { apiErrorMessage } from "@/lib/customer-api"
 import Link from "next/link"
 import { Activity, CalendarDays, ChartNoAxesCombined, Clock3, Leaf, Recycle, Users, Wallet } from "lucide-react"
 import { Card } from "@/components/ui/card"
@@ -33,7 +34,7 @@ function DailyBars({ title, subtitle, rows, kind }: { title: string; subtitle: s
 export function AnalyticsLoading() { return <div className="mt-6 space-y-4"><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{Array.from({ length: 6 }, (_, index) => <Skeleton className="h-24" key={index} />)}</div><div className="grid gap-4 xl:grid-cols-2"><Skeleton className="h-72" /><Skeleton className="h-72" /></div></div> }
 export async function AnalyticsDashboard({ filters }: { filters: AnalyticsFilters }) {
   let data: AnalyticsData
-  try { data = await getAdminAnalytics(filters) } catch { return <div className="mt-6"><ErrorState title="Analytics could not be loaded" description="The reporting service is unavailable right now. Please retry." action={<Link className={buttonVariants({ variant: "outline" })} href={`/admin/analytics?period=${filters.period}`}>Retry</Link>} /></div> }
+  try { data = await getAdminAnalytics(filters) } catch (error) { return <div className="mt-6"><ErrorState title="Analytics could not be loaded" description={apiErrorMessage(error)} action={<Link className={buttonVariants({ variant: "outline" })} href={`/admin/analytics?period=${filters.period}`}>Retry</Link>} /></div> }
   return (
     <div className="mt-6 space-y-5">
       <Card className="p-4 sm:p-5">

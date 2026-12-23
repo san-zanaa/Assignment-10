@@ -1,7 +1,7 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
-import { customerApi } from "@/lib/customer-api"
+import { apiErrorMessage, assertApiSuccess, customerApi } from "@/lib/customer-api"
 import { getSessionUser } from "@/lib/session"
 import { readRole } from "@/lib/roles"
 
@@ -16,16 +16,13 @@ async function adminRequest(id: string, path: string, body: unknown): Promise<Re
     const response = await customerApi(`/api/admin/customers/${encodeURIComponent(id)}/${path}`, {
       method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
     })
-    const result = await response.json() as { success: boolean; message?: string }
-    if (response.ok && result.success) {
-      revalidatePath("/admin/customers")
-      revalidatePath(`/admin/customers/${encodeURIComponent(id)}`)
-      revalidatePath("/admin/requests")
-      return { success: true, message: path === "profile" ? "Customer name updated." : "Customer account status updated." }
-    }
-    return { success: false, message: result.message || (response.status === 401 || response.status === 403 ? "Admin access is required." : "The customer update was not saved.") }
-  } catch {
-    return { success: false, message: "The customer service is unavailable. Try again." }
+    await assertApiSuccess(response)
+    revalidatePath("/admin/customers")
+    revalidatePath(`/admin/customers/${encodeURIComponent(id)}`)
+    revalidatePath("/admin/requests")
+    return { success: true, message: path === "profile" ? "Customer name updated." : "Customer account status updated." }
+  } catch (error) {
+    return { success: false, message: apiErrorMessage(error) }
   }
 }
 

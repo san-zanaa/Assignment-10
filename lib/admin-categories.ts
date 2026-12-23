@@ -1,4 +1,4 @@
-import { customerApi } from "@/lib/customer-api"
+import { customerApi, readApiData } from "@/lib/customer-api"
 
 export type AdminWasteCategory = {
   id: string
@@ -37,8 +37,5 @@ export function categoryQuery(filters: CategoryFilters) {
 }
 export async function getAdminCategories(filters: CategoryFilters) {
   const response = await customerApi(`/api/admin/categories?${categoryQuery(filters)}`)
-  if (!response.ok) throw new Error("Category records are unavailable")
-  const result = await response.json() as { success: boolean; data?: AdminCategoryList }
-  if (!result.success || !result.data) throw new Error("Category records are unavailable")
-  return result.data
+  return readApiData<AdminCategoryList>(response)
 }
