@@ -1,5 +1,11 @@
 # Project plan
 
+## Operator collection status updates (Phase 6)
+
+- [x] Enhance the existing Operator collection confirmation for `SCHEDULED` to `COLLECTED`, with current/new status, duplicate-click prevention, feedback, and status-based action visibility. No unsuccessful-pickup transition exists. Payment readiness still depends on the separate actual-weight and final-fee workflow.
+- [x] Use an atomic update scoped by verified Operator identity and current status, persisting the previous status, new status, actor and timestamp. Invalidate Operator and Customer request views after collection.
+- [x] Verify valid/invalid transitions, denied roles and ownership, missing/invalid IDs, rejected privileged fields, concurrent confirmation, history and refreshed read models using isolated backend fixtures. Verify responsive confirmation UI and retry behavior with an isolated browser fixture at 320 and 1440 px. Lint, typecheck, production build and all 52 backend tests passed. Live authenticated MongoDB/browser integration remains unverified.
+
 ## Operator customer and pickup details (Phase 6)
 
 - [x] Extend the existing assigned-request detail route with safe tap-to-call, pickup contact and instructions, chronological recorded history, loading and access/error states, and links to assigned requests and pickup schedule.

@@ -1,9 +1,11 @@
 "use client"
 
-import { useState, useTransition } from "react"
+import { useRef, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { CheckCircle2, PackageCheck } from "lucide-react"
+import { ArrowRight, PackageCheck } from "lucide-react"
 import { markAssignedPickupCollected } from "@/app/operator/requests/actions"
+import { RequestStatusBadge } from "@/components/operator/operator-request-status"
+import { Alert } from "@/components/ui/alert"
 import { buttonVariants } from "@/components/ui/button"
 import {
   Dialog,
@@ -13,32 +15,70 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
+import type { AdminRequestStatus } from "@/lib/admin-requests"
 
 export function CollectPickupButton({
   requestNumber,
+  status,
 }: {
   requestNumber: string
+  status: AdminRequestStatus
 }) {
   const [open, setOpen] = useState(false)
-  const [message, setMessage] = useState("")
+  const [feedback, setFeedback] = useState<{
+    success: boolean
+    message: string
+  } | null>(null)
   const [isPending, startTransition] = useTransition()
+  const submitting = useRef(false)
   const router = useRouter()
 
   function confirmCollection() {
-    setMessage("")
+    if (submitting.current || status !== "SCHEDULED") return
+    submitting.current = true
+    setFeedback(null)
     startTransition(async () => {
-      const result = await markAssignedPickupCollected(requestNumber)
-      setMessage(result.message)
-      if (result.success) {
-        setOpen(false)
-        router.refresh()
+      try {
+        const result = await markAssignedPickupCollected(requestNumber)
+        setFeedback(result)
+        if (result.success) {
+          setOpen(false)
+          router.refresh()
+        } else {
+          submitting.current = false
+        }
+      } catch {
+        submitting.current = false
+        setFeedback({
+          success: false,
+          message:
+            "We couldn’t confirm this collection. Refresh and check the request status.",
+        })
       }
     })
   }
 
+  if (status !== "SCHEDULED" || feedback?.success) {
+    return feedback ? (
+      <Alert variant={feedback.success ? "success" : "danger"}>
+        {feedback.message}
+      </Alert>
+    ) : status === "COLLECTED" ? (
+      <Alert variant="success">Pickup marked as collected.</Alert>
+    ) : null
+  }
+
   return (
-    <div className="space-y-3">
-      <Dialog open={open} onOpenChange={setOpen}>
+    <div className="min-w-0 space-y-3">
+      <Dialog
+        open={open}
+        onOpenChange={(nextOpen) => {
+          if (!submitting.current) {
+            setOpen(nextOpen)
+            if (nextOpen) setFeedback(null)
+          }
+        }}
+      >
         <DialogTrigger className={buttonVariants({ size: "lg" })}>
           <PackageCheck aria-hidden="true" />
           Mark as collected
@@ -46,18 +86,45 @@ export function CollectPickupButton({
         <DialogContent>
           <DialogTitle>Confirm this pickup was collected?</DialogTitle>
           <DialogDescription>
-            This records the collection time for request {requestNumber}. Actual
-            weights are not recorded in this workflow.
+            Confirm that the pickup for request {requestNumber} has been
+            collected. This records the collection time and updates the request
+            status.
           </DialogDescription>
-          {message && <p role="alert" className="mt-4 rounded-lg border border-danger/30 bg-danger-surface p-3 text-sm font-semibold text-destructive">{message}</p>}
+          <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border bg-background p-3">
+            <div className="space-y-1">
+              <p className="text-xs font-semibold text-muted-foreground">
+                Current status
+              </p>
+              <RequestStatusBadge status={status} />
+            </div>
+            <ArrowRight
+              aria-hidden="true"
+              className="size-4 text-muted-foreground"
+            />
+            <div className="space-y-1">
+              <p className="text-xs font-semibold text-muted-foreground">
+                New status
+              </p>
+              <RequestStatusBadge status="COLLECTED" />
+            </div>
+          </div>
+          {feedback && (
+            <Alert variant="danger" className="mt-4">
+              {feedback.message}
+            </Alert>
+          )}
           <div className="mt-6 flex flex-wrap justify-end gap-2">
-            <DialogClose className={buttonVariants({ variant: "outline" })}>
+            <DialogClose
+              disabled={isPending}
+              className={buttonVariants({ variant: "outline" })}
+            >
               Go back
             </DialogClose>
             <button
               type="button"
               onClick={confirmCollection}
               disabled={isPending}
+              aria-busy={isPending}
               className={buttonVariants({ size: "lg" })}
             >
               {isPending ? "Updating…" : "Confirm collection"}
@@ -65,17 +132,7 @@ export function CollectPickupButton({
           </div>
         </DialogContent>
       </Dialog>
-      {message && (
-        <p
-          role="status"
-          className="text-sm font-semibold text-muted-foreground"
-        >
-          {message}
-        </p>
-      )}
-      {message.startsWith("Pickup marked") && (
-        <CheckCircle2 aria-label="Collection confirmed" className="sr-only" />
-      )}
+      {!open && feedback && <Alert variant="danger">{feedback.message}</Alert>}
     </div>
   )
 }

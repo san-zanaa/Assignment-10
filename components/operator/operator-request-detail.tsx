@@ -205,9 +205,11 @@ export async function OperatorRequestDetail({
             <RequestStatusBadge status={request.status} />
           </div>
         </div>
-        {request.status === "SCHEDULED" && (
-          <CollectPickupButton requestNumber={request.requestNumber} />
-        )}
+        <CollectPickupButton
+          key={request.requestNumber}
+          requestNumber={request.requestNumber}
+          status={request.status}
+        />
       </section>
       <div className="grid gap-5 xl:grid-cols-2">
         <Card className="min-w-0 p-5 sm:p-6">
@@ -338,6 +340,14 @@ export async function OperatorRequestDetail({
                   />
                   <div>
                     <RequestStatusBadge status={event.status} />
+                    {event.previousStatus && (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Previous status:{" "}
+                        {event.previousStatus
+                          .replaceAll("_", " ")
+                          .toLowerCase()}
+                      </p>
+                    )}
                     <p className="mt-0.5 text-xs text-muted-foreground">
                       {dateTimeText(event.at)}
                     </p>

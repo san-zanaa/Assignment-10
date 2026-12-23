@@ -36,7 +36,11 @@ export type OperatorAssignedRequest = {
   operator: { name?: string; assignedAt?: string | null } | null
   assignedAt: string | null
   createdAt?: string | null
-  timeline?: { status: AdminRequestStatus; at: string }[]
+  timeline?: {
+    status: AdminRequestStatus
+    at: string
+    previousStatus?: AdminRequestStatus
+  }[]
   collectionDate?: string | null
 }
 
@@ -145,7 +149,10 @@ export async function getOperatorRequest(requestNumber: string) {
 }
 
 export async function collectAssignedOperatorRequest(requestNumber: string) {
-  if (!/^[A-Za-z0-9_-]{1,100}$/.test(requestNumber))
+  if (
+    typeof requestNumber !== "string" ||
+    !/^[A-Za-z0-9_-]{1,100}$/.test(requestNumber)
+  )
     return { success: false as const, message: "Invalid request number." }
   const response = await customerApi(
     `/api/operator/requests/${encodeURIComponent(requestNumber)}/collect`,
@@ -159,12 +166,22 @@ export async function collectAssignedOperatorRequest(requestNumber: string) {
     success: boolean
     message?: string
   }
+  if (response.status === 401 || response.status === 403)
+    return {
+      success: false,
+      message: "Your Operator session is unavailable. Sign in again.",
+    }
+  if (response.ok && result.success)
+    return { success: true, message: "Pickup marked as collected." }
+  if ([400, 404, 409].includes(response.status))
+    return {
+      success: false,
+      message:
+        result.message || "This assigned pickup can’t be marked collected.",
+    }
   return {
-    success: response.ok && result.success,
+    success: false,
     message:
-      result.message ??
-      (response.ok
-        ? "Pickup marked as collected."
-        : "The request could not be updated."),
+      "We couldn’t confirm this collection. Refresh and check the request status.",
   }
 }

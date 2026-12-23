@@ -1,5 +1,11 @@
 # Changelog
 
+## Operator collection status updates
+
+- Strengthened the existing scheduled-to-collected confirmation with current and new status badges, duplicate-click protection, pending/success/error feedback, and recorded previous status in the request timeline.
+- Updated the existing Express collection endpoint to perform one atomic status and audit-history update scoped to the verified Operator and scheduled status. Duplicate or invalid transitions return 409 and unassigned or missing requests return 404. Payment, assignment, pricing and customer fields remain protected. The current workflow has no unsuccessful-pickup transition.
+- Revalidate Operator overview, assigned requests, schedule and detail plus Customer dashboard and request pages after success. All 52 backend tests, frontend lint, typecheck and production build passed. Isolated browser confirmation tests passed at 320 and 1440 px, including pending, duplicate clicks, error, retry and success. Live authenticated MongoDB/browser integration remains unverified.
+
 ## Operator customer and pickup details
 
 - Refined the existing Operator request detail route with pickup contact and instructions, validated tap-to-call, a chronological status timeline, loading skeletons, access/error/empty states and return navigation to both Operator lists.
