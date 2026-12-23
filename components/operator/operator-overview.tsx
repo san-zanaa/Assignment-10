@@ -494,7 +494,7 @@ function QuickActions() {
       icon: CalendarDays,
     },
     { href: "/operator/history", label: "Collection history", icon: Scale },
-    { href: "#operator-profile", label: "Operator profile", icon: UserRound },
+    { href: "/operator/profile", label: "Operator profile", icon: UserRound },
   ]
   return (
     <section

@@ -60,7 +60,7 @@ const operatorLinks = [
   },
   { href: "/operator/history", label: "Collection History", icon: Scale },
   { href: "/operator/recycling", label: "Recycling", icon: Leaf },
-  { href: "#operator-profile", label: "Operator Profile", icon: UserRound },
+  { href: "/operator/profile", label: "Operator Profile", icon: UserRound },
 ]
 type DashboardLink = (typeof links)[number]
 
@@ -225,9 +225,9 @@ export function DashboardShell({
               </p>
             </div>
           </div>
-          <a
+          <Link
             href={
-              role === "operator" ? "#operator-profile" : "/dashboard/profile"
+              role === "operator" ? "/operator/profile" : "/dashboard/profile"
             }
             onClick={select}
             className="flex min-w-0 items-center gap-2 rounded-lg p-1.5 transition-colors hover:bg-secondary sm:gap-3"
@@ -247,7 +247,7 @@ export function DashboardShell({
                 {role === "operator" ? "Operator" : "Customer"}
               </span>
             </span>
-          </a>
+          </Link>
         </header>
         <main
           id="main-content"
