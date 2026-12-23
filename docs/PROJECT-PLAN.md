@@ -1,5 +1,12 @@
 # Project plan
 
+## Operator assigned pickup requests (Phase 6)
+
+- [x] Add Operator-only assigned request list and detail routes, with search by request/customer, status/category/pickup-date filters, pickup/creation sorting, responsive table/cards, and server-side pagination.
+- [x] Scope list statistics, category options, request details, and collection updates to the authenticated Operator in Express. Cross-operator detail requests return not found.
+- [x] Add confirmation for scheduled-to-collected transitions. Persist collection time and status history atomically; no client weight, payment, fee, customer, status, or assignment fields are accepted. Actual weight recording remains a separate unimplemented workflow.
+- [x] Lint, strict TypeScript, production build, Express syntax, and backend authorization/filter/transition validation tests passed. Responsive styles are breakpoint-based; no live authenticated database/browser test was available in this change.
+
 ## Request waste pickup (Phase 4)
 
 - [x] Customer-only `/dashboard/request-pickup` with multi-category waste details, authenticated contact name, pickup information, live catalogue options, fee review and saved request confirmation. Existing dashboard links now open the pickup page.

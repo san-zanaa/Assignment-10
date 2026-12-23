@@ -1,5 +1,12 @@
 # Changelog
 
+## Operator assigned pickup requests
+
+- Added `/operator/requests` and request details under `/operator/requests/[requestNumber]`, with operator-only page guards, responsive list/cards, customer contact and pickup information, status history, and a scheduled-pickup collection confirmation.
+- Added Express request search, status/category/date filters, stable server pagination, assigned-only statistics and category options. Every list/detail query scopes by the authenticated operator; collection uses an atomic operator-and-scheduled-status update and records the collection timestamp in the request history.
+- Admin assignment records `operator.assignedAt`. The collection action does not accept actual weights because no separate operator weight-recording workflow exists yet.
+- Passed frontend lint, typecheck and production build; backend syntax checks and all 47 tests passed. Browser layout/flow testing against a live authenticated database was unavailable.
+
 ## Request waste pickup
 
 - Added the three-step pickup request page with multiple waste categories, estimated kg and notes, contact and address details, preferred date/time, additional instructions, review and confirmation with the saved request number. Linked existing dashboard actions to the new route.

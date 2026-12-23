@@ -1,0 +1,165 @@
+import { customerApi } from "@/lib/customer-api"
+import {
+  adminRequestStatuses,
+  type AdminRequestStatus,
+} from "@/lib/admin-requests"
+
+export type OperatorRequestFilters = {
+  search: string
+  status: AdminRequestStatus | "ALL"
+  category: string
+  pickupDate: string
+  sort: "pickup_asc" | "pickup_desc" | "created_newest" | "created_oldest"
+  page: number
+}
+
+export type OperatorAssignedRequest = {
+  id: string
+  requestNumber: string
+  customer: { name: string; phone: string }
+  categories: {
+    categoryName: string
+    estimatedWeight?: number
+    actualWeight?: number
+  }[]
+  pickup: {
+    address: string
+    serviceAreaName: string
+    preferredDate: string | null
+    preferredTime: string | null
+    scheduledDate: string | null
+    scheduledTime: string | null
+    instructions?: string
+  }
+  status: AdminRequestStatus
+  operator: { id?: string; name?: string; assignedAt?: string } | null
+  assignedAt: string | null
+  createdAt: string
+  timeline?: { status: AdminRequestStatus; at: string; actorId?: string }[]
+  collectionDate?: string | null
+}
+
+export type OperatorRequestList = {
+  stats: {
+    totalAssignedRequests: number
+    newAssignedRequests: number
+    scheduledPickups: number
+    collectedRequests: number
+    completedRequests: number
+    cancelledRequests: number
+  }
+  requests: OperatorAssignedRequest[]
+  categories: string[]
+  total: number
+  page: number
+  pageSize: number
+  totalPages: number
+}
+
+const statusValues: readonly string[] = adminRequestStatuses
+const sortValues = [
+  "pickup_asc",
+  "pickup_desc",
+  "created_newest",
+  "created_oldest",
+] as const
+
+function queryValue(
+  query: Record<string, string | string[] | undefined>,
+  key: string
+) {
+  return typeof query[key] === "string" ? query[key].trim() : ""
+}
+
+function validDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return ""
+  const parsed = new Date(`${value}T00:00:00Z`)
+  return Number.isFinite(parsed.getTime()) &&
+    parsed.toISOString().slice(0, 10) === value
+    ? value
+    : ""
+}
+
+export function readOperatorRequestFilters(
+  query: Record<string, string | string[] | undefined>
+): OperatorRequestFilters {
+  const rawPage = queryValue(query, "page")
+  const page = /^\d{1,5}$/.test(rawPage) ? Number(rawPage) : 1
+  const rawStatus = queryValue(query, "status")
+  const rawSort = queryValue(query, "sort")
+  return {
+    search: queryValue(query, "search").slice(0, 100),
+    status: statusValues.includes(rawStatus)
+      ? (rawStatus as AdminRequestStatus)
+      : "ALL",
+    category: queryValue(query, "category").slice(0, 120),
+    pickupDate: validDate(queryValue(query, "pickupDate")),
+    sort: sortValues.find((item) => item === rawSort) ?? "pickup_asc",
+    page: Math.max(1, Math.min(page, 10000)),
+  }
+}
+
+export function operatorRequestQuery(filters: OperatorRequestFilters) {
+  return new URLSearchParams({
+    search: filters.search,
+    status: filters.status,
+    category: filters.category,
+    pickupDate: filters.pickupDate,
+    sort: filters.sort,
+    page: String(filters.page),
+  }).toString()
+}
+
+async function data<T>(response: Response, message: string): Promise<T> {
+  if (!response.ok) throw new Error(message)
+  const result = (await response.json()) as { success: boolean; data?: T }
+  if (!result.success || !result.data) throw new Error(message)
+  return result.data
+}
+
+export async function getOperatorRequests(filters: OperatorRequestFilters) {
+  const response = await customerApi(
+    `/api/operator/requests?${operatorRequestQuery(filters)}`
+  )
+  return data<OperatorRequestList>(
+    response,
+    "Assigned requests are unavailable"
+  )
+}
+
+export async function getOperatorRequest(requestNumber: string) {
+  if (!/^[A-Za-z0-9_-]{1,100}$/.test(requestNumber)) return null
+  const response = await customerApi(
+    `/api/operator/requests/${encodeURIComponent(requestNumber)}`
+  )
+  if (response.status === 404) return null
+  return data<OperatorAssignedRequest>(
+    response,
+    "Assigned request details are unavailable"
+  )
+}
+
+export async function collectAssignedOperatorRequest(requestNumber: string) {
+  if (!/^[A-Za-z0-9_-]{1,100}$/.test(requestNumber))
+    return { success: false as const, message: "Invalid request number." }
+  const response = await customerApi(
+    `/api/operator/requests/${encodeURIComponent(requestNumber)}/collect`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    }
+  )
+  const result = (await response.json()) as {
+    success: boolean
+    message?: string
+  }
+  return {
+    success: response.ok && result.success,
+    message:
+      result.message ??
+      (response.ok
+        ? "Pickup marked as collected."
+        : "The request could not be updated."),
+  }
+}

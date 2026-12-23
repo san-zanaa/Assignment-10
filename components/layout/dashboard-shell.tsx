@@ -53,7 +53,11 @@ const links = [
 const operatorLinks = [
   { href: "#overview", label: "Overview", icon: LayoutGrid },
   { href: "#today-schedule", label: "Pickup Schedule", icon: CalendarDays },
-  { href: "#recent-requests", label: "Assigned Requests", icon: ClipboardList },
+  {
+    href: "/operator/requests",
+    label: "Assigned Requests",
+    icon: ClipboardList,
+  },
   { href: "#collection-progress", label: "Collection History", icon: Scale },
   { href: "#operator-profile", label: "Operator Profile", icon: UserRound },
 ]
@@ -69,11 +73,13 @@ function DashboardNavigation({
   overviewPage,
   onSelect,
   links,
+  dashboardPath,
 }: {
   active: string
   overviewPage: boolean
   onSelect: (href: string) => void
   links: DashboardLink[]
+  dashboardPath: string
 }) {
   return (
     <nav aria-label="Dashboard navigation">
@@ -83,7 +89,7 @@ function DashboardNavigation({
             <a
               href={
                 href.startsWith("#") && !overviewPage
-                  ? `/dashboard${href}`
+                  ? `${dashboardPath}${href}`
                   : href
               }
               onClick={() => onSelect(href)}
@@ -153,6 +159,7 @@ export function DashboardShell({
         overviewPage={overviewPage}
         onSelect={select}
         links={roleLinks}
+        dashboardPath={dashboardPath}
       />
       <div className="mt-auto space-y-4 pt-10">
         <Link
@@ -207,7 +214,9 @@ export function DashboardShell({
             </Dialog>
             <div className="min-w-0">
               <p className="text-xs font-semibold text-muted-foreground">
-                {role === "operator" ? "Operator dashboard" : "Customer dashboard"}
+                {role === "operator"
+                  ? "Operator dashboard"
+                  : "Customer dashboard"}
               </p>
               <p className="truncate text-base font-extrabold sm:text-lg">
                 {roleLinks.find((link) => link.href === active)?.label ||

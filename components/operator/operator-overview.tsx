@@ -433,7 +433,7 @@ function CollectionProgress({
 function QuickActions() {
   const actions = [
     {
-      href: "#recent-requests",
+      href: "/operator/requests",
       label: "Assigned pickup requests",
       icon: ClipboardList,
     },
