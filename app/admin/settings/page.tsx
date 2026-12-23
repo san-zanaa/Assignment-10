@@ -11,7 +11,7 @@ import { auth } from "@/lib/auth"
 export const metadata: Metadata = { title: "Admin settings | EcoCycle" }
 
 export default function AdminSettingsPage() {
-  return <RoleGate role="admin">{(user) => <DashboardShell name={user.name}>
+  return <RoleGate role="admin">{(user) => <DashboardShell name={user.name} role="admin">
     <Link href="/admin/dashboard" className={buttonVariants({ variant: "ghost", size: "sm" })}><ArrowLeft aria-hidden="true" /> Admin dashboard</Link>
     <AdminSettingsData user={user} />
   </DashboardShell>}</RoleGate>

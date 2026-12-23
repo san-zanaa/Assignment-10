@@ -19,7 +19,7 @@ export default async function AdminRequestsPage({
   return (
     <RoleGate role="admin">
       {(user) => (
-        <DashboardShell name={user.name}>
+        <DashboardShell name={user.name} role="admin">
           <Link href="/admin/dashboard" className={buttonVariants({ variant: "ghost", size: "sm" })}>
             <ArrowLeft aria-hidden="true" /> Admin dashboard
           </Link>

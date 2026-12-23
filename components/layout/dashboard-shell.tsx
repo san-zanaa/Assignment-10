@@ -11,8 +11,14 @@ import {
   Wallet,
   Leaf,
   UserRound,
+  Users,
   CalendarDays,
   Scale,
+  Recycle,
+  MapPin,
+  Tags,
+  ChartNoAxesCombined,
+  Settings,
   Menu,
   ArrowUpRight,
 } from "lucide-react"
@@ -27,7 +33,7 @@ import {
 } from "@/components/ui/dialog"
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import type { AppRole } from "@/lib/roles"
+import { ROLE_LABEL, type AppRole } from "@/lib/roles"
 
 const links = [
   { href: "#overview", label: "Overview", icon: LayoutGrid },
@@ -61,6 +67,19 @@ const operatorLinks = [
   { href: "/operator/history", label: "Collection History", icon: Scale },
   { href: "/operator/recycling", label: "Recycling", icon: Leaf },
   { href: "/operator/profile", label: "Operator Profile", icon: UserRound },
+]
+
+const adminLinks = [
+  { href: "#overview", label: "Overview", icon: LayoutGrid },
+  { href: "/admin/requests", label: "Pickup Requests", icon: ClipboardList },
+  { href: "/admin/customers", label: "Customers", icon: Users },
+  { href: "/admin/operators", label: "Operators", icon: UserRound },
+  { href: "/admin/categories", label: "Waste Categories", icon: Tags },
+  { href: "/admin/service-areas", label: "Service Areas", icon: MapPin },
+  { href: "/admin/payments", label: "Payments", icon: Wallet },
+  { href: "/admin/recycling", label: "Recycling", icon: Recycle },
+  { href: "/admin/analytics", label: "Analytics", icon: ChartNoAxesCombined },
+  { href: "/admin/settings", label: "Settings", icon: Settings },
 ]
 type DashboardLink = (typeof links)[number]
 
@@ -124,8 +143,13 @@ export function DashboardShell({
   const [open, setOpen] = useState(false)
   const pathname = usePathname()
   const dashboardPath =
-    role === "operator" ? "/operator/dashboard" : "/dashboard"
-  const roleLinks = role === "operator" ? operatorLinks : links
+    role === "admin"
+      ? "/admin/dashboard"
+      : role === "operator"
+        ? "/operator/dashboard"
+        : "/dashboard"
+  const roleLinks =
+    role === "admin" ? adminLinks : role === "operator" ? operatorLinks : links
   const overviewPage = pathname === dashboardPath
   const hash = useSyncExternalStore(
     subscribeToHash,
@@ -143,7 +167,7 @@ export function DashboardShell({
       .split(/\s+/)
       .slice(0, 2)
       .map((part) => part[0]?.toUpperCase())
-      .join("") || "C"
+      .join("") || ROLE_LABEL[role][0]
 
   function select() {
     setOpen(false)
@@ -153,7 +177,11 @@ export function DashboardShell({
     <>
       <Brand className="mb-10 gap-2 text-warm-white focus-visible:outline-sidebar-ring [&_picture]:rounded-lg [&_picture]:bg-warm-white" />
       <p className="mb-3 px-3 text-xs font-bold tracking-wider text-mint uppercase">
-        {role === "operator" ? "Operator workspace" : "Customer workspace"}
+        {role === "admin"
+          ? "Admin workspace"
+          : role === "operator"
+            ? "Operator workspace"
+            : "Customer workspace"}
       </p>
       <DashboardNavigation
         active={active}
@@ -205,7 +233,7 @@ export function DashboardShell({
               </DialogTrigger>
               <DialogContent className="flex min-h-[min(36rem,85svh)] max-w-xs flex-col bg-sidebar pr-6 text-sidebar-foreground [&>button]:text-warm-white">
                 <DialogTitle className="sr-only">
-                  Customer dashboard menu
+                  {ROLE_LABEL[role]} dashboard menu
                 </DialogTitle>
                 <DialogDescription className="sr-only">
                   Navigate your EcoCycle account.
@@ -215,9 +243,11 @@ export function DashboardShell({
             </Dialog>
             <div className="min-w-0">
               <p className="text-xs font-semibold text-muted-foreground">
-                {role === "operator"
-                  ? "Operator dashboard"
-                  : "Customer dashboard"}
+                {role === "admin"
+                  ? "Admin dashboard"
+                  : role === "operator"
+                    ? "Operator dashboard"
+                    : "Customer dashboard"}
               </p>
               <p className="truncate text-base font-extrabold sm:text-lg">
                 {roleLinks.find((link) => link.href === active)?.label ||
@@ -227,7 +257,11 @@ export function DashboardShell({
           </div>
           <Link
             href={
-              role === "operator" ? "/operator/profile" : "/dashboard/profile"
+              role === "admin"
+                ? "/admin/settings"
+                : role === "operator"
+                  ? "/operator/profile"
+                  : "/dashboard/profile"
             }
             onClick={select}
             className="flex min-w-0 items-center gap-2 rounded-lg p-1.5 transition-colors hover:bg-secondary sm:gap-3"
@@ -244,7 +278,7 @@ export function DashboardShell({
                 {name}
               </span>
               <span className="hidden text-xs text-muted-foreground sm:block">
-                {role === "operator" ? "Operator" : "Customer"}
+                {ROLE_LABEL[role]}
               </span>
             </span>
           </Link>

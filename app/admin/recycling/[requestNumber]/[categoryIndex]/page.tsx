@@ -17,7 +17,7 @@ function dateText(value?: string) { if (!value) return "Not recorded"; const par
 export default async function AdminRecyclingDetailPage({ params }: { params: Promise<{ requestNumber: string; categoryIndex: string }> }) {
   const { requestNumber, categoryIndex } = await params
   const index = /^\d{1,2}$/.test(categoryIndex) ? Number(categoryIndex) : -1
-  return <RoleGate role="admin">{(user) => <DashboardShell name={user.name}><Link href="/admin/recycling" className={buttonVariants({ variant: "ghost", size: "sm" })}><ArrowLeft aria-hidden="true" /> Recycling records</Link><RecyclingDetails requestNumber={requestNumber} categoryIndex={index} /></DashboardShell>}</RoleGate>
+  return <RoleGate role="admin">{(user) => <DashboardShell name={user.name} role="admin"><Link href="/admin/recycling" className={buttonVariants({ variant: "ghost", size: "sm" })}><ArrowLeft aria-hidden="true" /> Recycling records</Link><RecyclingDetails requestNumber={requestNumber} categoryIndex={index} /></DashboardShell>}</RoleGate>
 }
 async function RecyclingDetails({ requestNumber, categoryIndex }: { requestNumber: string; categoryIndex: number }) {
   let record

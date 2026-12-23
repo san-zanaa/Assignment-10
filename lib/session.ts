@@ -1,5 +1,5 @@
 import { headers } from "next/headers"
-import { auth } from "@/lib/auth"
+import { auth, getAccountRole } from "@/lib/auth"
 import { readRole, type AppRole } from "@/lib/roles"
 
 export type SessionUser = NonNullable<
@@ -14,7 +14,8 @@ export type SessionUser = NonNullable<
 export async function getSessionUser() {
   try {
     const session = await auth.api.getSession({ headers: await headers() })
-    return session?.user ?? null
+    if (!session?.user) return null
+    return { ...session.user, role: await getAccountRole(session.user.id) }
   } catch {
     return null
   }

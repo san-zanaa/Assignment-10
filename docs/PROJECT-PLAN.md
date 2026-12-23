@@ -1,5 +1,13 @@
 # Project plan
 
+## Role-based authentication and dashboard redirection
+
+- [x] Use one email/password sign-in form and server-verified account role for all three dashboard destinations. Deny missing, unrecognized and inactive roles. Keep dashboard navigation role-specific.
+- [x] Restrict public registration to customers and operator creation to authenticated administrators. Provide the environment-configured one-time `npm run seed:admin` command.
+- [x] Preserve independent Express JWT, live session and ownership checks. Require an explicit stored role and invalidate the session at logout.
+- [x] Frontend lint, TypeScript, production build and 60 backend tests passed.
+- [x] Verified all three role redirects, wrong-role and anonymous dashboard/API access, invalid credentials, public signup role injection, existing customer and Admin-created operator login, refresh, logout revocation, one-time Admin creation and invalid/missing role denial using isolated MongoDB and Edge browser checks. Removed all disposable databases. Password recovery is unavailable in the current authentication configuration.
+
 ## Operator collection history (Phase 6)
 
 - [x] Add an Operator-only history page with search, category/status filters, Bangladesh collection-date range, newest/oldest sorting, server pagination and matching counts. Display saved dates, locations, status and weights without creating another history collection.

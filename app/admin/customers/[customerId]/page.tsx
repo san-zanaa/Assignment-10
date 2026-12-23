@@ -55,5 +55,5 @@ async function Detail({ customerId }: { customerId: string }) {
 
 export default async function AdminCustomerDetailPage({ params }: { params: Promise<{ customerId: string }> }) {
   const { customerId } = await params
-  return <RoleGate role="admin">{(user) => <DashboardShell name={user.name}><Link href="/admin/customers" className={buttonVariants({ variant: "ghost", size: "sm" })}><ArrowLeft aria-hidden="true" /> All customers</Link><Detail customerId={customerId} /></DashboardShell>}</RoleGate>
+  return <RoleGate role="admin">{(user) => <DashboardShell name={user.name} role="admin"><Link href="/admin/customers" className={buttonVariants({ variant: "ghost", size: "sm" })}><ArrowLeft aria-hidden="true" /> All customers</Link><Detail customerId={customerId} /></DashboardShell>}</RoleGate>
 }

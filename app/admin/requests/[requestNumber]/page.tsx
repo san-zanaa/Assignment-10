@@ -23,7 +23,7 @@ async function RequestDetail({ requestNumber, name }: { requestNumber: string; n
     if (request.status === "APPROVED" || request.status === "SCHEDULED") {
       try { operators = await getEligibleOperators() } catch { operators = [] }
     }
-    return <DashboardShell name={name}>
+    return <DashboardShell name={name} role="admin">
       <Link href="/admin/requests" className={buttonVariants({ variant: "ghost", size: "sm" })}><ArrowLeft aria-hidden="true" /> All requests</Link>
       <section className="mt-3 flex flex-wrap items-start justify-between gap-4 rounded-2xl border bg-card p-5 sm:p-7">
         <div><p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Pickup request</p><h1 className="mt-1 break-all text-2xl sm:text-3xl">{request.requestNumber}</h1><div className="mt-3 flex flex-wrap gap-2"><AdminRequestStatusBadge status={request.status} />{request.paymentStatus && <span className="rounded-full border px-3 py-1 text-xs font-bold">Payment: {request.paymentStatus}</span>}</div><p className="mt-3 text-sm text-muted-foreground">Submitted {displayDate(request.createdAt)}</p></div>

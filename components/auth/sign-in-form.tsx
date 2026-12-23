@@ -12,7 +12,8 @@ import {
   Mail,
 } from "lucide-react"
 import { authClient } from "@/lib/auth-client"
-import { readRole, ROLE_DASHBOARD } from "@/lib/roles"
+import { ROLE_DASHBOARD } from "@/lib/roles"
+import { getAuthenticatedRole } from "@/app/actions/auth"
 import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Field } from "@/components/ui/field"
@@ -108,9 +109,19 @@ export function SignInForm() {
         return
       }
 
-      // Load the dashboard with the newly issued session cookie. The dashboard
-      // independently verifies the user's role through the server-side RoleGate.
-      window.location.replace(ROLE_DASHBOARD[readRole(session.data.user)])
+      // Load the dashboard with the newly issued session cookie. The role is
+      // read back from the trusted server session, never from the form, and a
+      // stored role that is not a known platform role is refused here instead
+      // of being redirected to a dashboard. The dashboard independently
+      // verifies the user's role through the server-side RoleGate.
+      const role = await getAuthenticatedRole()
+      if (!role) {
+        setFormError(
+          "This account does not have a valid role, so it cannot sign in. Contact an administrator for help."
+        )
+        return
+      }
+      window.location.replace(ROLE_DASHBOARD[role])
     } catch {
       setFormError(
         "We could not reach the sign-in service. Check your connection and try again."

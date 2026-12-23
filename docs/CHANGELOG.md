@@ -1,5 +1,12 @@
 # Changelog
 
+## Role-based authentication and dashboard redirection
+
+- Added authoritative role lookup for sign-in, dashboard access and JWT issuance. Customer registration remains customer-only; invalid or missing roles and inactive accounts are denied.
+- Added role-specific Admin dashboard navigation, a one-time environment-configured Admin seed, and server-side checks for Admin-created operator accounts. Logout reports failures and redirects after session invalidation.
+- Frontend lint, TypeScript, production build and all 60 backend tests passed.
+- Live isolated MongoDB and Edge checks verified all role redirects, role-specific navigation, anonymous and cross-role denial, credential errors, signup restrictions, Admin seed and operator creation, refresh and logout revocation. Disposable databases were removed.
+
 ## Operator collection history
 
 - Added `/operator/history`, linked from the Operator dashboard and navigation, with collected-through-completed request records, per-category estimated/actual/recycling weights, pickup details, search, filters, sorting, server pagination and clear filters.

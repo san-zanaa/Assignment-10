@@ -16,7 +16,7 @@ const date = new Intl.DateTimeFormat("en-BD", { dateStyle: "medium", timeStyle: 
 function displayDate(value?: string) { if (!value) return "Not recorded"; const parsed = new Date(value); return Number.isNaN(parsed.getTime()) ? "Not recorded" : date.format(parsed) }
 export default async function AdminPaymentDetailsPage({ params }: { params: Promise<{ paymentId: string }> }) {
   const { paymentId } = await params
-  return <RoleGate role="admin">{(user) => <DashboardShell name={user.name}>
+  return <RoleGate role="admin">{(user) => <DashboardShell name={user.name} role="admin">
     <Link href="/admin/payments" className={buttonVariants({ variant: "ghost", size: "sm" })}><ArrowLeft aria-hidden="true" /> Payments</Link>
     <PaymentDetails paymentId={paymentId} />
   </DashboardShell>}</RoleGate>

@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { Eye, EyeOff, Leaf, Loader2, UserPlus } from "lucide-react"
 import { authClient } from "@/lib/auth-client"
-import { readRole, ROLE_DASHBOARD } from "@/lib/roles"
+import { ROLE_DASHBOARD } from "@/lib/roles"
+import { getAuthenticatedRole } from "@/app/actions/auth"
 import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Field } from "@/components/ui/field"
@@ -52,7 +52,6 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MIN_PASSWORD_LENGTH = 8
 
 export function SignUpForm() {
-  const router = useRouter()
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -108,10 +107,12 @@ export function SignUpForm() {
       }
       // Public sign-up always creates a customer on the backend. The role is
       // read back from the server session, never from the form.
-      const session = await authClient.getSession()
-      const role = readRole(session.data?.user)
-      router.replace(ROLE_DASHBOARD[role])
-      router.refresh()
+      const role = await getAuthenticatedRole()
+      if (role !== "customer") {
+        setFormError("We could not confirm your customer account. Please sign in again.")
+        return
+      }
+      window.location.replace(ROLE_DASHBOARD[role])
     } catch {
       setFormError(
         "We could not reach the account service. Check your connection and try again."
