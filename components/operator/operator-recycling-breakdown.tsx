@@ -41,8 +41,10 @@ type Draft = { recyclable: string; nonRecyclable: string }
 
 export function OperatorRecyclingBreakdown({
   request,
+  readOnly = false,
 }: {
   request: OperatorAssignedRequest
+  readOnly?: boolean
 }) {
   const [drafts, setDrafts] = useState<Draft[]>(() =>
     request.categories.map((line) => ({
@@ -69,7 +71,8 @@ export function OperatorRecyclingBreakdown({
       ? category
       : (saved[index] ?? category)
   )
-  const allowed = request.recyclingRecording?.allowed === true && !completed
+  const allowed =
+    !readOnly && request.recyclingRecording?.allowed === true && !completed
 
   function change(index: number, field: keyof Draft, value: string) {
     setDrafts((previous) =>
@@ -141,7 +144,7 @@ export function OperatorRecyclingBreakdown({
           Divide each measured weight into recyclable and non-recyclable waste.
           Save each category when its remaining weight is zero.
         </p>
-      ) : request.status !== "COMPLETED" && !completed ? (
+      ) : !readOnly && request.status !== "COMPLETED" && !completed ? (
         <p className="mt-3 text-sm text-muted-foreground">
           Recycling can be recorded after payment is verified.
         </p>
@@ -201,6 +204,19 @@ export function OperatorRecyclingBreakdown({
                     <p className="mt-1 text-xs text-muted-foreground">
                       Estimated {weightText(category.estimatedWeight)}
                     </p>
+                    {category.processedAt &&
+                      Number.isFinite(
+                        new Date(category.processedAt).getTime()
+                      ) && (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          Processed{" "}
+                          {new Intl.DateTimeFormat("en-BD", {
+                            dateStyle: "medium",
+                            timeStyle: "short",
+                            timeZone: "Asia/Dhaka",
+                          }).format(new Date(category.processedAt))}
+                        </p>
+                      )}
                   </div>
                   <Badge variant={processed ? "success" : "neutral"}>
                     {processed ? "Processed" : "Pending"}

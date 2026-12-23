@@ -58,8 +58,10 @@ function WeightDifference({
 
 export function OperatorWeightRecording({
   request,
+  readOnly = false,
 }: {
   request: OperatorAssignedRequest
+  readOnly?: boolean
 }) {
   const [values, setValues] = useState(() =>
     request.categories.map((line) =>
@@ -79,7 +81,8 @@ export function OperatorWeightRecording({
   const current = savedRequest ?? request
   const categories = current.categories
   const maximum = current.weightRecording?.maxWeight ?? 10000
-  const allowed = current.weightRecording?.allowed === true && !savedRequest
+  const allowed =
+    !readOnly && current.weightRecording?.allowed === true && !savedRequest
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -139,12 +142,12 @@ export function OperatorWeightRecording({
           final weights and prepares the request for payment.
         </p>
       )}
-      {!allowed && current.status === "SCHEDULED" && (
+      {!readOnly && !allowed && current.status === "SCHEDULED" && (
         <p className="mt-3 text-sm text-muted-foreground">
           Confirm collection before recording actual weights.
         </p>
       )}
-      {!allowed && current.status === "COLLECTED" && (
+      {!readOnly && !allowed && current.status === "COLLECTED" && (
         <p className="mt-3 text-sm text-muted-foreground">
           Weight recording is unavailable for this request. Check its current
           details or contact an Administrator.

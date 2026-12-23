@@ -18,6 +18,7 @@ function revalidatePickup(requestNumber: string) {
   revalidatePath("/operator/requests")
   revalidatePath(`/operator/requests/${requestNumber}`)
   revalidatePath("/operator/schedule")
+  revalidatePath("/operator/history")
   revalidatePath("/dashboard")
   revalidatePath("/dashboard/my-requests")
   revalidatePath(`/dashboard/my-requests/${requestNumber}`)

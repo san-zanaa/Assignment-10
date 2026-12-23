@@ -1,5 +1,11 @@
 # Project plan
 
+## Operator collection history (Phase 6)
+
+- [x] Add an Operator-only history page with search, category/status filters, Bangladesh collection-date range, newest/oldest sorting, server pagination and matching counts. Display saved dates, locations, status and weights without creating another history collection.
+- [x] Scope history aggregation by verified Operator assignment and collected lifecycle statuses. Reuse actual collection timestamps and recorded COLLECTED events for older requests. Add the operator history index to the existing pickup index setup and a read-only mode in the existing request detail route.
+- [x] Verify ownership, search/date/category/status filters, stable pagination, invalid parameters, empty results, historical detail access and completed-record write protection against isolated fixtures and a live MongoDB test database. Production frontend and Express API, lint, typecheck, build, all 58 backend tests and authenticated Edge layout checks at 320, 768 and 1440 px passed. Remove the isolated test database.
+
 ## Operator recycling weight breakdown (Phase 8)
 
 - [x] Add the recycling queue and category-specific breakdown forms for paid assigned requests, with integer-hundredth validation, remaining weight, saved read-only values and category processing progress.

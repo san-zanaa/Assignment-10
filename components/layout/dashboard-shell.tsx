@@ -58,7 +58,7 @@ const operatorLinks = [
     label: "Assigned Requests",
     icon: ClipboardList,
   },
-  { href: "#collection-progress", label: "Collection History", icon: Scale },
+  { href: "/operator/history", label: "Collection History", icon: Scale },
   { href: "/operator/recycling", label: "Recycling", icon: Leaf },
   { href: "#operator-profile", label: "Operator Profile", icon: UserRound },
 ]

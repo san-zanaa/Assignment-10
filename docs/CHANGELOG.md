@@ -1,5 +1,11 @@
 # Changelog
 
+## Operator collection history
+
+- Added `/operator/history`, linked from the Operator dashboard and navigation, with collected-through-completed request records, per-category estimated/actual/recycling weights, pickup details, search, filters, sorting, server pagination and clear filters.
+- Added a private Operator history API scoped to the authenticated assignment. It uses the saved collection timestamp or the recorded COLLECTED event for older requests, places undated records last, and returns only operational fields. Existing request details support a read-only history view with status and processing timestamps.
+- Frontend lint, typecheck, production build and all 58 backend tests passed. Verified the actual aggregation with read-only MongoDB literal fixtures, then authenticated Operator and Customer access, filters, paging, empty results, ownership, immutable completed records and responsive history/detail pages using the production build and an isolated MongoDB database. Edge checks passed at 320, 768 and 1440 px; the isolated database was removed.
+
 ## Operator recycling weight breakdown
 
 - Added `/operator/recycling` for paid assigned pickups and completed recycling history, plus category breakdown forms in the existing request details. Forms show actual and estimated weights, remaining/overallocated weight, processing status and read-only saved breakdowns. Recent collection history and Admin pickup details display the recorded splits.

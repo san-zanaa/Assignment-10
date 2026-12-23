@@ -493,7 +493,7 @@ function QuickActions() {
       label: "Pickup schedule",
       icon: CalendarDays,
     },
-    { href: "#collection-progress", label: "Collection history", icon: Scale },
+    { href: "/operator/history", label: "Collection history", icon: Scale },
     { href: "#operator-profile", label: "Operator profile", icon: UserRound },
   ]
   return (

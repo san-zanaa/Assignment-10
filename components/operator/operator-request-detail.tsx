@@ -21,6 +21,7 @@ import {
   UnauthorizedState,
 } from "@/components/ui/states"
 import { getOperatorRequest } from "@/lib/operator-requests"
+import { isCollectionHistoryStatus } from "@/lib/operator-history"
 
 const dateFormat = new Intl.DateTimeFormat("en-BD", {
   day: "numeric",
@@ -65,7 +66,18 @@ function telephoneHref(value?: string | null) {
   return `tel:${phone.startsWith("+") ? "+" : ""}${digits}`
 }
 
-function DetailNavigation() {
+function DetailNavigation({ history = false }: { history?: boolean }) {
+  if (history)
+    return (
+      <nav aria-label="Collection history navigation">
+        <Link
+          href="/operator/history"
+          className={buttonVariants({ variant: "ghost", size: "sm" })}
+        >
+          <ArrowLeft aria-hidden="true" /> Collection history
+        </Link>
+      </nav>
+    )
   return (
     <nav
       aria-label="Pickup details navigation"
@@ -87,10 +99,12 @@ function DetailNavigation() {
   )
 }
 
-export function OperatorRequestDetailLoading() {
+export function OperatorRequestDetailLoading({
+  history = false,
+}: { history?: boolean } = {}) {
   return (
     <div className="space-y-5">
-      <DetailNavigation />
+      <DetailNavigation history={history} />
       <div
         role="status"
         aria-label="Loading pickup details"
@@ -125,8 +139,10 @@ function Definition({
 
 export async function OperatorRequestDetail({
   requestNumber,
+  history = false,
 }: {
   requestNumber: string
+  history?: boolean
 }) {
   let result
   try {
@@ -134,7 +150,7 @@ export async function OperatorRequestDetail({
   } catch {
     return (
       <div className="space-y-5">
-        <DetailNavigation />
+        <DetailNavigation history={history} />
         <Card>
           <ErrorState
             title="Request details unavailable"
@@ -142,7 +158,7 @@ export async function OperatorRequestDetail({
             action={
               <Link
                 className={buttonVariants({ variant: "outline" })}
-                href={`/operator/requests/${encodeURIComponent(requestNumber)}`}
+                href={`/operator/requests/${encodeURIComponent(requestNumber)}${history ? "?view=history" : ""}`}
               >
                 Try again
               </Link>
@@ -155,7 +171,7 @@ export async function OperatorRequestDetail({
   if (result.status === "unauthorized" || result.status === "forbidden") {
     return (
       <div className="space-y-5">
-        <DetailNavigation />
+        <DetailNavigation history={history} />
         <Card>
           {result.status === "unauthorized" ? (
             <UnauthorizedState
@@ -172,14 +188,25 @@ export async function OperatorRequestDetail({
       </div>
     )
   }
-  if (result.status === "not-found")
+  if (
+    result.status === "not-found" ||
+    (history && !isCollectionHistoryStatus(result.request.status))
+  )
     return (
       <div className="space-y-5">
-        <DetailNavigation />
+        <DetailNavigation history={history} />
         <Card>
           <EmptyState
-            title="Assigned request not found"
-            description="This request may no longer be assigned to your account."
+            title={
+              history
+                ? "Collection record not found"
+                : "Assigned request not found"
+            }
+            description={
+              history
+                ? "This collection record is unavailable for your account."
+                : "This request may no longer be assigned to your account."
+            }
           />
         </Card>
       </div>
@@ -190,11 +217,11 @@ export async function OperatorRequestDetail({
   const phoneHref = telephoneHref(request.customer.phone)
   return (
     <div className="space-y-5">
-      <DetailNavigation />
+      <DetailNavigation history={history} />
       <section className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border bg-card p-5 sm:p-7">
         <div className="max-w-full min-w-0">
           <p className="text-xs font-bold tracking-wide text-muted-foreground uppercase">
-            Pickup request
+            {history ? "Collection record" : "Pickup request"}
           </p>
           <h1 className="mt-1 text-2xl font-extrabold break-words sm:text-3xl">
             {request.requestNumber}
@@ -203,11 +230,17 @@ export async function OperatorRequestDetail({
             <RequestStatusBadge status={request.status} />
           </div>
         </div>
-        <CollectPickupButton
-          key={request.requestNumber}
-          requestNumber={request.requestNumber}
-          status={request.status}
-        />
+        {history ? (
+          <p className="text-sm font-semibold text-muted-foreground">
+            Read-only history
+          </p>
+        ) : (
+          <CollectPickupButton
+            key={request.requestNumber}
+            requestNumber={request.requestNumber}
+            status={request.status}
+          />
+        )}
       </section>
       <div className="grid gap-5 xl:grid-cols-2">
         <Card className="min-w-0 p-5 sm:p-6">
@@ -271,10 +304,15 @@ export async function OperatorRequestDetail({
           </dl>
         </Card>
       </div>
-      <OperatorWeightRecording key={request.requestNumber} request={request} />
+      <OperatorWeightRecording
+        key={request.requestNumber}
+        request={request}
+        readOnly={history}
+      />
       <OperatorRecyclingBreakdown
         key={`recycling-${request.requestNumber}`}
         request={request}
+        readOnly={history}
       />
       <div className="grid gap-5 xl:grid-cols-2">
         <Card className="min-w-0 p-5 sm:p-6">
@@ -333,7 +371,7 @@ export async function OperatorRequestDetail({
           )}
         </Card>
       </div>
-      {request.status !== "SCHEDULED" && (
+      {!history && request.status !== "SCHEDULED" && (
         <p className="rounded-xl border bg-muted/40 p-4 text-sm text-muted-foreground">
           Collection can be confirmed only while this request is scheduled.
           Payment and completion statuses are managed by their respective
