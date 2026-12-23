@@ -21,6 +21,10 @@ export type OperatorAssignedRequest = {
     categoryName: string
     estimatedWeight?: number
     actualWeight?: number
+    recyclableWeight?: number
+    nonRecyclableWeight?: number
+    processingStatus?: "PENDING" | "PROCESSED"
+    processedAt?: string
   }[]
   pickup: {
     contactName?: string
@@ -43,10 +47,20 @@ export type OperatorAssignedRequest = {
   }[]
   collectionDate?: string | null
   weightRecording?: { allowed: boolean; maxWeight: number }
+  recyclingRecording?: { allowed: boolean }
 }
 
 export type ActualWeightInput = { categoryIndex: number; actualWeight: number }
 export type ActualWeightResult =
+  | { success: true; message: string; request: OperatorAssignedRequest }
+  | { success: false; message: string }
+
+export type RecyclingWeightInput = {
+  categoryIndex: number
+  recyclableWeight: number
+  nonRecyclableWeight: number
+}
+export type RecyclingWeightResult =
   | { success: true; message: string; request: OperatorAssignedRequest }
   | { success: false; message: string }
 
@@ -234,5 +248,53 @@ export async function recordAssignedOperatorWeights(
     success: false,
     message:
       "We couldn’t save the weights. Refresh and check the request before retrying.",
+  }
+}
+
+export async function recordAssignedOperatorRecycling(
+  requestNumber: string,
+  breakdown: RecyclingWeightInput
+): Promise<RecyclingWeightResult> {
+  if (
+    typeof requestNumber !== "string" ||
+    !/^[A-Za-z0-9_-]{1,100}$/.test(requestNumber)
+  )
+    return { success: false, message: "Invalid request number." }
+  const response = await customerApi(
+    `/api/operator/requests/${encodeURIComponent(requestNumber)}/recycling`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(breakdown),
+    }
+  )
+  const result = (await response.json()) as {
+    success: boolean
+    message?: string
+    data?: OperatorAssignedRequest
+  }
+  if (response.ok && result.success && result.data)
+    return {
+      success: true,
+      message:
+        result.data.status === "COMPLETED"
+          ? "All categories processed. Pickup completed."
+          : "Recycling breakdown saved and category processed.",
+      request: result.data,
+    }
+  if (response.status === 401 || response.status === 403)
+    return {
+      success: false,
+      message: "Your Operator session is unavailable. Sign in again.",
+    }
+  if ([400, 404, 409].includes(response.status))
+    return {
+      success: false,
+      message: result.message || "Recycling weights could not be saved.",
+    }
+  return {
+    success: false,
+    message:
+      "We couldn’t save the recycling breakdown. Refresh and check the request before retrying.",
   }
 }

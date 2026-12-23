@@ -18,6 +18,9 @@ export type OperatorDashboardRequest = {
     categoryName: string
     estimatedWeight?: number
     actualWeight?: number
+    recyclableWeight?: number
+    nonRecyclableWeight?: number
+    processingStatus?: "PENDING" | "PROCESSED"
   }[]
   pickupAddress: string
   pickupDate: string | null

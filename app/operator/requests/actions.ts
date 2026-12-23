@@ -4,8 +4,11 @@ import { revalidatePath } from "next/cache"
 import {
   collectAssignedOperatorRequest,
   recordAssignedOperatorWeights,
+  recordAssignedOperatorRecycling,
   type ActualWeightInput,
   type ActualWeightResult,
+  type RecyclingWeightInput,
+  type RecyclingWeightResult,
 } from "@/lib/operator-requests"
 import { getSessionUser } from "@/lib/session"
 import { readRole } from "@/lib/roles"
@@ -66,6 +69,44 @@ export async function saveAssignedPickupWeights(
       success: false,
       message:
         "We couldn’t save the weights. Refresh and check the request before retrying.",
+    }
+  }
+}
+
+export async function saveAssignedPickupRecycling(
+  requestNumber: string,
+  breakdown: RecyclingWeightInput
+): Promise<RecyclingWeightResult> {
+  const user = await getSessionUser()
+  if (!user || readRole(user) !== "operator")
+    return {
+      success: false,
+      message: "Sign in with an Operator account to record recycling.",
+    }
+  try {
+    const result = await recordAssignedOperatorRecycling(
+      requestNumber,
+      breakdown
+    )
+    if (result.success) {
+      revalidatePickup(requestNumber)
+      revalidatePath("/operator/recycling")
+      revalidatePath("/dashboard/recycling-impact")
+      revalidatePath("/admin/dashboard")
+      revalidatePath("/admin/requests")
+      revalidatePath(`/admin/requests/${requestNumber}`)
+      revalidatePath("/admin/recycling")
+      revalidatePath(
+        `/admin/recycling/${requestNumber}/${breakdown.categoryIndex}`
+      )
+      revalidatePath("/admin/analytics")
+    }
+    return result
+  } catch {
+    return {
+      success: false,
+      message:
+        "We couldn’t save the recycling breakdown. Refresh and check the request before retrying.",
     }
   }
 }

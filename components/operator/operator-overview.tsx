@@ -88,6 +88,13 @@ function CategoryLines({ request }: { request: OperatorDashboardRequest }) {
               {number.format(category.actualWeight)} kg collected
             </span>
           )}
+          {typeof category.recyclableWeight === "number" &&
+            typeof category.nonRecyclableWeight === "number" && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                Recyclable {number.format(category.recyclableWeight)} kg ·
+                Non-recyclable {number.format(category.nonRecyclableWeight)} kg
+              </p>
+            )}
         </li>
       ))}
     </ul>
@@ -427,10 +434,49 @@ function CollectionProgress({
           </div>
         ))}
       </div>
-      <p className="mt-4 text-xs text-muted-foreground">
-        No trend chart is available because the current collection records do
-        not provide a complete daily history for this operator.
-      </p>
+      <div className="mt-6 border-t pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-bold">Recent recycling results</h3>
+          <Link
+            href="/operator/recycling?status=COMPLETED"
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+          >
+            View recycling history
+          </Link>
+        </div>
+        {data.recentRequests.some((request) =>
+          request.categories.some(
+            (category) => category.processingStatus === "PROCESSED"
+          )
+        ) ? (
+          <ul className="mt-3 space-y-3">
+            {data.recentRequests
+              .filter((request) =>
+                request.categories.some(
+                  (category) => category.processingStatus === "PROCESSED"
+                )
+              )
+              .map((request) => (
+                <li
+                  key={request.requestNumber}
+                  className="rounded-lg border p-3"
+                >
+                  <Link
+                    href={`/operator/requests/${encodeURIComponent(request.requestNumber)}#recycling-breakdown`}
+                    className="font-semibold text-primary underline-offset-4 hover:underline"
+                  >
+                    {request.requestNumber}
+                  </Link>
+                  <CategoryLines request={request} />
+                </li>
+              ))}
+          </ul>
+        ) : (
+          <p className="mt-3 text-sm text-muted-foreground">
+            No recycling breakdowns in recent collection activity.
+          </p>
+        )}
+      </div>
     </Card>
   )
 }

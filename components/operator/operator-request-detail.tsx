@@ -9,6 +9,7 @@ import {
 } from "lucide-react"
 import { CollectPickupButton } from "@/components/operator/collect-pickup-button"
 import { OperatorWeightRecording } from "@/components/operator/operator-weight-recording"
+import { OperatorRecyclingBreakdown } from "@/components/operator/operator-recycling-breakdown"
 import { RequestStatusBadge } from "@/components/operator/operator-request-status"
 import { buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -271,6 +272,10 @@ export async function OperatorRequestDetail({
         </Card>
       </div>
       <OperatorWeightRecording key={request.requestNumber} request={request} />
+      <OperatorRecyclingBreakdown
+        key={`recycling-${request.requestNumber}`}
+        request={request}
+      />
       <div className="grid gap-5 xl:grid-cols-2">
         <Card className="min-w-0 p-5 sm:p-6">
           <h2 className="flex items-center gap-2 text-lg font-extrabold">

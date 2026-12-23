@@ -1,5 +1,11 @@
 # Changelog
 
+## Operator recycling weight breakdown
+
+- Added `/operator/recycling` for paid assigned pickups and completed recycling history, plus category breakdown forms in the existing request details. Forms show actual and estimated weights, remaining/overallocated weight, processing status and read-only saved breakdowns. Recent collection history and Admin pickup details display the recorded splits.
+- Added a paid-request-only Operator endpoint using the embedded category records and shared integer-hundredth recycling validation. Each successful category save records the verified actor and processing timestamp. The final valid category completes the request atomically; partial, missing or invalid breakdowns cannot complete it. Payment status, actual weights and pricing are preserved.
+- All 56 backend tests, frontend lint, typecheck and production build passed. Isolated browser tests at 320, 768 and 1440 px passed for exact decimal totals, missing actual weight, unpaid gating, duplicate clicks, retry, partial processing and completed read-only states. Payment gateway verification remains unimplemented and live paid MongoDB/browser integration was not available.
+
 ## Operator actual weight recording
 
 - Added category-by-category actual weight entry to the existing pickup detail page, with estimated and actual weights, live weight differences, positive two-decimal validation, pending/error/success feedback and read-only saved weights. Assigned requests and Operator overview display the recorded weights.

@@ -1,5 +1,12 @@
 # Project plan
 
+## Operator recycling weight breakdown (Phase 8)
+
+- [x] Add the recycling queue and category-specific breakdown forms for paid assigned requests, with integer-hundredth validation, remaining weight, saved read-only values and category processing progress.
+- [x] Enforce verified Operator assignment and both paid request/payment statuses. Record balanced category weights and processing actor/time, and atomically complete the request only when every category is processed and balanced. Preserve actual weights and pricing.
+- [x] Show recorded breakdowns in Operator history and Admin pickup details. Reuse Admin Recycling Management and Customer recycling impact data and validation. Verify invalid/missing weights, unauthorized requests, concurrent/duplicate submissions, partial/completed processing and read models using isolated backend fixtures. Browser component checks passed at 320, 768 and 1440 px; lint, typecheck, build and all 56 backend tests passed.
+- [ ] Verify the paid end-to-end workflow after the payment gateway is implemented. Live authenticated paid database/browser integration remains unverified.
+
 ## Operator actual weight recording (Phase 6)
 
 - [x] Add category-specific actual-weight recording to the existing assigned pickup detail route, with positive 0.01–10,000 kg validation, two-decimal precision and differences from saved estimates. Show collected weights in assigned requests and Operator overview.
