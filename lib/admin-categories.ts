@@ -6,6 +6,9 @@ export type AdminWasteCategory = {
   name: string
   description: string
   pricePerKg: number | null
+  serviceAreaId?: string
+  areaName?: string
+  pendingApproval?: boolean
   active: boolean
   createdAt?: string
   updatedAt?: string

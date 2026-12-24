@@ -89,7 +89,7 @@ export function EditCategoryDialog({ category }: { category: AdminWasteCategory 
       if (result.success) router.refresh()
     })
   }
-  return <Dialog><DialogTrigger className={buttonVariants({ variant: "outline", size: "sm" })}><Pencil aria-hidden="true" /> Edit</DialogTrigger><DialogContent><DialogTitle>Edit category & pricing</DialogTitle><DialogDescription>Changes apply to new pickup requests. Existing request price snapshots are preserved.</DialogDescription><form onSubmit={submit} className="mt-4 grid gap-3"><CategoryFields category={category} />{message && <p role="status" className="text-sm text-destructive">{message}</p>}<Button type="submit" disabled={pending}>{pending ? "Saving…" : <><Save aria-hidden="true" /> Save changes</>}</Button></form></DialogContent></Dialog>
+  return <Dialog><DialogTrigger className={buttonVariants({ variant: "outline", size: "sm" })}><Pencil aria-hidden="true" /> Edit</DialogTrigger><DialogContent><DialogTitle>Edit category & pricing</DialogTitle><DialogDescription>{category.serviceAreaId ? "Changing the name or fee pauses new bookings until an Admin approves the revised fee. Existing pickups keep their original fee." : "Changes apply to new pickup requests. Existing request price snapshots are preserved."}</DialogDescription><form onSubmit={submit} className="mt-4 grid gap-3"><CategoryFields category={category} />{message && <p role="status" className="text-sm text-destructive">{message}</p>}<Button type="submit" disabled={pending}>{pending ? "Saving…" : <><Save aria-hidden="true" /> Save changes</>}</Button></form></DialogContent></Dialog>
 }
 
 export function CategoryStatusAction({ category }: { category: AdminWasteCategory }) {
@@ -97,5 +97,34 @@ export function CategoryStatusAction({ category }: { category: AdminWasteCategor
   const [pending, startTransition] = useTransition()
   const [message, setMessage] = useState("")
   const nextActive = !category.active
-  return <Dialog><DialogTrigger className={buttonVariants({ variant: category.active ? "outline" : "secondary", size: "sm" })}>{category.active ? "Deactivate" : "Activate"}</DialogTrigger><DialogContent><DialogTitle>{nextActive ? "Activate category?" : "Deactivate category?"}</DialogTitle><DialogDescription>{nextActive ? "Customers will be able to select this category for new pickup requests." : "Customers will no longer be able to select this category for new requests. Existing requests and their saved price snapshots remain unchanged."}</DialogDescription><div className="mt-5 grid gap-3">{message && <p role="status" className="text-sm text-destructive">{message}</p>}<Button disabled={pending} onClick={() => startTransition(async () => { const result = await setWasteCategoryActive(category.id, nextActive); setMessage(result.message); if (result.success) router.refresh() })}>{pending ? "Updating…" : <><Check aria-hidden="true" /> Confirm {nextActive ? "activation" : "deactivation"}</>}</Button></div></DialogContent></Dialog>
+  const approve = nextActive && Boolean(category.serviceAreaId)
+  const approvedPrice = approve ? category.pricePerKg ?? undefined : undefined
+  return (
+    <Dialog onOpenChange={() => setMessage("")}>
+      <DialogTrigger className={buttonVariants({ variant: category.active ? "outline" : "secondary", size: "sm" })}>
+        {approve && category.pendingApproval ? "Approve fee" : nextActive ? "Activate" : "Deactivate"}
+      </DialogTrigger>
+      <DialogContent>
+        <DialogTitle>{approve ? "Approve collection fee?" : nextActive ? "Activate category?" : "Deactivate category?"}</DialogTitle>
+        <DialogDescription>
+          {approve
+            ? `Approve ${category.pricePerKg} BDT/kg for ${category.name} in ${category.areaName}. Customers can book this material at that rate.`
+            : nextActive
+              ? "Customers will be able to select this category for new pickup requests."
+              : "New pickups will exclude this category. Existing requests keep their saved prices."}
+        </DialogDescription>
+        <div className="mt-5 grid gap-3">
+          {message && <p role="alert" className="text-sm text-destructive">{message}</p>}
+          <Button disabled={pending} onClick={() => startTransition(async () => {
+            const result = await setWasteCategoryActive(category.id, nextActive, approvedPrice)
+            setMessage(result.message)
+            if (result.success) router.refresh()
+          })}>
+            <Check aria-hidden="true" />
+            {pending ? "Updating…" : approve ? "Approve and activate" : nextActive ? "Confirm activation" : "Confirm deactivation"}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
 }

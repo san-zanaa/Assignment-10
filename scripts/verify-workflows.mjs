@@ -378,6 +378,59 @@ async function checkPickup({ admin, customer, other, op, otherOp }) {
   assert.deepEqual(await call({ ...admin, demo: true }, "/admin/buyback-rates"), [])
   const emptyOptions = await call(customer, "/customer/pickup-options")
   assert.deepEqual(emptyOptions.categories, [])
+  const seedFees = async () => {
+    try {
+      await promisify(execFile)(process.execPath, ["seed-mirpur-fees.js"], {
+        cwd: server, env, timeout: 60000,
+      })
+    } catch (error) {
+      console.error("Mirpur fee seed failed", error.code, error.killed, error.stderr?.match(/Collection fee seed failed: [\w ]+/)?.[0])
+      throw error
+    }
+  }
+  await seedFees()
+  const fees = (await call(admin, "/admin/categories")).categories
+  assert.equal(fees.length, 10)
+  assert.ok(fees.every(fee => !fee.active && fee.pendingApproval && fee.areaName === "Mirpur"))
+  assert.deepEqual((await call(customer, "/customer/pickup-options")).categories, [])
+  const pet = fees.find(fee => fee.name === "PET Plastic Bottles")
+  const feePath = "/admin/categories/" + pet.id
+  const approval = { active: true, approvedPricePerKg: 5 }
+  await patch(customer, feePath + "/status", approval, 403)
+  await patch(admin, feePath + "/status", { active: true }, 400)
+  await patch(admin, feePath + "/status", { ...approval, approvedPricePerKg: 25 }, 400)
+  const estimate = {
+    serviceAreaId: String(mirpur.insertedId),
+    categories: [{ categoryId: pet.id, estimatedWeight: 2 }],
+  }
+  await call(customer, "/customer/pickup-options/estimate", 422, estimate)
+  await patch(admin, feePath + "/status", approval)
+  assert.equal((await call(customer, "/customer/pickup-options/estimate", 200, estimate)).estimatedFee, 10)
+  await call(customer, "/customer/pickup-options/estimate", 422, { ...estimate, serviceAreaId: "another-area" })
+  if (serviceAreasOnly) {
+    const booking = await call(customer, "/customer/requests", 201, {
+      ...estimate, idempotencyKey: randomUUID(), contactName: "Test Customer", phone: "01700000000",
+      address: "House 8, Mirpur, Dhaka", preferredDate: date, preferredTime: "09:30",
+    })
+    await patch(admin, feePath, { name: pet.name, description: pet.description, pricePerKg: 7 })
+    await seedFees()
+    const edited = (await call(admin, "/admin/categories")).categories.find(fee => fee.id === pet.id)
+    assert.equal(edited.pricePerKg, 7)
+    assert.ok(edited.pendingApproval && !edited.active)
+    await patch(admin, feePath + "/status", approval, 400)
+    await call(customer, "/customer/pickup-options/estimate", 422, estimate)
+    const manage = "/admin/requests/" + booking.requestNumber
+    const assigned = "/operator/requests/" + booking.requestNumber
+    await call(admin, manage + "/approve", 200, {})
+    await call(admin, manage + "/assign", 200, { operatorId: op.id, ...schedule })
+    await call(op, assigned + "/collect", 200, {})
+    await call(op, assigned + "/weights", 200, { weights: [{ categoryIndex: 0, actualWeight: 3.25 }] })
+    const saved = await requests.findOne({ requestNumber: booking.requestNumber })
+    assert.equal(saved.categories[0].unitPrice, 5)
+    assert.equal(saved.finalFee, 16.25)
+  }
+  await patch(admin, feePath + "/status", { active: false })
+  console.log("PASS Mirpur fee approval, area restrictions, and separation from buyback rates")
   await page(admin, "/admin/categories", "Live pickups need an active waste category", "Recyclable buyback rates")
   await patch(admin, "/admin/service-areas/" + mirpur.insertedId + "/status", { active: false })
   console.log("PASS buyback proposals, Admin approval, revision history and collection fee isolation")
@@ -394,12 +447,20 @@ async function checkPickup({ admin, customer, other, op, otherOp }) {
   ])
   const glass = await call(admin, "/admin/categories", 201, {
     ...category,
-    name: "Glass",
+    name: "Glass fixture",
     pricePerKg: 5,
   })
-  const seed = () => promisify(execFile)(process.execPath, ["seed-bangladesh-service-areas.js"], {
-    cwd: server, env, timeout: 90000,
-  })
+  const seed = async () => {
+    const runSeed = () => promisify(execFile)(process.execPath, ["seed-bangladesh-service-areas.js"], {
+      cwd: server, env, timeout: 90000,
+    })
+    try {
+      await runSeed()
+    } catch (error) {
+      if (!error.stderr?.includes("ServerSelectionError")) throw error
+      await runSeed()
+    }
+  }
   await seed()
   assert.equal(await locations.countDocuments({ active: false, seedKey: { $exists: true } }), 58)
   const city = await locations.findOne({ kind: "city", name: "Dhaka" })
@@ -487,7 +548,7 @@ async function checkPickup({ admin, customer, other, op, otherOp }) {
   await page(customer, "/dashboard/my-requests", number)
   await page(admin, "/admin/requests", number)
   await patch(admin, categoryPath, {
-    name: "Cardboard",
+    name: "Cardboard fixture",
     pricePerKg: 60,
     description: category.description,
   })

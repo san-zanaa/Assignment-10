@@ -306,7 +306,10 @@ export function PickupForm({
   const submitting = useRef(false)
   const requestKey = useRef<string | null>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
-  const maxLines = Math.min(options.maxCategories, options.categories.length)
+  const availableCategories = options.categories.filter((category) =>
+    !category.serviceAreaId || !details.serviceAreaId || category.serviceAreaId === details.serviceAreaId
+  )
+  const maxLines = Math.min(options.maxCategories, availableCategories.length)
 
   function changeLine(
     key: number,
@@ -356,7 +359,7 @@ export function PickupForm({
     if (submitting.current) return
     if (step === 0) {
       const nextErrors = {
-        ...validateWaste(lines, options),
+        ...validateWaste(lines, { ...options, categories: availableCategories }),
         ...validatePickup(details, options),
       }
       if (Object.keys(nextErrors).length) {
@@ -369,6 +372,7 @@ export function PickupForm({
       setError("")
       try {
         const result = await estimatePickupRequest({
+          serviceAreaId: details.serviceAreaId,
           categories: lines.map((line) => ({
             categoryId: line.categoryId,
             estimatedWeight: Number(line.weight),
@@ -550,7 +554,7 @@ export function PickupForm({
                           }
                         >
                           <option value="">Select a category</option>
-                          {options.categories
+                          {availableCategories
                             .filter(
                               (category) =>
                                 category.id === line.categoryId ||
@@ -562,7 +566,10 @@ export function PickupForm({
                             )
                             .map((category) => (
                               <option key={category.id} value={category.id}>
-                                {category.name} —{" "}
+                                {category.name}
+                                {category.serviceAreaId && !details.serviceAreaId &&
+                                  ` · ${options.serviceAreas.find((area) => area.id === category.serviceAreaId)?.name}`}
+                                {" — "}
                                 {pickupMoney.format(category.pricePerKg)}/kg
                               </option>
                             ))}

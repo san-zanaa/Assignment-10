@@ -44,8 +44,8 @@ export async function updateWasteCategory(id: string, input: unknown): Promise<R
   return save("PATCH", `/api/admin/categories/${encodeURIComponent(parsedId.data)}`, parsed.data)
 }
 
-export async function setWasteCategoryActive(id: string, active: boolean): Promise<Result> {
+export async function setWasteCategoryActive(id: string, active: boolean, approvedPricePerKg?: number): Promise<Result> {
   const parsedId = categoryId.safeParse(id)
   if (!parsedId.success || typeof active !== "boolean") return { success: false, message: "Choose a valid category status." }
-  return save("PATCH", `/api/admin/categories/${encodeURIComponent(parsedId.data)}/status`, { active })
+  return save("PATCH", `/api/admin/categories/${encodeURIComponent(parsedId.data)}/status`, { active, approvedPricePerKg })
 }
