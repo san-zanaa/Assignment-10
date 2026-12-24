@@ -1,5 +1,12 @@
 # Changelog
 
+## Role-based notification system
+
+- Added recipient-scoped MongoDB notification history, unread-count, read-one, read-all, and delete APIs for Customer, Operator, and Admin accounts.
+- Created event-driven notifications after successful registration and pickup lifecycle writes; seeded insert-only demo notifications with valid user and request references.
+- Added role-specific dashboard notification pages, Navbar bell dropdown, read controls, related-request links, and visibility-aware 60-second polling.
+- Verified endpoint ownership, role and demo isolation, pagination, unread count, mutations, and event generation through backend tests and the isolated workflow harness. Live gateway payment updates remain unavailable until a payment write endpoint exists.
+
 ## Connected workflow verification
 
 - Created a repeatable workflow test against isolated MongoDB with real Better Auth logins and the production Next.js build.

@@ -1,5 +1,11 @@
 # Architecture audit
 
+## Notification integration
+
+The Express backend stores notification documents in the existing MongoDB database's `notifications` collection (native collection API, consistent with current domain modules). Better Auth user IDs and request IDs are stored as ObjectId references when valid. Express mounts separate `/api/customer/notifications`, `/api/operator/notifications`, and `/api/admin/notifications` endpoints using the existing verified-role middleware; every query includes authenticated identity, role, and live/demo dataset scope. The frontend server actions obtain the current Better Auth JWT and select the role-specific API path from the server session.
+
+Successful request mutations create notices after the guarded request write. Better Auth's user-create after-hook handles customer registration. Demo notices are upserted with `$setOnInsert`, a stable demo key, `isDemo: true`, and seeded account/request references. The client polls once per minute only while visible, and refreshes the short bell list while open. Live payment and pickup-instructions events await the corresponding backend write workflows.
+
 ## Demo data and current service boundaries
 
 The sibling `assignment-10-server` repository hosts the Express API and the demo seed. Better Auth runs in Next.js. Both services use the same MongoDB database. Express uses Mongoose's connection and native collections with Zod validation. The seed calls Better Auth's Admin creation endpoint for accounts and uses a MongoDB transaction for catalog, pickup and payment documents.

@@ -23,6 +23,7 @@ import {
   Settings,
   Menu,
   ArrowUpRight,
+  Bell,
 } from "lucide-react"
 import { Brand } from "./brand"
 import { SignOutButton } from "@/components/auth/sign-out-button"
@@ -36,6 +37,7 @@ import {
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { ROLE_LABEL, type AppRole } from "@/lib/roles"
+import { NotificationBell } from "@/components/notifications/notification-bell"
 
 const links = [
   { href: "#overview", label: "Overview", icon: LayoutGrid },
@@ -55,6 +57,7 @@ const links = [
     label: "Recycling Impact",
     icon: Leaf,
   },
+  { href: "/dashboard/notifications", label: "Notifications", icon: Bell },
   { href: "/dashboard/profile", label: "Profile", icon: UserRound },
 ]
 
@@ -68,6 +71,7 @@ const operatorLinks = [
   },
   { href: "/operator/history", label: "Collection History", icon: Scale },
   { href: "/operator/recycling", label: "Recycling", icon: Leaf },
+  { href: "/operator/notifications", label: "Notifications", icon: Bell },
   { href: "/operator/profile", label: "Operator Profile", icon: UserRound },
 ]
 
@@ -80,6 +84,7 @@ const adminLinks = [
   { href: "/admin/service-areas", label: "Service Areas", icon: MapPin },
   { href: "/admin/payments", label: "Payments", icon: Wallet },
   { href: "/admin/recycling", label: "Recycling", icon: Recycle },
+  { href: "/admin/notifications", label: "Notifications", icon: Bell },
   { href: "/admin/analytics", label: "Analytics", icon: ChartNoAxesCombined },
   { href: "/admin/settings", label: "Settings", icon: Settings },
 ]
@@ -259,6 +264,7 @@ export function DashboardShell({
               </p>
             </div>
           </div>
+          <NotificationBell role={role} />
           <Link
             href={
               role === "admin"

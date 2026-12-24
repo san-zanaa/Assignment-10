@@ -1,5 +1,12 @@
 # Project plan
 
+## Role-based notification system
+
+- [x] Add MongoDB-backed notifications with recipient/role/dataset filters, history pagination, unread counts, read-one/read-all, and per-user deletion.
+- [x] Generate Customer, Operator, and Admin notices from successful Better Auth and Express lifecycle writes; seed deduplicated demo notices.
+- [x] Add the Navbar bell, role-specific notification pages, related request navigation, and visibility-aware polling.
+- [ ] Wire live payment-status notices when the selected payment gateway introduces verified status writes. No live gateway event exists in the current API.
+
 ## Connected workflow verification
 
 - [x] Exercise all three roles using Better Auth, Express and isolated MongoDB records.

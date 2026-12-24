@@ -99,6 +99,41 @@ export const auth = betterAuth({
       },
     },
   },
+  databaseHooks: {
+    user: {
+      create: {
+        after: async (user) => {
+          if (user.role !== "customer" || user.isDemo === true) return
+          try {
+            const administrators = await db
+              .collection<{ _id: string | ObjectId }>("user")
+              .find({ role: "admin", active: { $ne: false }, banned: { $ne: true }, isDemo: { $ne: true } }, { projection: { _id: 1 } })
+              .toArray()
+            if (!administrators.length) return
+            const createdAt = new Date()
+            await db.collection("notifications").insertMany(
+              administrators.map((administrator) => ({
+                recipientId: administrator._id,
+                recipientRole: "admin",
+                title: "New customer registered",
+                message: "A new customer joined EcoCycle.",
+                type: "CUSTOMER_REGISTERED",
+                isRead: false,
+                isDemo: false,
+                eventKey: `customer-registered:${user.id}`,
+                createdAt,
+              })),
+              { ordered: false }
+            )
+          } catch (error) {
+            console.error("Customer registration notification failed", {
+              errorType: error instanceof Error ? error.name : "UnknownError",
+            })
+          }
+        },
+      },
+    },
+  },
   hooks: {
     before: createAuthMiddleware(async (context) => {
       const address =

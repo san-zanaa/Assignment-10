@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils"
 import { authClient } from "@/lib/auth-client"
 import { readRole } from "@/lib/roles"
 import { PublicAccountMenu } from "./public-account-menu"
+import { NotificationBell } from "@/components/notifications/notification-bell"
 
 export function PublicNavbar({
   links,
@@ -83,11 +84,14 @@ export function PublicNavbar({
                 Retry account
               </button>
             ) : user ? (
+              <>
+                {readRole(user) && <NotificationBell role={readRole(user)!} />}
               <PublicAccountMenu
                 key={user.id}
                 name={user.name}
                 role={readRole(user)}
               />
+              </>
             ) : (
               showGuestLinks && (
                 <div className="hidden items-center gap-2 lg:flex">
