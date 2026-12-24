@@ -282,6 +282,15 @@ export function DashboardShell({
             </div>
           </div>
           <NotificationBell role={role} />
+          {role === "customer" && <UniversalPickupRequestTrigger
+            size="sm"
+            variant="outline"
+            className="shrink-0 border-forest/20 text-forest hover:bg-mint"
+          >
+            <Truck aria-hidden="true" className="size-4" />
+            <span className="hidden min-[480px]:inline">New pickup</span>
+            <span className="sr-only min-[480px]:hidden">New pickup request</span>
+          </UniversalPickupRequestTrigger>}
           <Link
             href={
               role === "admin"

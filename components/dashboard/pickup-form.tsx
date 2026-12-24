@@ -5,13 +5,19 @@ import Link from "next/link"
 import {
   ArrowLeft,
   ArrowRight,
+  Boxes,
+  BottleWine,
   Check,
   CheckCircle2,
-  ClipboardCheck,
+  FileText,
+  Leaf,
   Loader2,
   MapPin,
-  Plus,
+  Package,
+  Recycle,
   Trash2,
+  Truck,
+  Wallet,
 } from "lucide-react"
 import {
   estimatePickupRequest,
@@ -34,13 +40,7 @@ import {
 } from "@/lib/pickup-types"
 import { cn } from "@/lib/utils"
 
-type WasteLine = {
-  key: number
-  categoryId: string
-  weight: string
-  notes: string
-  image?: string
-}
+type WasteLine = { key: number; categoryId: string; weight: string; notes: string; image?: string }
 type PickupDetails = {
   contactName: string
   phone: string
@@ -53,218 +53,86 @@ type PickupDetails = {
 type Errors = Record<string, string>
 
 const steps = [
-  {
-    title: "Pickup details",
-    description: "Materials, address and preferred time",
-    icon: MapPin,
-  },
-  {
-    title: "Review request",
-    description: "Confirm your details",
-    icon: ClipboardCheck,
-  },
+  { label: "Materials", title: "What would you like us to collect?", icon: Recycle },
+  { label: "Pickup details", title: "Where and when should we come?", icon: MapPin },
+  { label: "Review", title: "Review your collection request", icon: FileText },
 ]
 
+const timeSlots = [
+  { value: "09:00", label: "Morning · 9:00 AM" },
+  { value: "12:00", label: "Midday · 12:00 PM" },
+  { value: "15:00", label: "Afternoon · 3:00 PM" },
+  { value: "18:00", label: "Evening · 6:00 PM" },
+]
+
+function CategoryIcon({ name, className }: { name: string; className?: string }) {
+  const value = name.toLowerCase()
+  const Icon = /organic|food|garden|green/.test(value)
+    ? Leaf
+    : /glass|bottle/.test(value)
+      ? BottleWine
+      : /paper|cardboard/.test(value)
+        ? FileText
+        : /metal|can|aluminium|aluminum/.test(value)
+          ? Boxes
+          : /plastic/.test(value)
+            ? Recycle
+            : Package
+  return <Icon aria-hidden="true" className={className} />
+}
+
 function validWeight(value: string, maxWeight: number) {
-  const number = Number(value)
-  return (
-    /^(?:\d+\.?\d{0,2}|\.\d{1,2})$/.test(value) &&
-    Number.isFinite(number) &&
-    number >= 0.01 &&
-    number <= maxWeight
-  )
+  const amount = Number(value)
+  return /^(?:\d+\.?\d{0,2}|\.\d{1,2})$/.test(value) && Number.isFinite(amount) && amount >= 0.01 && amount <= maxWeight
 }
 
-function validateWaste(lines: WasteLine[], options: PickupOptions): Errors {
+function validateMaterials(lines: WasteLine[], options: PickupOptions): Errors {
   const errors: Errors = {}
+  if (!lines.length) errors.materials = "Select at least one material to continue."
   for (const line of lines) {
-    if (!options.categories.some((category) => category.id === line.categoryId))
-      errors[`category-${line.key}`] = "Choose an available waste category."
-    else if (
-      lines.filter((other) => other.categoryId === line.categoryId).length > 1
-    )
-      errors[`category-${line.key}`] = "Choose each waste category only once."
     if (!validWeight(line.weight, options.maxWeight))
-      errors[`weight-${line.key}`] =
-        `Enter 0.01–${options.maxWeight} kg, up to two decimal places.`
-    if (line.notes.length > 500)
-      errors[`notes-${line.key}`] = "Use 500 characters or fewer."
+      errors[`weight-${line.key}`] = `Enter a weight from 0.01 to ${options.maxWeight} kg, up to two decimal places.`
+    if (line.notes.length > 500) errors[`notes-${line.key}`] = "Use 500 characters or fewer."
   }
   return errors
 }
 
-function validatePickup(
-  details: PickupDetails,
-  options: PickupOptions
-): Errors {
+function validatePickup(details: PickupDetails, options: PickupOptions): Errors {
   const errors: Errors = {}
-  if (
-    details.contactName.trim().length < 2 ||
-    details.contactName.trim().length > 100
-  )
-    errors.contactName = "Enter a name between 2 and 100 characters."
+  if (details.contactName.trim().length < 2 || details.contactName.trim().length > 100) errors.contactName = "Enter a name between 2 and 100 characters."
   const digits = details.phone.replace(/\D/g, "")
-  if (
-    !/^\+?[0-9][0-9 ()-]{6,19}$/.test(details.phone.trim()) ||
-    digits.length < 7 ||
-    digits.length > 15
-  )
-    errors.phone = "Enter a valid phone number."
-  if (!options.serviceAreas.some((area) => area.id === details.serviceAreaId))
-    errors.serviceAreaId = "Choose an available service area."
-  if (details.address.trim().length < 10 || details.address.trim().length > 500)
-    errors.address = "Enter your full pickup address (10–500 characters)."
-  if (!details.preferredDate)
-    errors.preferredDate = "Choose your preferred pickup date."
-  if (!details.preferredTime)
-    errors.preferredTime = "Choose your preferred pickup time."
+  if (!/^\+?[0-9][0-9 ()-]{6,19}$/.test(details.phone.trim()) || digits.length < 7 || digits.length > 15) errors.phone = "Enter a valid phone number."
+  if (!options.serviceAreas.some((area) => area.id === details.serviceAreaId)) errors.serviceAreaId = "Choose an active service area."
+  if (details.address.trim().length < 10 || details.address.trim().length > 500) errors.address = "Enter your full pickup address (10–500 characters)."
+  if (!details.preferredDate) errors.preferredDate = "Choose your preferred pickup date."
+  if (!timeSlots.some((slot) => slot.value === details.preferredTime)) errors.preferredTime = "Choose a preferred time slot."
   if (details.preferredDate && details.preferredTime) {
-    const preferred = new Date(
-      `${details.preferredDate}T${details.preferredTime}:00+06:00`
-    )
-    if (!Number.isFinite(preferred.getTime()) || preferred <= new Date())
-      errors.preferredDate = "Choose a date and time in the future."
+    const pickupAt = new Date(`${details.preferredDate}T${details.preferredTime}:00+06:00`)
+    if (!Number.isFinite(pickupAt.getTime()) || pickupAt <= new Date()) errors.preferredDate = "Choose a date and time in the future."
   }
-  if (details.instructions.length > 1000)
-    errors.instructions = "Use 1,000 characters or fewer."
+  if (details.instructions.length > 1000) errors.instructions = "Use 1,000 characters or fewer."
   return errors
-}
-
-function RequestSummary({
-  lines,
-  estimate,
-  options,
-}: {
-  lines: WasteLine[]
-  estimate: PickupEstimate | null
-  options: PickupOptions
-}) {
-  const selected = lines.filter((line) =>
-    options.categories.some((category) => category.id === line.categoryId)
-  )
-  return (
-    <Card className="h-fit min-w-0 overflow-hidden xl:sticky xl:top-24">
-      <div className="bg-forest p-5 text-warm-white">
-        <h2 className="text-xl">Request summary</h2>
-        <p className="mt-1 text-sm text-mint">Estimated collection charges</p>
-      </div>
-      <div className="space-y-4 p-5">
-        {selected.length ? (
-          <ul className="grid gap-3">
-            {selected.map((line) => {
-              const category = options.categories.find(
-                (item) => item.id === line.categoryId
-              )!
-              return (
-                <li
-                  key={line.key}
-                  className="border-b pb-3 last:border-0 last:pb-0"
-                >
-                  <p className="text-sm font-bold break-words">
-                    {category.name}
-                  </p>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {validWeight(line.weight, options.maxWeight)
-                      ? `${Number(line.weight)} kg`
-                      : "Weight pending"}{" "}
-                    · {pickupMoney.format(category.pricePerKg)}/kg
-                  </p>
-                </li>
-              )
-            })}
-          </ul>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            Select your waste categories to see their configured unit prices.
-          </p>
-        )}
-        <div className="rounded-xl bg-secondary p-4">
-          <p className="text-sm font-semibold text-secondary-foreground">
-            Estimated total
-          </p>
-          <p
-            className="mt-1 text-2xl font-extrabold break-words"
-            aria-live="polite"
-          >
-            {estimate ? pickupMoney.format(estimate.estimatedFee) : "Available in review"}
-          </p>
-        </div>
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          Your estimate is recalculated on the server using the current category
-          prices. The final fee is based on the operator’s measured collection
-          weights.
-        </p>
-      </div>
-    </Card>
-  )
 }
 
 function Confirmation({ result }: { result: PickupConfirmation }) {
-  return (
-    <Card className="mx-auto max-w-2xl p-6 text-center sm:p-10">
-      <span className="mx-auto grid size-16 place-items-center rounded-full bg-success-surface text-success">
-        <CheckCircle2 aria-hidden="true" className="size-9" />
-      </span>
-      <h2 className="mt-5 text-2xl sm:text-3xl" role="status">
-        Pickup request submitted!
-      </h2>
-      <p className="mt-3 text-muted-foreground">
-        {result.status === "REQUESTED"
-          ? "Your request is awaiting approval."
-          : "Your request has been saved."}{" "}
-        Keep the request number for your records.
-      </p>
-      <div className="mt-6 rounded-xl border bg-secondary/50 p-5 text-left">
-        <dl className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <dt className="text-sm text-muted-foreground">Request ID</dt>
-            <dd className="mt-1 font-extrabold break-all">
-              {result.requestNumber}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-sm text-muted-foreground">Status</dt>
-            <dd className="mt-1">
-              <Badge
-                variant={result.status === "REQUESTED" ? "warning" : "neutral"}
-                className="capitalize"
-              >
-                {result.status.replaceAll("_", " ").toLowerCase()}
-              </Badge>
-            </dd>
-          </div>
-          <div>
-            <dt className="text-sm text-muted-foreground">Payment status</dt>
-            <dd className="mt-1 font-bold capitalize">
-              {result.paymentStatus.toLowerCase()}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-sm text-muted-foreground">
-              Saved estimated fee
-            </dt>
-            <dd className="mt-1 font-extrabold">
-              {pickupMoney.format(result.estimatedFee)}
-            </dd>
-          </div>
-        </dl>
-      </div>
-      <div className="mt-6 flex flex-wrap justify-center gap-3">
-        <Link
-          href="/dashboard/my-requests"
-          className={buttonVariants({ size: "lg" })}
-        >
-          View my requests <ArrowRight aria-hidden="true" />
-        </Link>
-        <Link
-          href="/dashboard"
-          className={buttonVariants({ variant: "outline", size: "lg" })}
-        >
-          Back to overview
-        </Link>
-      </div>
-    </Card>
-  )
+  return <Card className="mx-auto max-w-2xl border-forest/15 bg-warm-white p-6 text-center shadow-sm sm:p-10">
+    <span className="mx-auto grid size-16 place-items-center rounded-full bg-mint text-forest"><CheckCircle2 aria-hidden="true" className="size-9" /></span>
+    <p className="mt-5 text-xs font-extrabold tracking-[0.18em] text-leaf uppercase">Request received</p>
+    <h2 className="mt-2 text-2xl text-forest sm:text-3xl" role="status">Your pickup request has been submitted!</h2>
+    <p className="mt-3 text-muted-foreground">Your request is waiting for the collection team to review it. Keep the request number for your records.</p>
+    <div className="mt-6 rounded-xl border border-forest/10 bg-cream p-5 text-left">
+      <dl className="grid gap-4 sm:grid-cols-2">
+        <div><dt className="text-sm text-muted-foreground">Request number</dt><dd className="mt-1 font-extrabold break-all text-forest">{result.requestNumber}</dd></div>
+        <div><dt className="text-sm text-muted-foreground">Status</dt><dd className="mt-1"><Badge variant="warning">Requested</Badge></dd></div>
+        <div><dt className="text-sm text-muted-foreground">Payment status</dt><dd className="mt-1 font-bold">{result.paymentStatus}</dd></div>
+        <div><dt className="text-sm text-muted-foreground">Estimated collection fee</dt><dd className="mt-1 font-extrabold">{pickupMoney.format(result.estimatedFee)}</dd></div>
+      </dl>
+    </div>
+    <div className="mt-6 flex flex-wrap justify-center gap-3">
+      <Link href="/dashboard/my-requests" className={buttonVariants({ size: "lg" })}>View My Requests <ArrowRight aria-hidden="true" /></Link>
+      <Link href="/dashboard" className={buttonVariants({ variant: "outline", size: "lg" })}>Back to Dashboard</Link>
+    </div>
+  </Card>
 }
 
 export function PickupForm({
@@ -274,7 +142,6 @@ export function PickupForm({
   onDirtyChange,
   onSubmittingChange,
   onSubmitted,
-  showSummary = true,
 }: {
   options: PickupOptions
   serviceAreaId: string
@@ -282,12 +149,9 @@ export function PickupForm({
   onDirtyChange?: (dirty: boolean) => void
   onSubmittingChange?: (pending: boolean) => void
   onSubmitted?: (result: PickupConfirmation) => void
-  showSummary?: boolean
 }) {
   const [step, setStep] = useState(0)
-  const [lines, setLines] = useState<WasteLine[]>([
-    { key: 0, categoryId: "", weight: "", notes: "" },
-  ])
+  const [lines, setLines] = useState<WasteLine[]>([])
   const [details, setDetails] = useState<PickupDetails>({
     contactName: customerName,
     phone: "",
@@ -302,70 +166,69 @@ export function PickupForm({
   const [error, setError] = useState("")
   const [estimate, setEstimate] = useState<PickupEstimate | null>(null)
   const [locked, setLocked] = useState(false)
-  const [confirmation, setConfirmation] = useState<PickupConfirmation | null>(
-    null
-  )
-  const nextKey = useRef(1)
+  const [confirmation, setConfirmation] = useState<PickupConfirmation | null>(null)
+  const nextKey = useRef(0)
   const submitting = useRef(false)
   const requestKey = useRef<string | null>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
-  const maxLines = Math.min(options.maxCategories, options.categories.length)
+  const maxCategories = Math.min(options.maxCategories, options.categories.length)
+  const serviceAreaName = options.serviceAreas.find((area) => area.id === details.serviceAreaId)?.name ?? ""
 
-  function changeLine(
-    key: number,
-    field: "categoryId" | "weight" | "notes" | "image",
-    value: string
-  ) {
+  function goTo(nextStep: number, clearErrors = true) {
+    setStep(nextStep)
+    if (clearErrors) setErrors({})
+    setError("")
+    requestAnimationFrame(() => headingRef.current?.focus())
+  }
+
+  function toggleCategory(categoryId: string) {
+    setEstimate(null)
+    setError("")
+    onDirtyChange?.(true)
+    setLines((previous) => {
+      const existing = previous.find((line) => line.categoryId === categoryId)
+      if (existing) return previous.filter((line) => line.categoryId !== categoryId)
+      if (previous.length >= maxCategories) return previous
+      return [...previous, { key: nextKey.current++, categoryId, weight: "", notes: "" }]
+    })
+    setErrors((previous) => ({ ...previous, materials: "" }))
+  }
+
+  function changeLine(key: number, field: "weight" | "notes" | "image", value: string) {
     setEstimate(null)
     onDirtyChange?.(true)
-    setLines((previous) =>
-      previous.map((line) =>
-        line.key === key ? { ...line, [field]: value } : line
-      )
-    )
-    setErrors((previous) => ({
-      ...previous,
-      [`${field === "categoryId" ? "category" : field}-${key}`]: "",
-    }))
+    setLines((previous) => previous.map((line) => line.key === key ? { ...line, [field]: value } : line))
+    setErrors((previous) => ({ ...previous, [`${field}-${key}`]: "" }))
   }
 
   function changeDetails(field: keyof PickupDetails, value: string) {
     setEstimate(null)
     onDirtyChange?.(true)
     setDetails((previous) => ({ ...previous, [field]: value }))
-    setErrors((previous) => ({
-      ...previous,
-      [field]: "",
-      ...(field === "preferredTime" ? { preferredDate: "" } : {}),
-    }))
-  }
-
-  function goTo(nextStep: number) {
-    setStep(nextStep)
-    setErrors({})
-    setError("")
-    requestAnimationFrame(() => headingRef.current?.focus())
+    setErrors((previous) => ({ ...previous, [field]: "", ...(field === "preferredTime" ? { preferredDate: "" } : {}) }))
   }
 
   function showErrors(form: HTMLFormElement, nextErrors: Errors) {
     setErrors(nextErrors)
-    const firstField = Object.keys(nextErrors)[0]
-    if (firstField)
-      form.querySelector<HTMLElement>(`[id="${firstField}"]`)?.focus()
+    const first = Object.keys(nextErrors).find((key) => nextErrors[key])
+    if (first) form.querySelector<HTMLElement>(`[id="${first}"]`)?.focus()
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (submitting.current) return
+    const form = event.currentTarget
+
     if (step === 0) {
-      const nextErrors = {
-        ...validateWaste(lines, options),
-        ...validatePickup(details, options),
-      }
-      if (Object.keys(nextErrors).length) {
-        showErrors(event.currentTarget, nextErrors)
-        return
-      }
+      const nextErrors = validateMaterials(lines, options)
+      if (Object.keys(nextErrors).length) { showErrors(form, nextErrors); return }
+      goTo(1)
+      return
+    }
+
+    if (step === 1) {
+      const nextErrors = validatePickup(details, options)
+      if (Object.keys(nextErrors).length) { showErrors(form, nextErrors); return }
       submitting.current = true
       setPending(true)
       onSubmittingChange?.(true)
@@ -373,17 +236,11 @@ export function PickupForm({
       try {
         const result = await estimatePickupRequest({
           serviceAreaId: details.serviceAreaId,
-          categories: lines.map((line) => ({
-            categoryId: line.categoryId,
-            estimatedWeight: Number(line.weight),
-          })),
+          categories: lines.map((line) => ({ categoryId: line.categoryId, estimatedWeight: Number(line.weight) })),
         })
-        if (!result.success) {
-          setError(result.message)
-          return
-        }
+        if (!result.success) { setError(result.message); return }
         setEstimate(result.data)
-        goTo(1)
+        goTo(2)
       } catch {
         setError("We couldn't calculate the estimate. Your details are still here; please retry.")
       } finally {
@@ -394,14 +251,12 @@ export function PickupForm({
       return
     }
 
-    if (!locked) {
-      const wasteErrors = validateWaste(lines, options)
-      const pickupErrors = validatePickup(details, options)
-      if (Object.keys(wasteErrors).length || Object.keys(pickupErrors).length) {
-        goTo(0)
-        setErrors({ ...wasteErrors, ...pickupErrors })
-        return
-      }
+    const materialErrors = validateMaterials(lines, options)
+    const pickupErrors = validatePickup(details, options)
+    if (Object.keys(materialErrors).length || Object.keys(pickupErrors).length) {
+      goTo(Object.keys(materialErrors).length ? 0 : 1, false)
+      setErrors({ ...materialErrors, ...pickupErrors })
+      return
     }
     submitting.current = true
     setPending(true)
@@ -425,16 +280,13 @@ export function PickupForm({
         setConfirmation(result.data)
         onDirtyChange?.(false)
         onSubmitted?.(result.data)
-      }
-      else {
+      } else {
         setError(result.message)
         setLocked(Boolean(result.retrySameDetails))
         if (!result.retrySameDetails) requestKey.current = null
       }
     } catch {
-      setError(
-        "We couldn't confirm your request. Retry the same details to check for a saved request."
-      )
+      setError("We couldn't confirm your request. Retry the same details to check for a saved request.")
       setLocked(true)
     } finally {
       submitting.current = false
@@ -445,496 +297,116 @@ export function PickupForm({
 
   if (confirmation) return <Confirmation result={confirmation} />
 
-  return (
-    <div className={showSummary ? "grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_19rem]" : "min-w-0"}>
-      <div className="min-w-0 space-y-5">
-        <ol
-          className="grid grid-cols-2 gap-2 rounded-xl border bg-card p-3 sm:gap-4 sm:p-4"
-          aria-label="Pickup request steps"
-        >
-          {steps.map(({ title, description, icon: Icon }, index) => (
-            <li
-              key={title}
-              aria-current={step === index ? "step" : undefined}
-              className={cn(
-                "flex min-w-0 flex-col gap-2 rounded-lg p-2 sm:flex-row sm:items-center sm:gap-3",
-                step === index ? "bg-secondary" : ""
-              )}
-            >
-              <span
-                className={cn(
-                  "grid size-9 shrink-0 place-items-center rounded-lg",
-                  step >= index
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted text-muted-foreground"
-                )}
-              >
-                {step > index ? (
-                  <Check className="size-5" aria-hidden="true" />
-                ) : (
-                  <Icon className="size-5" aria-hidden="true" />
-                )}
-              </span>
-              <div className="min-w-0">
-                <p className="text-xs leading-snug font-bold sm:text-sm">
-                  {title}
-                </p>
-                <p className="mt-1 hidden text-xs text-muted-foreground sm:block">
-                  {description}
-                </p>
-              </div>
-            </li>
-          ))}
-        </ol>
-        <Card className="min-w-0 p-4 sm:p-6">
-          <form
-            onSubmit={submit}
-            noValidate
-            aria-busy={pending}
-            className="grid gap-6"
-          >
-            <div className="border-b pb-4">
-              <h2
-                ref={headingRef}
-                tabIndex={-1}
-                className="text-xl focus:outline-none"
-              >
-                {steps[step].title}
-              </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {step === 0
-                  ? "Choose your materials, estimated weights, service area and preferred pickup time."
-                  : "Review all details and the server-calculated estimated fee before submitting."}
-              </p>
-            </div>
-            {step === 0 && (
-              <div className="grid gap-4">
-                {lines.map((line, index) => (
-                  <div
-                    key={line.key}
-                    className="space-y-4 rounded-xl border bg-background p-4"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-base">Waste category {index + 1}</h3>
-                      {lines.length > 1 && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          aria-label={`Remove waste category ${index + 1}`}
-                          onClick={() =>
-                            {
-                              setEstimate(null)
-                              onDirtyChange?.(true)
-                              setLines((previous) => previous.filter((item) => item.key !== line.key))
-                            }
-                          }
-                        >
-                          <Trash2
-                            className="text-destructive"
-                            aria-hidden="true"
-                          />
-                        </Button>
-                      )}
-                    </div>
-                    <Field
-                      id={`category-${line.key}`}
-                      label="Waste category"
-                      required
-                      error={errors[`category-${line.key}`]}
-                    >
-                      {(control) => (
-                        <Select
-                          {...control}
-                          value={line.categoryId}
-                          onChange={(event) =>
-                            changeLine(
-                              line.key,
-                              "categoryId",
-                              event.target.value
-                            )
-                          }
-                        >
-                          <option value="">Select a category</option>
-                          {options.categories
-                            .filter(
-                              (category) =>
-                                category.id === line.categoryId ||
-                                !lines.some(
-                                  (other) =>
-                                    other.key !== line.key &&
-                                    other.categoryId === category.id
-                                )
-                            )
-                            .map((category) => (
-                              <option key={category.id} value={category.id}>
-                                {category.name}
-                                {" — "}
-                                {pickupMoney.format(category.pricePerKg)}/kg
-                              </option>
-                            ))}
-                        </Select>
-                      )}
-                    </Field>
-                    {options.categories.find((category) => category.id === line.categoryId)?.description && (
-                      <p className="text-sm text-muted-foreground">
-                        {options.categories.find((category) => category.id === line.categoryId)?.description}
-                      </p>
-                    )}
-                    <Field
-                      id={`weight-${line.key}`}
-                      label="Estimated weight (kg)"
-                      required
-                      error={errors[`weight-${line.key}`]}
-                    >
-                      {(control) => (
-                        <Input
-                          {...control}
-                          type="number"
-                          inputMode="decimal"
-                          min="0.01"
-                          max={options.maxWeight}
-                          step="0.01"
-                          placeholder="e.g. 5.5"
-                          value={line.weight}
-                          onChange={(event) =>
-                            changeLine(line.key, "weight", event.target.value)
-                          }
-                        />
-                      )}
-                    </Field>
-                    <Field
-                      id={`notes-${line.key}`}
-                      label="Material preparation notes (optional)"
-                      error={errors[`notes-${line.key}`]}
-                    >
-                      {(control) => (
-                        <Textarea
-                          {...control}
-                          maxLength={500}
-                          className="min-h-20"
-                          placeholder="How is this waste packed or prepared?"
-                          value={line.notes}
-                          onChange={(event) =>
-                            changeLine(line.key, "notes", event.target.value)
-                          }
-                        />
-                      )}
-                    </Field>
-                    <Field
-                      id={`image-${line.key}`}
-                      label="Waste photo (optional)"
-                      hint="JPEG, PNG or WebP; up to 1 MB per category."
-                      error={errors[`image-${line.key}`]}
-                    >
-                      {(control) => (
-                        <Input
-                          {...control}
-                          type="file"
-                          accept="image/jpeg,image/png,image/webp"
-                          onChange={(event) => {
-                            const file = event.currentTarget.files?.[0]
-                            if (!file) {
-                              changeLine(line.key, "image", "")
-                              return
-                            }
-                            if (!new Set(["image/jpeg", "image/png", "image/webp"]).has(file.type) || file.size > 1024 * 1024) {
-                              setErrors((previous) => ({ ...previous, [`image-${line.key}`]: "Choose a JPEG, PNG or WebP image up to 1 MB." }))
-                              event.currentTarget.value = ""
-                              return
-                            }
-                            const reader = new FileReader()
-                            reader.onload = () => {
-                              if (typeof reader.result === "string") changeLine(line.key, "image", reader.result)
-                            }
-                            reader.onerror = () => setErrors((previous) => ({ ...previous, [`image-${line.key}`]: "The image could not be read. Please choose it again." }))
-                            reader.readAsDataURL(file)
-                          }}
-                        />
-                      )}
-                    </Field>
-                  </div>
-                ))}
-                {lines.length < maxLines && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="justify-self-start"
-                    onClick={() => {
-                      const key = nextKey.current++
-                      setEstimate(null)
-                      onDirtyChange?.(true)
-                      setLines((previous) => [
-                        ...previous,
-                        { key, categoryId: "", weight: "", notes: "" },
-                      ])
-                    }}
-                  >
-                    <Plus aria-hidden="true" /> Add another category
-                  </Button>
-                )}
-              </div>
-            )}
-            {step === 0 && (
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field
-                  id="contactName"
-                  label="Customer name"
-                  required
-                  error={errors.contactName}
-                >
-                  {(control) => (
-                    <Input
-                      {...control}
-                      autoComplete="name"
-                      maxLength={100}
-                      value={details.contactName}
-                      onChange={(event) =>
-                        changeDetails("contactName", event.target.value)
-                      }
-                    />
-                  )}
-                </Field>
-                <Field
-                  id="phone"
-                  label="Phone number"
-                  required
-                  error={errors.phone}
-                >
-                  {(control) => (
-                    <Input
-                      {...control}
-                      type="tel"
-                      autoComplete="tel"
-                      maxLength={20}
-                      placeholder="Enter your phone number"
-                      value={details.phone}
-                      onChange={(event) =>
-                        changeDetails("phone", event.target.value)
-                      }
-                    />
-                  )}
-                </Field>
-                <Field
-                  id="address"
-                  label="Full pickup address"
-                  required
-                  error={errors.address}
-                  className="sm:col-span-2"
-                >
-                  {(control) => (
-                    <Textarea
-                      {...control}
-                      autoComplete="street-address"
-                      maxLength={500}
-                      placeholder="House, road, neighborhood and any relevant landmarks"
-                      value={details.address}
-                      onChange={(event) =>
-                        changeDetails("address", event.target.value)
-                      }
-                    />
-                  )}
-                </Field>
-                <Field
-                  id="preferredDate"
-                  label="Preferred pickup date"
-                  required
-                  error={errors.preferredDate}
-                >
-                  {(control) => (
-                    <Input
-                      {...control}
-                      type="date"
-                      min={options.minDate}
-                      value={details.preferredDate}
-                      onChange={(event) =>
-                        changeDetails("preferredDate", event.target.value)
-                      }
-                    />
-                  )}
-                </Field>
-                <Field
-                  id="preferredTime"
-                  label="Preferred pickup time"
-                  required
-                  error={errors.preferredTime}
-                  hint="Bangladesh time (UTC+6)"
-                >
-                  {(control) => (
-                    <Input
-                      {...control}
-                      type="time"
-                      value={details.preferredTime}
-                      onChange={(event) =>
-                        changeDetails("preferredTime", event.target.value)
-                      }
-                    />
-                  )}
-                </Field>
-                <Field
-                  id="instructions"
-                  label="Additional instructions (optional)"
-                  className="sm:col-span-2"
-                  error={errors.instructions}
-                >
-                  {(control) => (
-                    <Textarea
-                      {...control}
-                      maxLength={1000}
-                      placeholder="Access instructions, pickup notes, or other information"
-                      value={details.instructions}
-                      onChange={(event) =>
-                        changeDetails("instructions", event.target.value)
-                      }
-                    />
-                  )}
-                </Field>
-              </div>
-            )}
-            {step === 1 && (
-              <div className="grid gap-4">
-                <div className="rounded-xl border p-4">
-                  <h3 className="text-base">Waste information</h3>
-                  <ul className="mt-3 grid gap-3">
-                    {lines.map((line) => {
-                      const category = options.categories.find(
-                        (item) => item.id === line.categoryId
-                      )
-                      const estimateLine = estimate?.lines.find(
-                        (item) => item.categoryId === line.categoryId
-                      )
-                      return (
-                        <li
-                          key={line.key}
-                          className="flex flex-wrap justify-between gap-2 text-sm"
-                        >
-                          <span className="break-words">
-                            {category?.name}{" "}
-                            {line.notes && (
-                              <span className="block text-muted-foreground">
-                                {line.notes}
-                              </span>
-                            )}
-                          </span>
-                          <span className="font-bold">
-                            {line.weight} kg ·{" "}
-                            {estimateLine
-                              ? pickupMoney.format(estimateLine.unitPrice)
-                              : category && pickupMoney.format(category.pricePerKg)}
-                            /kg
-                          </span>
-                          {estimateLine && (
-                            <span className="w-full text-right text-xs text-muted-foreground">
-                              Estimated line: {pickupMoney.format(estimateLine.estimatedFee)}
-                            </span>
-                          )}
-                        </li>
-                      )
-                    })}
-                  </ul>
-                </div>
-                <div className="rounded-xl border p-4">
-                  <h3 className="text-base">Pickup information</h3>
-                  <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
-                    {[
-                      ["Contact name", details.contactName],
-                      ["Phone", details.phone],
-                      [
-                        "Service area",
-                        options.serviceAreas.find(
-                          (area) => area.id === details.serviceAreaId
-                        )?.name,
-                      ],
-                      [
-                        "Date and time",
-                        `${details.preferredDate} at ${details.preferredTime}`,
-                      ],
-                      ["Address", details.address],
-                      ["Instructions", details.instructions || "None"],
-                    ].map(([label, value]) => (
-                      <div key={label}>
-                        <dt className="text-muted-foreground">{label}</dt>
-                        <dd className="font-semibold break-words">{value}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </div>
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-secondary p-4">
-                  <span className="font-semibold">Estimated total</span>
-                  <span className="text-xl font-extrabold">
-                    {estimate ? pickupMoney.format(estimate.estimatedFee) : "Estimate unavailable"}
+  return <div className="min-w-0">
+    <ol aria-label="Pickup request steps" className="relative mb-6 grid grid-cols-3 gap-1 sm:gap-3">
+      <span aria-hidden="true" className="absolute top-4 right-[16.5%] left-[16.5%] h-0.5 bg-forest/10" />
+      <span aria-hidden="true" className="absolute top-4 left-[16.5%] h-0.5 bg-leaf transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${step * 33.5}%` }} />
+      {steps.map(({ label }, index) => <li key={label} aria-current={step === index ? "step" : undefined} className="relative z-10 flex min-w-0 flex-col items-center gap-2 text-center">
+        <span className={cn("grid size-8 place-items-center rounded-full border-2 text-xs font-bold transition-colors sm:size-9", index < step ? "border-forest bg-forest text-white" : index === step ? "border-forest bg-warm-white text-forest ring-4 ring-mint/70" : "border-forest/15 bg-warm-white text-muted-foreground")}>
+          {index < step ? <Check aria-hidden="true" className="size-4" /> : `0${index + 1}`}
+        </span>
+        <span className={cn("max-w-24 text-[11px] leading-tight sm:max-w-none sm:text-xs", index === step ? "font-extrabold text-forest" : "font-semibold text-muted-foreground")}>{label}</span>
+      </li>)}
+    </ol>
+
+    <form onSubmit={submit} noValidate aria-busy={pending}>
+      <div className="min-w-0">
+        <div className="mb-5">
+          <p className="text-sm text-muted-foreground">{step === 0 ? "Select all the materials you have. You can add an estimated weight next." : step === 1 ? "Provide your pickup location and preferred collection schedule." : "Check the details and server-calculated estimate before sending your request."}</p>
+          <h2 ref={headingRef} tabIndex={-1} className="mt-1 text-xl font-extrabold text-forest focus:outline-none sm:text-2xl">{steps[step].title}</h2>
+        </div>
+
+        {step === 0 && <div className="space-y-5">
+          <div className="grid gap-3 sm:grid-cols-2">
+            {options.categories.map((category) => {
+              const selected = lines.some((line) => line.categoryId === category.id)
+              const disabled = !selected && lines.length >= maxCategories
+              return <button type="button" key={category.id} aria-pressed={selected} disabled={disabled} onClick={() => toggleCategory(category.id)} className={cn("group relative flex min-h-28 min-w-0 items-start gap-3 rounded-2xl border p-4 text-left transition duration-200 motion-reduce:transition-none", selected ? "border-leaf bg-mint/70 shadow-sm" : "border-forest/10 bg-warm-white hover:border-leaf/60 hover:bg-cream", disabled && "cursor-not-allowed opacity-50")}>
+                <span className={cn("grid size-11 shrink-0 place-items-center rounded-xl transition-colors", selected ? "bg-forest text-white" : "bg-cream text-forest group-hover:bg-mint")}><CategoryIcon name={category.name} className="size-5" /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-start justify-between gap-2">
+                    <span className="font-extrabold text-ink">{category.name}</span>
+                    <span className={cn("grid size-5 shrink-0 place-items-center rounded-md border", selected ? "border-forest bg-forest text-white" : "border-forest/25 text-transparent")}><Check aria-hidden="true" className="size-3.5" /></span>
                   </span>
+                  {category.description && <span className="mt-1 block text-sm leading-snug text-muted-foreground">{category.description}</span>}
+                  <span className="mt-2 block text-xs font-bold text-leaf">{pickupMoney.format(category.pricePerKg)} / kg collection fee</span>
+                </span>
+              </button>
+            })}
+          </div>
+          {errors.materials && <p id="materials" role="alert" className="text-sm font-semibold text-destructive">{errors.materials}</p>}
+          {lines.length > 0 && <section aria-labelledby="estimated-weights-title" className="space-y-3 border-t border-forest/10 pt-5">
+            <div><h3 id="estimated-weights-title" className="font-extrabold text-forest">Estimated quantities</h3><p className="mt-1 text-sm text-muted-foreground">These weights help us plan the pickup. The Operator records actual weight after collection.</p></div>
+            {lines.map((line) => {
+              const category = options.categories.find((item) => item.id === line.categoryId)
+              if (!category) return null
+              return <div key={line.key} className="grid gap-3 rounded-2xl border border-forest/10 bg-white p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
+                <div className="flex min-w-0 items-center gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-mint text-forest"><CategoryIcon name={category.name} className="size-5" /></span><div className="min-w-0"><p className="truncate font-bold">{category.name}</p><p className="text-xs text-muted-foreground">Estimated weight for planning</p></div></div>
+                <Button type="button" variant="ghost" size="sm" className="justify-self-start text-muted-foreground sm:justify-self-end" onClick={() => toggleCategory(line.categoryId)}><Trash2 aria-hidden="true" className="size-4" /> Remove</Button>
+                <div className="grid gap-3 sm:col-span-2 sm:grid-cols-2">
+                  <Field id={`weight-${line.key}`} label="Estimated weight" required error={errors[`weight-${line.key}`]}>
+                    {(control) => <div className="relative"><Input {...control} type="number" inputMode="decimal" min="0.01" max={options.maxWeight} step="0.01" placeholder="e.g. 5.5" value={line.weight} className="pr-12" onChange={(event) => changeLine(line.key, "weight", event.target.value)} /><span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sm font-bold text-muted-foreground">kg</span></div>}
+                  </Field>
+                  <Field id={`notes-${line.key}`} label="Description (optional)" error={errors[`notes-${line.key}`]}>
+                    {(control) => <Input {...control} maxLength={500} placeholder="Anything helpful about this material" value={line.notes} onChange={(event) => changeLine(line.key, "notes", event.target.value)} />}
+                  </Field>
+                  <Field id={`image-${line.key}`} label="Waste photo (optional)" hint="JPEG, PNG or WebP, up to 1 MB." error={errors[`image-${line.key}`]} className="sm:col-span-2">
+                    {(control) => <Input {...control} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => {
+                      const file = event.currentTarget.files?.[0]
+                      if (!file) { changeLine(line.key, "image", ""); return }
+                      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 1024 * 1024) {
+                        setErrors((previous) => ({ ...previous, [`image-${line.key}`]: "Choose a JPEG, PNG or WebP image up to 1 MB." }))
+                        event.currentTarget.value = ""
+                        return
+                      }
+                      const reader = new FileReader()
+                      reader.onload = () => { if (typeof reader.result === "string") changeLine(line.key, "image", reader.result) }
+                      reader.onerror = () => setErrors((previous) => ({ ...previous, [`image-${line.key}`]: "The image could not be read. Please choose it again." }))
+                      reader.readAsDataURL(file)
+                    }} />}
+                  </Field>
                 </div>
-                <Alert>
-                  <AlertTitle>Awaiting approval</AlertTitle>Submitting creates a
-                  request for review. Your preferred pickup time is subject to
-                  confirmation.
-                </Alert>
               </div>
-            )}
-            {error && (
-              <Alert variant="danger">
-                <AlertTitle>Request could not be confirmed</AlertTitle>
-                {error}
-                {locked && (
-                  <Link
-                    href="/dashboard/my-requests"
-                    className="mt-2 block w-fit font-bold underline"
-                  >
-                    Check my requests
-                  </Link>
-                )}
-              </Alert>
-            )}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-5">
-              {step > 0 ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={pending || locked}
-                  onClick={() => goTo(step - 1)}
-                >
-                  <ArrowLeft aria-hidden="true" /> Edit details
-                </Button>
-              ) : (
-                <Link
-                  href="/dashboard"
-                  className={buttonVariants({ variant: "ghost" })}
-                >
-                  Cancel
-                </Link>
-              )}
-              <Button
-                type="submit"
-                disabled={pending}
-                size="lg"
-                className="h-auto min-h-12 max-w-full whitespace-normal"
-              >
-              {pending ? (
-                  <>
-                    <Loader2
-                      aria-hidden="true"
-                      className="animate-spin motion-reduce:animate-none"
-                    />{" "}
-                    {step === 0 ? "Calculating estimate…" : "Submitting request…"}
-                  </>
-                ) : step === 0 ? (
-                  <>
-                    Review request <ArrowRight aria-hidden="true" />
-                  </>
-                ) : locked ? (
-                  "Retry pickup request"
-                ) : (
-                  <>
-                    Confirm &amp; Submit Request <ArrowRight aria-hidden="true" />
-                  </>
-                )}
-              </Button>
-            </div>
-          </form>
-        </Card>
+            })}
+          </section>}
+        </div>}
+
+        {step === 1 && <div className="grid gap-4 sm:grid-cols-2">
+          <Field id="contactName" label="Contact name" required error={errors.contactName}>{(control) => <Input {...control} autoComplete="name" maxLength={100} value={details.contactName} onChange={(event) => changeDetails("contactName", event.target.value)} />}</Field>
+          <Field id="phone" label="Phone number" required error={errors.phone}>{(control) => <Input {...control} type="tel" autoComplete="tel" maxLength={20} placeholder="Enter your phone number" value={details.phone} onChange={(event) => changeDetails("phone", event.target.value)} />}</Field>
+          <Field id="pickup-service-area" label="Service area" required error={errors.serviceAreaId}>{(control) => <Input {...control} value={serviceAreaName} readOnly aria-readonly="true" className="bg-cream" />}</Field>
+          <Field id="preferredDate" label="Preferred pickup date" required error={errors.preferredDate}>{(control) => <Input {...control} type="date" min={options.minDate} value={details.preferredDate} onChange={(event) => changeDetails("preferredDate", event.target.value)} />}</Field>
+          <Field id="address" label="Pickup address" required error={errors.address} className="sm:col-span-2">{(control) => <Textarea {...control} autoComplete="street-address" maxLength={500} className="min-h-24" placeholder="House, road, neighborhood and a nearby landmark" value={details.address} onChange={(event) => changeDetails("address", event.target.value)} />}</Field>
+          <Field id="preferredTime" label="Preferred time slot" required hint="Your preferred time will be confirmed by the collection team." error={errors.preferredTime}>{(control) => <Select {...control} value={details.preferredTime} onChange={(event) => changeDetails("preferredTime", event.target.value)}><option value="">Choose a time</option>{timeSlots.map((slot) => <option key={slot.value} value={slot.value}>{slot.label}</option>)}</Select>}</Field>
+          <Field id="instructions" label="Additional instructions (optional)" error={errors.instructions} className="sm:col-span-2">{(control) => <Textarea {...control} maxLength={1000} className="min-h-20" placeholder="Access instructions or other helpful details" value={details.instructions} onChange={(event) => changeDetails("instructions", event.target.value)} />}</Field>
+        </div>}
+
+        {step === 2 && <div className="space-y-4">
+          <Card className="overflow-hidden rounded-2xl border-forest/10 bg-white p-0 shadow-none">
+            <div className="flex items-center justify-between gap-3 border-b border-forest/10 px-4 py-4 sm:px-5"><div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-mint text-forest"><Recycle aria-hidden="true" className="size-5" /></span><div><h3 className="font-extrabold text-forest">Materials</h3><p className="text-xs text-muted-foreground">Estimated quantities and collection rates</p></div></div><Button type="button" variant="outline" size="sm" disabled={locked} onClick={() => goTo(0)}>Edit</Button></div>
+            <ul className="divide-y divide-forest/10 px-4 sm:px-5">{lines.map((line) => {
+              const category = options.categories.find((item) => item.id === line.categoryId)
+              const estimateLine = estimate?.lines.find((item) => item.categoryId === line.categoryId)
+              return <li key={line.key} className="flex flex-wrap items-center justify-between gap-3 py-3"><div className="flex min-w-0 items-center gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-lg bg-cream text-forest"><CategoryIcon name={category?.name ?? "waste"} className="size-4" /></span><div className="min-w-0"><p className="font-bold">{category?.name}</p><p className="text-xs text-muted-foreground">{line.weight} kg estimated{line.notes ? ` · ${line.notes}` : ""}</p></div></div><div className="text-right text-sm"><p className="font-bold">{pickupMoney.format(estimateLine?.unitPrice ?? category?.pricePerKg ?? 0)} / kg</p><p className="text-xs text-muted-foreground">Estimated fee {pickupMoney.format(estimateLine?.estimatedFee ?? 0)}</p></div></li>
+            })}</ul>
+            <div className="flex items-center justify-between gap-3 bg-cream px-4 py-4 sm:px-5"><span className="font-extrabold text-forest">Estimated collection fee</span><span className="text-xl font-extrabold text-forest">{estimate ? pickupMoney.format(estimate.estimatedFee) : "Calculating…"}</span></div>
+          </Card>
+          <Card className="overflow-hidden rounded-2xl border-forest/10 bg-white p-0 shadow-none">
+            <div className="flex items-center justify-between gap-3 border-b border-forest/10 px-4 py-4 sm:px-5"><div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-cream text-forest"><Truck aria-hidden="true" className="size-5" /></span><div><h3 className="font-extrabold text-forest">Pickup details</h3><p className="text-xs text-muted-foreground">Location and preferred schedule</p></div></div><Button type="button" variant="outline" size="sm" disabled={locked} onClick={() => goTo(1)}>Edit</Button></div>
+            <dl className="grid gap-3 p-4 text-sm sm:grid-cols-2 sm:p-5"><div><dt className="text-muted-foreground">Service area</dt><dd className="font-semibold">{serviceAreaName}</dd></div><div><dt className="text-muted-foreground">Date and preferred time</dt><dd className="font-semibold">{details.preferredDate} · {timeSlots.find((slot) => slot.value === details.preferredTime)?.label}</dd></div><div className="sm:col-span-2"><dt className="text-muted-foreground">Pickup address</dt><dd className="font-semibold break-words">{details.address}</dd></div><div><dt className="text-muted-foreground">Contact</dt><dd className="font-semibold">{details.contactName} · {details.phone}</dd></div><div><dt className="text-muted-foreground">Instructions</dt><dd className="font-semibold break-words">{details.instructions || "None"}</dd></div></dl>
+          </Card>
+          <Alert><AlertTitle>Estimate only</AlertTitle>The collection fee is based on your estimated weights and current approved rates. The final amount is calculated after the Operator records actual weights.</Alert>
+        </div>}
+
+        {error && <Alert variant="danger" className="mt-4"><AlertTitle>{step === 2 ? "Request could not be confirmed" : "We couldn't continue"}</AlertTitle>{error}{locked && <Link href="/dashboard/my-requests" className="mt-2 block w-fit font-bold underline">Check My Requests</Link>}</Alert>}
       </div>
-      {showSummary && <RequestSummary lines={lines} estimate={estimate} options={options} />}
-    </div>
-  )
+
+      <div className="sticky bottom-0 z-20 mt-6 flex items-center justify-between gap-3 border-t border-forest/10 bg-warm-white/95 px-1 py-3 backdrop-blur-sm supports-[backdrop-filter]:bg-warm-white/90 sm:px-0">
+        {step > 0 ? <Button type="button" variant="outline" disabled={pending || (locked && step === 2)} onClick={() => goTo(step - 1)}><ArrowLeft aria-hidden="true" /> Back</Button> : <span className="text-xs text-muted-foreground">Step 1 of 3</span>}
+        <Button type="submit" disabled={pending || (step === 2 && !estimate)} size="lg" className="min-h-12 bg-forest px-5 text-white hover:bg-leaf">
+          {pending ? <><Loader2 aria-hidden="true" className="size-4 animate-spin motion-reduce:animate-none" /> {step === 1 ? "Calculating estimate…" : "Submitting…"}</> : step === 2 ? <><Wallet aria-hidden="true" className="size-4" /> Submit Request</> : <>Continue <ArrowRight aria-hidden="true" /></>}
+        </Button>
+      </div>
+    </form>
+  </div>
 }

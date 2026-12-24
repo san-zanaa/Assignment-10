@@ -126,9 +126,10 @@ export function UniversalPickupRequestProvider({ children }: { children: ReactNo
     <PickupRequestContext.Provider value={openPickupRequest}>
       {children}
       <Dialog open={open} onOpenChange={handleOpenChange}>
-        <DialogContent className="max-h-[92dvh] max-w-5xl overflow-y-auto p-4 pr-12 sm:p-6">
-          <DialogTitle className="text-2xl">New pickup request</DialogTitle>
-          <DialogDescription>Enter your pickup details, review the server-calculated estimate, then submit your request.</DialogDescription>
+        <DialogContent className="max-h-[96dvh] max-w-5xl overflow-y-auto rounded-3xl border-forest/10 bg-warm-white p-5 pr-12 shadow-2xl sm:p-8">
+          <p className="text-[11px] font-extrabold tracking-[0.2em] text-leaf uppercase">New collection</p>
+          <DialogTitle className="mt-1 text-2xl text-forest sm:text-3xl">Request a pickup</DialogTitle>
+          <DialogDescription className="max-w-2xl">Tell us what you have, choose a preferred time, and review your estimated collection fee.</DialogDescription>
           {discardPrompt && <Alert variant="warning" className="mt-4">
             <AlertTitle>Discard this pickup request?</AlertTitle>
             <p className="mt-1 text-sm">Your entered details will be cleared if you close this dialog.</p>
