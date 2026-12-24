@@ -268,6 +268,7 @@ function Confirmation({ result }: { result: PickupConfirmation }) {
 
 export function PickupForm({
   options,
+  serviceAreaId,
   customerName,
   onDirtyChange,
   onSubmittingChange,
@@ -275,6 +276,7 @@ export function PickupForm({
   showSummary = true,
 }: {
   options: PickupOptions
+  serviceAreaId: string
   customerName: string
   onDirtyChange?: (dirty: boolean) => void
   onSubmittingChange?: (pending: boolean) => void
@@ -288,7 +290,7 @@ export function PickupForm({
   const [details, setDetails] = useState<PickupDetails>({
     contactName: customerName,
     phone: "",
-    serviceAreaId: "",
+    serviceAreaId,
     address: "",
     preferredDate: "",
     preferredTime: "",
@@ -306,10 +308,7 @@ export function PickupForm({
   const submitting = useRef(false)
   const requestKey = useRef<string | null>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
-  const availableCategories = options.categories.filter((category) =>
-    !category.serviceAreaId || !details.serviceAreaId || category.serviceAreaId === details.serviceAreaId
-  )
-  const maxLines = Math.min(options.maxCategories, availableCategories.length)
+  const maxLines = Math.min(options.maxCategories, options.categories.length)
 
   function changeLine(
     key: number,
@@ -359,7 +358,7 @@ export function PickupForm({
     if (submitting.current) return
     if (step === 0) {
       const nextErrors = {
-        ...validateWaste(lines, { ...options, categories: availableCategories }),
+        ...validateWaste(lines, options),
         ...validatePickup(details, options),
       }
       if (Object.keys(nextErrors).length) {
@@ -554,7 +553,7 @@ export function PickupForm({
                           }
                         >
                           <option value="">Select a category</option>
-                          {availableCategories
+                          {options.categories
                             .filter(
                               (category) =>
                                 category.id === line.categoryId ||
@@ -567,8 +566,6 @@ export function PickupForm({
                             .map((category) => (
                               <option key={category.id} value={category.id}>
                                 {category.name}
-                                {category.serviceAreaId && !details.serviceAreaId &&
-                                  ` · ${options.serviceAreas.find((area) => area.id === category.serviceAreaId)?.name}`}
                                 {" — "}
                                 {pickupMoney.format(category.pricePerKg)}/kg
                               </option>
@@ -681,30 +678,6 @@ export function PickupForm({
                         changeDetails("phone", event.target.value)
                       }
                     />
-                  )}
-                </Field>
-                <Field
-                  id="serviceAreaId"
-                  label="Service area"
-                  required
-                  error={errors.serviceAreaId}
-                  className="sm:col-span-2"
-                >
-                  {(control) => (
-                    <Select
-                      {...control}
-                      value={details.serviceAreaId}
-                      onChange={(event) =>
-                        changeDetails("serviceAreaId", event.target.value)
-                      }
-                    >
-                      <option value="">Select your service area</option>
-                      {options.serviceAreas.map((area) => (
-                        <option key={area.id} value={area.id}>
-                          {area.name}
-                        </option>
-                      ))}
-                    </Select>
                   )}
                 </Field>
                 <Field

@@ -15,6 +15,12 @@ export type AdminWasteCategory = {
 }
 export type CategoryFilters = { search: string; status: "ALL" | "ACTIVE" | "INACTIVE"; sort: "name_asc" | "name_desc" | "newest" | "oldest"; page: number }
 export type AdminCategoryList = {
+  feeAreas: { id: string; name: string }[]
+  feeCatalog: {
+    id: string
+    name: string
+    fees: { serviceAreaId: string; pricePerKg: number; active: boolean }[]
+  }[]
   stats: { totalCategories: number; activeCategories: number; inactiveCategories: number; pricingConfigurations: number }
   categories: AdminWasteCategory[]
   total: number

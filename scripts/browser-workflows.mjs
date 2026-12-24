@@ -76,8 +76,16 @@ export async function checkBrowser({
       }
     }
     const send = (method, params = {}) =>
-      new Promise((resolve) => {
-        pending.set(++id, resolve)
+      new Promise((resolve, reject) => {
+        const commandId = ++id
+        const timeout = setTimeout(() => {
+          pending.delete(commandId)
+          reject(new Error("Browser command timed out: " + method + " at " + step))
+        }, 15000)
+        pending.set(commandId, (result) => {
+          clearTimeout(timeout)
+          resolve(result)
+        })
         ws.send(JSON.stringify({ id, method, params }))
       })
     await send("Network.enable")
@@ -190,11 +198,7 @@ export async function checkBrowser({
       const name = "Collection workflow fixture"
       const categories = db.collection("categories")
       const row = `[...document.querySelectorAll("tr")].find(el => el.innerText.includes("${name}"))`
-      const rowAction = async (label) => {
-        const button = `[...(${row})?.querySelectorAll("button") ?? []].find(el => el.innerText.trim() === "${label}")`
-        await until(`Boolean(${button})`, "Missing category action " + label)
-        await evaluate(button + ".click()")
-      }
+      const areaId = String((await db.collection("serviceAreas").findOne({ active: true }))._id)
       const openAdmin = async () => {
         await signIn(env.ADMIN_EMAIL, env.ADMIN_PASSWORD, "/admin/dashboard")
         await open("/admin/categories", "Create a waste category")
@@ -214,9 +218,24 @@ export async function checkBrowser({
       const draft = await categories.findOne({ name, isDemo: false })
       assert.equal(draft.active, false)
       assert.equal(draft.pricePerKg, 12.5)
+      const selectFee = async () => {
+        await fill('select[name="feeCategory"]', String(draft._id))
+        await fill('select[name="feeArea"]', areaId)
+        await until("!!document.querySelector('input[name=fee]')", "Fee form unavailable")
+      }
+      await selectFee()
+      await fill('input[name="fee"]', "12.50")
+      await click("Save fee")
+      console.log("Checking unpublished fee")
+      await until("document.body.innerText.includes('Approve and publish')", "Unpublished fee missing")
+      const pending = (await categories.findOne({ _id: draft._id })).collectionFees[0]
+      assert.equal(pending.serviceAreaId, areaId)
+      assert.equal(pending.active, false)
       await signOut()
       await openPickup()
-      await until("document.body.innerText.includes('No waste categories are available for pickup')", "Draft was visible to customer")
+      console.log("Checking pickup availability before approval")
+      await fill("#serviceAreaId", areaId)
+      await until("document.body.innerText.includes('No approved collection fees for this area')", "Draft was visible to customer")
       setFailureMode("invalid-options")
       await click("Check availability again")
       await until("document.body.innerText.includes('incomplete or invalid options')", "Malformed API response was not flagged")
@@ -225,22 +244,28 @@ export async function checkBrowser({
       await until("document.body.innerText.includes('backend database is not ready')", "Database error was not shown")
       setFailureMode("")
       await click("Retry loading options")
-      await until("document.body.innerText.includes('No waste categories are available for pickup')", "Retry failed")
+      await until("document.body.innerText.includes('No approved collection fees for this area')", "Retry failed")
       await signOut()
       await openAdmin()
-      await rowAction("Approve fee")
-      await click("Approve and activate")
-      await until(`(${row})?.innerText.includes('Deactivate')`, "Publication failed")
-      assert.equal((await categories.findOne({ _id: draft._id })).active, true)
+      await selectFee()
+      await click("Approve and publish")
+      console.log("Checking approved fee")
+      await until("document.body.innerText.includes('Deactivate fee')", "Publication failed")
+      const published = (await categories.findOne({ _id: draft._id })).collectionFees[0]
+      assert.equal(published.active, true)
+      assert.equal(published.approvedPricePerKg, 12.5)
+      assert.ok(published.approvedBy && published.approvedAt)
       await signOut()
       await openPickup()
+      console.log("Checking customer estimate and submission")
+      await fill("#serviceAreaId", areaId)
       await until("!!document.querySelector('#category-0')", "Published category missing")
+      assert.ok(await evaluate("document.querySelector('#category-0').options[1].text.includes('12.50')"))
       const categoryId = String(draft._id)
       assert.deepEqual(await evaluate("Array.from(document.querySelector('#category-0').options, o => o.value)"), ["", categoryId])
       await fill("#category-0", categoryId)
       await fill("#weight-0", "2")
       await fill("#phone", "01700000000")
-      await fill("#serviceAreaId", String((await db.collection("serviceAreas").findOne({ active: true }))._id))
       await fill("#address", "House 12, test collection area")
       await fill("#preferredDate", date)
       await fill("#preferredTime", "10:30")
@@ -252,15 +277,17 @@ export async function checkBrowser({
       assert.equal(saved.estimatedFee, 25)
       await signOut()
       await openAdmin()
-      await rowAction("Edit")
-      await fill('[role=dialog] input[name="pricePerKg"]', "15")
-      await click("Save changes")
-      await until(`(${row})?.innerText.includes('15.00')`, "Fee edit did not appear")
-      assert.equal((await categories.findOne({ _id: draft._id })).pricePerKg, 15)
-      await rowAction("Deactivate")
-      await click("Confirm deactivation")
-      await until(`(${row})?.innerText.includes('Approve fee')`, "Deactivation failed")
-      assert.equal((await categories.findOne({ _id: draft._id })).active, false)
+      await selectFee()
+      await fill('input[name="fee"]', "15")
+      await click("Update fee")
+      await until("document.body.innerText.includes('Approve and publish')", "Fee edit did not require reapproval")
+      const edited = (await categories.findOne({ _id: draft._id })).collectionFees[0]
+      assert.equal(edited.pricePerKg, 15)
+      assert.equal(edited.active, false)
+      await click("Approve and publish")
+      await click("Deactivate fee")
+      await until("document.body.innerText.includes('Approve and publish')", "Deactivation failed")
+      assert.equal((await categories.findOne({ _id: draft._id })).collectionFees[0].active, false)
       assert.equal((await db.collection("collectionRequests").findOne({ _id: saved._id })).estimatedFee, 25)
       await signOut()
       console.log("PASS Admin category creation, approval, edit and deactivation, customer retries and MongoDB pickup persistence")
@@ -288,7 +315,7 @@ export async function checkBrowser({
     await fill("#confirm-password", password)
     await submit("#name")
     await until(
-      "location.pathname==='/' && !!document.querySelector('[role=dialog] #category-0')",
+      "location.pathname==='/' && !!document.querySelector('[role=dialog] #serviceAreaId')",
       "Signup returns to the original page and opens the pickup dialog"
     )
     await evaluate("document.querySelector('[role=dialog] button[aria-label=\"Close dialog\"]').click()")
@@ -304,16 +331,21 @@ export async function checkBrowser({
     await open("/waste-categories", "Explore waste materials")
     await click("Request a pickup")
     await until(
-      "!!document.querySelector('[role=dialog] #category-0')",
+      "!!document.querySelector('[role=dialog] #serviceAreaId')",
       "Waste Categories CTA opens the shared pickup dialog"
     )
     await evaluate("document.querySelector('[role=dialog] button[aria-label=\"Close dialog\"]').click()")
     await open("/dashboard", "New Pickup Request")
     await evaluate("document.querySelector('#overview button').click()")
     await until(
-      "!!document.querySelector('[role=dialog] #category-0')",
+      "!!document.querySelector('[role=dialog] #serviceAreaId')",
       "Dashboard CTA opens the shared pickup dialog"
     )
+    const areaId = String(
+      (await db.collection("serviceAreas").findOne({ isDemo: false, kind: "area", active: true }))._id
+    )
+    await fill("#serviceAreaId", areaId)
+    await until("!!document.querySelector('#category-0')", "Selected area has no categories")
     assert.equal(
       await evaluate("!document.querySelector('#pickup') && !document.body.innerText.includes('Request waste pickup')"),
       true,
@@ -342,14 +374,10 @@ export async function checkBrowser({
     const categoryId = await evaluate(
       "document.querySelector('#category-0').options[1].value"
     )
-    const areaId = String(
-      (await db.collection("serviceAreas").findOne({ isDemo: false, kind: "area", active: true }))._id
-    )
     await fill("#category-0", categoryId)
     await fill("#weight-0", "3.5")
     await fill("#phone", "01000000002")
     assert.deepEqual(await evaluate("Array.from(document.querySelector('#serviceAreaId').options, option => option.value)"), ["", areaId])
-    await fill("#serviceAreaId", areaId)
     await fill("#address", "House 12, Mirpur, Dhaka")
     await fill("#preferredDate", date)
     await fill("#preferredTime", "10:30")

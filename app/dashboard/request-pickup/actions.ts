@@ -46,12 +46,13 @@ const pickupOptionsSchema = z.object({
   minDate: z.iso.date(),
 })
 
-export async function loadPickupOptionsForDialog(): Promise<PickupOptionsResult> {
+export async function loadPickupOptionsForDialog(serviceAreaId?: string): Promise<PickupOptionsResult> {
   try {
     const user = await getSessionUser()
     if (!user || readRole(user) !== "customer")
       return { success: false, message: "Sign in with your customer account to request a pickup." }
-    const response = await customerApi("/api/customer/pickup-options")
+    const query = serviceAreaId ? "?serviceAreaId=" + encodeURIComponent(serviceAreaId) : ""
+    const response = await customerApi("/api/customer/pickup-options" + query)
     const result = pickupOptionsSchema.safeParse(await readApiData<unknown>(response))
     if (!result.success)
       return { success: false, message: "The pickup API returned incomplete or invalid options. Please retry." }

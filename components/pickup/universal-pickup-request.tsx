@@ -16,6 +16,7 @@ import {
 } from "@/app/dashboard/request-pickup/actions"
 import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { Select } from "@/components/ui/select"
 import {
   Dialog,
   DialogContent,
@@ -86,6 +87,7 @@ export function UniversalPickupRequestProvider({
   const [open, setOpen] = useState(false)
   const [customerName, setCustomerName] = useState("")
   const [options, setOptions] = useState<PickupOptions | null>(null)
+  const [areaId, setAreaId] = useState("")
   const [loading, setLoading] = useState(false)
   const [loadError, setLoadError] = useState("")
   const [dirty, setDirty] = useState(false)
@@ -93,12 +95,13 @@ export function UniversalPickupRequestProvider({
   const [discardPrompt, setDiscardPrompt] = useState(false)
   const [submitted, setSubmitted] = useState(false)
 
-  const loadOptions = useCallback(async () => {
+  const loadOptions = useCallback(async (selectedId = "") => {
     setLoading(true)
     setLoadError("")
-    setOptions(null)
+    setAreaId(selectedId)
+    setOptions(previous => previous && selectedId ? { ...previous, categories: [] } : null)
     try {
-      const result = await loadPickupOptionsForDialog()
+      const result = await loadPickupOptionsForDialog(selectedId)
       if (result.success) setOptions(result.data)
       else setLoadError(result.message)
     } catch {
@@ -130,6 +133,8 @@ export function UniversalPickupRequestProvider({
       return
     }
     setCustomerName(access.name)
+    setSubmitted(false)
+    setDirty(false)
     setOpen(true)
     setDiscardPrompt(false)
     await loadOptions()
@@ -185,6 +190,17 @@ export function UniversalPickupRequestProvider({
             </Alert>
           )}
           <div className="mt-5 min-w-0">
+            {!submitted && !!options?.serviceAreas.length && (
+              <label className="mb-4 grid gap-2 text-sm font-semibold">
+                Service area
+                <Select id="serviceAreaId" value={areaId} disabled={loading || pending || dirty}
+                  onChange={(event) => void loadOptions(event.target.value)}>
+                  <option value="">Select your service area</option>
+                  {options.serviceAreas.map(area => <option key={area.id} value={area.id}>{area.name}</option>)}
+                </Select>
+                {dirty && <span className="text-xs font-normal text-muted-foreground">Discard this draft to select a different area.</span>}
+              </label>
+            )}
             {loading && (
               <div role="status" className="flex min-h-36 items-center justify-center gap-3 text-sm text-muted-foreground">
                 <Loader2 aria-hidden="true" className="size-5 animate-spin motion-reduce:animate-none" />
@@ -195,32 +211,30 @@ export function UniversalPickupRequestProvider({
               <Alert variant="danger">
                 <AlertTitle>Pickup options unavailable</AlertTitle>
                 <p className="mt-1 text-sm">{loadError}</p>
-                <Button type="button" variant="outline" className="mt-3" onClick={() => void loadOptions()}>
+                <Button type="button" variant="outline" className="mt-3" onClick={() => void loadOptions(areaId)}>
                   Retry loading options
                 </Button>
               </Alert>
             )}
-            {!loading && options && (!options.categories.length || !options.serviceAreas.length) && (
+            {!loading && !loadError && options && (!options.serviceAreas.length || (areaId && !options.categories.length)) && (
               <Alert>
                 <AlertTitle>
-                  {!options.categories.length && !options.serviceAreas.length
-                    ? "Pickup service is awaiting setup"
-                    : !options.categories.length
-                      ? "No waste categories are available for pickup"
-                      : "No service areas are open for pickup"}
+                  {options.serviceAreas.length ? "No approved collection fees for this area" : "No service areas are open for pickup"}
                 </AlertTitle>
                 <p className="mt-1 text-sm">
-                  {!options.categories.length
-                    ? "No collection fees have been approved for the available service areas. Check again after the collection team publishes a fee."
+                  {options.serviceAreas.length
+                    ? `No materials are available for pickup in ${options.serviceAreas.find(area => area.id === areaId)?.name}. Choose another area or check again after a fee is published.`
                     : "The collection team needs to confirm coverage before you can choose a pickup location."}
                 </p>
-                <Button type="button" variant="outline" className="mt-3" onClick={() => void loadOptions()}>
+                <Button type="button" variant="outline" className="mt-3" onClick={() => void loadOptions(areaId)}>
                   Check availability again
                 </Button>
               </Alert>
             )}
-            {!loading && options?.categories.length && options.serviceAreas.length ? (
+            {!loading && areaId && options?.categories.length && options.serviceAreas.length ? (
               <PickupForm
+                key={areaId}
+                serviceAreaId={areaId}
                 options={options}
                 customerName={customerName}
                 onDirtyChange={setDirty}

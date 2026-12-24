@@ -50,11 +50,11 @@ const sessions = []
 let failureMode = ""
 let stage = "startup"
 const proxy = createServer(async (req, res) => {
-  if (req.url === "/api/customer/pickup-options" && failureMode === "invalid-options") {
+  if (req.url.split("?")[0] === "/api/customer/pickup-options" && failureMode === "invalid-options") {
     res.setHeader("Content-Type", "application/json")
     return res.end(JSON.stringify({ success: true, data: { categories: [] } }))
   }
-  if (req.url === "/api/customer/pickup-options" && failureMode === "options-error") {
+  if (req.url.split("?")[0] === "/api/customer/pickup-options" && failureMode === "options-error") {
     res.writeHead(503, { "content-type": "application/json" })
     return res.end(JSON.stringify({ success: false, message: "Database unavailable" }))
   }
@@ -450,10 +450,6 @@ async function checkPickup({ admin, customer, other, op, otherOp }) {
     active: true,
   }
   const paper = await call(admin, "/admin/categories", 201, category)
-  const published = await call(customer, "/customer/pickup-options")
-  assert.deepEqual(published.categories.map(({ id, pricePerKg }) => ({ id, pricePerKg })), [
-    { id: paper.id, pricePerKg: category.pricePerKg },
-  ])
   const glass = await call(admin, "/admin/categories", 201, {
     ...category,
     name: "Glass fixture",
@@ -485,6 +481,15 @@ async function checkPickup({ admin, customer, other, op, otherOp }) {
   await patch(admin, statusPath(area), activate)
   const areaPath = "/admin/service-areas/" + area._id
   const categoryPath = "/admin/categories/" + paper.id
+  const selectedArea = String(area._id)
+  const publishFee = async (id, pricePerKg) => {
+    const url = "/admin/categories/" + id
+    await patch(admin, url, { fee: { serviceAreaId: selectedArea, pricePerKg } })
+    await patch(admin, url + "/status", { serviceAreaId: selectedArea, approvedPricePerKg: pricePerKg, active: true })
+  }
+  await publishFee(paper.id, category.pricePerKg)
+  await publishFee(glass.id, 5)
+  const optionsPath = "/customer/pickup-options?serviceAreaId=" + selectedArea
   await patch(admin, areaPath, { name: "Mirpur 10" })
   await seed()
   assert.equal(await locations.countDocuments(), 59)
@@ -518,12 +523,12 @@ async function checkPickup({ admin, customer, other, op, otherOp }) {
   assert.deepEqual((await call(customer, "/customer/pickup-options")).serviceAreas, [])
   await submit(booking, 422)
   await patch(admin, statusPath(zone), activate)
-  await patch(admin, categoryPath + "/status", { active: false })
+  await patch(admin, categoryPath + "/status", { serviceAreaId: selectedArea, active: false })
   await submit(booking, 422)
-  await patch(admin, categoryPath + "/status", { active: true })
+  await patch(admin, categoryPath + "/status", { serviceAreaId: selectedArea, active: true, approvedPricePerKg: category.pricePerKg })
   const options = await call(
     { ...customer, demo: true },
-    "/customer/pickup-options"
+    optionsPath
   )
   assert.equal(options.categories.length, 2)
   assert.deepEqual(options.serviceAreas, [{ id: String(area._id), name: "Dhaka > Mirpur > Mirpur 10" }])
@@ -856,7 +861,8 @@ async function checkDemo({ admin, customer, op }, { booking, number }) {
     ...booking,
     idempotencyKey: randomUUID(),
   })
-  const options = await call(owner, "/customer/pickup-options")
+  const demoAreas = await call(owner, "/customer/pickup-options")
+  const options = await call(owner, "/customer/pickup-options?serviceAreaId=" + demoAreas.serviceAreas[0].id)
   await call(customer, "/customer/requests", 422, {
     ...booking,
     idempotencyKey: randomUUID(),

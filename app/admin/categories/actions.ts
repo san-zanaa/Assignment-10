@@ -49,3 +49,21 @@ export async function setWasteCategoryActive(id: string, active: boolean, approv
   if (!parsedId.success || typeof active !== "boolean") return { success: false, message: "Choose a valid category status." }
   return save("PATCH", `/api/admin/categories/${encodeURIComponent(parsedId.data)}/status`, { active, approvedPricePerKg })
 }
+
+export async function manageCollectionFee(input: unknown): Promise<Result> {
+  const parsed = z.object({
+    categoryId,
+    serviceAreaId: categoryId,
+    action: z.enum(["save", "approve", "deactivate"]),
+    pricePerKg: categoryFields.shape.pricePerKg,
+  }).strict().safeParse(input)
+  if (!parsed.success) return { success: false, message: "Check the category, area and BDT/kg fee." }
+  const { categoryId: id, serviceAreaId, pricePerKg, action } = parsed.data
+  const endpoint = "/api/admin/categories/" + encodeURIComponent(id)
+  if (action === "save") return save("PATCH", endpoint, { fee: { serviceAreaId, pricePerKg } })
+  return save("PATCH", endpoint + "/status", {
+    serviceAreaId,
+    active: action === "approve",
+    ...(action === "approve" && { approvedPricePerKg: pricePerKg }),
+  })
+}
