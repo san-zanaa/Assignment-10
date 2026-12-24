@@ -10,6 +10,7 @@ import {
   Check,
   CheckCircle2,
   FileText,
+  Info,
   Leaf,
   Loader2,
   MapPin,
@@ -86,8 +87,9 @@ function validWeight(value: string, maxWeight: number) {
   return /^(?:\d+\.?\d{0,2}|\.\d{1,2})$/.test(value) && Number.isFinite(amount) && amount >= 0.01 && amount <= maxWeight
 }
 
-function validateMaterials(lines: WasteLine[], options: PickupOptions): Errors {
+function validateMaterials(lines: WasteLine[], options: PickupOptions, serviceAreaId: string): Errors {
   const errors: Errors = {}
+  if (!options.serviceAreas.some((area) => area.id === serviceAreaId)) errors.serviceAreaId = "Choose an active service area."
   if (!lines.length) errors.materials = "Select at least one material to continue."
   const photoBytes = lines.reduce((total, line) => total + (line.image ? Math.ceil((line.image.split(",")[1]?.length ?? 0) * 0.75) : 0), 0)
   if (photoBytes > 2 * 1024 * 1024) errors.materials = "Photos must total 2 MB or less. Remove a photo to continue."
@@ -141,6 +143,9 @@ export function PickupForm({
   options,
   serviceAreaId,
   customerName,
+  loadingCategories = false,
+  onServiceAreaChange,
+  onRetryCategories,
   onDirtyChange,
   onSubmittingChange,
   onSubmitted,
@@ -148,6 +153,9 @@ export function PickupForm({
   options: PickupOptions
   serviceAreaId: string
   customerName: string
+  loadingCategories?: boolean
+  onServiceAreaChange?: (serviceAreaId: string) => void
+  onRetryCategories?: () => void
   onDirtyChange?: (dirty: boolean) => void
   onSubmittingChange?: (pending: boolean) => void
   onSubmitted?: (result: PickupConfirmation) => void
@@ -210,6 +218,16 @@ export function PickupForm({
     setErrors((previous) => ({ ...previous, [field]: "", ...(field === "preferredTime" ? { preferredDate: "" } : {}) }))
   }
 
+  function selectServiceArea(value: string) {
+    setDetails((previous) => ({ ...previous, serviceAreaId: value }))
+    setLines([])
+    setEstimate(null)
+    setErrors({})
+    setError("")
+    onDirtyChange?.(false)
+    onServiceAreaChange?.(value)
+  }
+
   function showErrors(form: HTMLFormElement, nextErrors: Errors) {
     setErrors(nextErrors)
     const first = Object.keys(nextErrors).find((key) => nextErrors[key])
@@ -222,7 +240,7 @@ export function PickupForm({
     const form = event.currentTarget
 
     if (step === 0) {
-      const nextErrors = validateMaterials(lines, options)
+      const nextErrors = validateMaterials(lines, options, details.serviceAreaId)
       for (const line of lines) {
         const imageError = errors[`image-${line.key}`]
         if (imageError) nextErrors[`image-${line.key}`] = imageError
@@ -257,7 +275,7 @@ export function PickupForm({
       return
     }
 
-    const materialErrors = validateMaterials(lines, options)
+    const materialErrors = validateMaterials(lines, options, details.serviceAreaId)
     const pickupErrors = validatePickup(details, options)
     if (Object.keys(materialErrors).length || Object.keys(pickupErrors).length) {
       goTo(Object.keys(materialErrors).length ? 0 : 1, false)
@@ -323,6 +341,23 @@ export function PickupForm({
         </div>
 
         {step === 0 && <div className="space-y-5">
+          <Field id="serviceAreaId" label="Service area" required error={errors.serviceAreaId} hint="We’ll show materials with a published collection fee for this area.">
+            {(control) => <Select {...control} value={details.serviceAreaId} onChange={(event) => selectServiceArea(event.target.value)}>
+              <option value="">Choose your service area</option>
+              {options.serviceAreas.map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}
+            </Select>}
+          </Field>
+          {loadingCategories && <div role="status" className="flex min-h-24 items-center justify-center gap-3 rounded-xl border border-forest/10 bg-white text-sm text-muted-foreground"><Loader2 aria-hidden="true" className="size-5 animate-spin motion-reduce:animate-none" /> Checking published materials for this area…</div>}
+          {!loadingCategories && !details.serviceAreaId && <p className="rounded-xl border border-forest/10 bg-[#f5f7f2] px-4 py-3 text-sm text-muted-foreground">Select an active service area to see eligible materials and their collection fees.</p>}
+          {!loadingCategories && details.serviceAreaId && !options.categories.length && <div className="flex items-start gap-3 rounded-xl border border-forest/10 bg-[#f5f7f2] p-4 text-ink">
+            <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-mint text-forest"><Info aria-hidden="true" className="size-4" /></span>
+            <div className="min-w-0 flex-1">
+              <h3 className="font-bold text-forest">No published collection fees for this area</h3>
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">There are no active materials with an Admin-approved collection fee for {serviceAreaName}. An Admin needs to configure and publish collection fees in Waste categories.</p>
+            </div>
+            {onRetryCategories && <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={onRetryCategories}>Retry</Button>}
+          </div>}
+          {!loadingCategories && options.categories.length > 0 && <>
           <div className="grid gap-2.5 sm:grid-cols-2">
             {options.categories.map((category, index) => {
               const selected = lines.some((line) => line.categoryId === category.id)
@@ -380,6 +415,7 @@ export function PickupForm({
               </div>
             })}
           </section>}
+          </>}
         </div>}
 
         {step === 1 && <div className="grid gap-4 sm:grid-cols-2">

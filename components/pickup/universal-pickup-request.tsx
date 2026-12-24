@@ -16,7 +16,6 @@ import {
 } from "@/app/dashboard/request-pickup/actions"
 import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { Select } from "@/components/ui/select"
 import {
   Dialog,
   DialogContent,
@@ -166,9 +165,6 @@ export function PickupRequestPanel({
   const [areaId, setAreaId] = useState("")
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState("")
-  const [dirty, setDirty] = useState(false)
-  const [pending, setPending] = useState(false)
-  const [submitted, setSubmitted] = useState(false)
 
   const loadOptions = useCallback(async (selectedId = "") => {
     setLoading(true)
@@ -192,15 +188,7 @@ export function PickupRequestPanel({
   }, [loadOptions])
 
   return <div className="mt-5 min-w-0">
-    {!submitted && !!options?.serviceAreas.length && <label className="mb-4 grid gap-2 text-sm font-semibold">
-      Service area
-      <Select id="serviceAreaId" value={areaId} disabled={loading || pending || dirty} onChange={(event) => void loadOptions(event.target.value)}>
-        <option value="">Select your service area</option>
-        {options.serviceAreas.map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}
-      </Select>
-      {dirty && <span className="text-xs font-normal text-muted-foreground">Your selected area is locked while you edit this request.</span>}
-    </label>}
-    {loading && <div role="status" className="flex min-h-36 items-center justify-center gap-3 text-sm text-muted-foreground"><Loader2 aria-hidden="true" className="size-5 animate-spin motion-reduce:animate-none" /> Loading active waste categories and service areas…</div>}
+    {loading && !options && <div role="status" className="flex min-h-36 items-center justify-center gap-3 text-sm text-muted-foreground"><Loader2 aria-hidden="true" className="size-5 animate-spin motion-reduce:animate-none" /> Loading active waste categories and service areas…</div>}
     {!loading && loadError && <Alert variant="danger">
       <AlertTitle>Pickup options unavailable</AlertTitle>
       <p className="mt-1 text-sm">{loadError}</p>
@@ -211,20 +199,16 @@ export function PickupRequestPanel({
       <p className="mt-1 text-sm">An Admin needs to activate and verify service areas before customers can request collection.</p>
       <Button type="button" variant="outline" className="mt-3" onClick={() => void loadOptions(areaId)}>Check availability again</Button>
     </Alert>}
-    {!loading && !loadError && options && areaId && !options.categories.length && <Alert>
-      <AlertTitle>No published collection fees for this area</AlertTitle>
-      <p className="mt-1 text-sm">There are no active categories with an Admin-approved collection fee for {options.serviceAreas.find((area) => area.id === areaId)?.name ?? "this service area"}. An Admin must configure and publish a collection fee in Waste categories.</p>
-      <Button type="button" variant="outline" className="mt-3" onClick={() => void loadOptions(areaId)}>Check availability again</Button>
-    </Alert>}
-    {!loading && !loadError && areaId && options?.categories.length && options.serviceAreas.length ? <PickupForm
-      key={areaId}
+    {!loadError && options?.serviceAreas.length ? <PickupForm
       serviceAreaId={areaId}
       options={options}
       customerName={customerName}
-      onDirtyChange={(value) => { setDirty(value); onDirtyChange?.(value) }}
-      onSubmittingChange={(value) => { setPending(value); onSubmittingChange?.(value) }}
+      loadingCategories={loading && Boolean(areaId)}
+      onServiceAreaChange={(nextAreaId) => { onDirtyChange?.(true); void loadOptions(nextAreaId) }}
+      onRetryCategories={() => void loadOptions(areaId)}
+      onDirtyChange={onDirtyChange}
+      onSubmittingChange={onSubmittingChange}
       onSubmitted={() => {
-        setSubmitted(true)
         onDirtyChange?.(false)
         if (onSubmitted) onSubmitted()
         else router.refresh()
