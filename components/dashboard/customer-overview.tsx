@@ -575,7 +575,7 @@ export function PickupAndProfile({
   return (
     <div className="grid gap-4 xl:grid-cols-2">
       <section id="pickup" className="rounded-xl border bg-card p-5 sm:p-6">
-        <h2 className="text-xl">Request waste pickup</h2>
+        <h2 className="text-xl">Request a Pickup</h2>
         <p className="mt-3 text-sm text-muted-foreground">
           Check available waste categories and service areas before submitting a
           pickup request.

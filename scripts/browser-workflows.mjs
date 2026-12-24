@@ -206,12 +206,31 @@ export async function checkBrowser({
       "document.body?.innerText.includes('Your profile was updated')",
       "Customer profile"
     )
-    await open("/dashboard/request-pickup", "Waste category 1")
-    await click("Continue")
+    await open("/dashboard", "Request a Pickup")
+    await click("New Pickup Request")
     await until(
-      "document.body?.innerText.includes('Choose an available waste category')",
-      "Invalid pickup"
+      "!!document.querySelector('[role=dialog] #category-0')",
+      "Pickup request dialog and category field"
     )
+    assert.equal(
+      await evaluate("!!document.querySelector('[role=dialog] #address') && !!document.querySelector('[role=dialog] #serviceAreaId') && !!document.querySelector('[role=dialog] #weight-0') && !!document.querySelector('[role=dialog] #preferredDate') && !!document.querySelector('[role=dialog] #preferredTime') && !!document.querySelector('[role=dialog] #instructions')"),
+      true,
+      "All pickup detail fields render inside the mounted dialog"
+    )
+    for (const width of [320, 390, 768, 1440]) {
+      await send("Emulation.setDeviceMetricsOverride", {
+        width,
+        height: 860,
+        deviceScaleFactor: 1,
+        mobile: width < 768,
+      })
+      await wait(150)
+      assert.equal(
+        await evaluate("document.documentElement.scrollWidth <= innerWidth + 1 && document.querySelector('[role=dialog]').getBoundingClientRect().width <= innerWidth"),
+        true,
+        "Pickup request dialog fits at " + width + "px"
+      )
+    }
     step = "get category"
     const categoryId = await evaluate(
       "document.querySelector('#category-0').options[1].value"
@@ -221,18 +240,33 @@ export async function checkBrowser({
     )
     await fill("#category-0", categoryId)
     await fill("#weight-0", "3.5")
-    await click("Continue")
-    await until(
-      "Boolean(document.querySelector('#phone'))",
-      "Pickup contact step"
-    )
     await fill("#phone", "01000000002")
     await fill("#serviceAreaId", areaId)
     await fill("#address", "House 12, Mirpur, Dhaka")
     await fill("#preferredDate", date)
     await fill("#preferredTime", "10:30")
-    await click("Continue")
-    await click("Submit Pickup Request")
+    await fill("#instructions", "Use the side entrance.")
+    await click("Review request")
+    await until(
+      "document.body?.innerText.includes('Estimated line:') && document.body?.innerText.includes('House 12, Mirpur, Dhaka')",
+      "Server-priced pickup review"
+    )
+    await click("Edit details")
+    await until(
+      "document.querySelector('#address')?.value === 'House 12, Mirpur, Dhaka' && document.querySelector('#instructions')?.value === 'Use the side entrance.'",
+      "Edit details preserves entered pickup data"
+    )
+    await click("Review request")
+    await until(
+      "document.body?.innerText.includes('Confirm & Submit Request')",
+      "Review step confirm action"
+    )
+    assert.equal(
+      await evaluate("document.body.innerText.includes('01000000002') && document.body.innerText.includes('Mirpur') && document.body.innerText.includes('10:30') && document.body.innerText.includes('Use the side entrance.')"),
+      true,
+      "Review step summarizes the entered pickup information"
+    )
+    await click("Confirm & Submit Request")
     await until(
       "document.body?.innerText.includes('Pickup request submitted!')",
       "Pickup confirmation"
@@ -242,23 +276,21 @@ export async function checkBrowser({
       "document.body.innerText.match(/ECO-[A-Z0-9]{16}/)[0]"
     )
     const requests = db.collection("collectionRequests")
-    assert.equal(
-      (await requests.findOne({ requestNumber: number })).status,
-      "REQUESTED"
-    )
-    await evaluate(
-      "document.querySelector('a[href=\\\"/dashboard/my-requests\\\"]').click()"
-    )
+    const saved = await requests.findOne({ requestNumber: number })
+    assert.ok(saved, "Dialog submission persisted a request in MongoDB")
+    assert.equal(saved.customerId, (await db.collection("user").findOne({ email }))._id.toString())
+    assert.equal(saved.pickup.address, "House 12, Mirpur, Dhaka")
+    assert.equal(saved.status, "REQUESTED")
+    assert.equal(saved.estimatedFee, 3.5 * saved.categories[0].unitPrice)
+    await evaluate("document.querySelector('a[href=\"/dashboard/my-requests\"]').click()")
     await until(
       "location.pathname==='/dashboard/my-requests' && document.body?.innerText.includes(" +
         JSON.stringify(number) +
         ")",
-      "My Requests link"
+      "Created request appears in My Requests"
     )
     await signOut()
-    console.log(
-      "PASS browser registration, customer login, name change, validation and pickup creation"
-    )
+    console.log("PASS customer dialog, validation, review/edit, MongoDB persistence, My Requests and responsive layouts")
     await signIn(env.ADMIN_EMAIL, env.ADMIN_PASSWORD, "/admin/dashboard")
     await open("/admin/requests/" + number, "Approve")
     await click("Approve")

@@ -30,6 +30,7 @@ export default async function CustomerDashboardPage({
       {(user) => (
         <DashboardShell name={user.name}>
           <DashboardWelcomePanel name={user.name.split(/\s+/)[0] || "there"} />
+          <PickupAndProfile name={user.name} email={user.email} />
           <Suspense
             key={`${requestsPage}-${paymentsPage}`}
             fallback={<DashboardDataLoading />}
@@ -39,7 +40,6 @@ export default async function CustomerDashboardPage({
               paymentsPage={paymentsPage}
             />
           </Suspense>
-          <PickupAndProfile name={user.name} email={user.email} />
         </DashboardShell>
       )}
     </RoleGate>

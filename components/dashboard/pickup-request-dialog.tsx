@@ -59,7 +59,7 @@ export function PickupRequestDialog({ customerName }: { customerName: string }) 
       <DialogTrigger
         className={buttonVariants({ size: "lg" }) + " mt-4 h-auto min-h-12 whitespace-normal"}
       >
-        Request a Pickup <ArrowRight aria-hidden="true" />
+        New Pickup Request <ArrowRight aria-hidden="true" />
       </DialogTrigger>
       <DialogContent className="max-h-[92dvh] max-w-5xl overflow-y-auto p-4 pr-12 sm:p-6">
         <DialogTitle className="text-2xl">New pickup request</DialogTitle>

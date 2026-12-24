@@ -911,7 +911,7 @@ export function PickupForm({
                   "Retry pickup request"
                 ) : (
                   <>
-                    Submit Pickup Request <ArrowRight aria-hidden="true" />
+                    Confirm &amp; Submit Request <ArrowRight aria-hidden="true" />
                   </>
                 )}
               </Button>
