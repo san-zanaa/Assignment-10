@@ -11,7 +11,7 @@ export default function TermsPage() {
         description="The website is currently a public preview. Full service terms will be published before collection booking and payment become available."
       />
       <section className="page-container py-12">
-        <div className="max-w-3xl space-y-6">
+        <div data-reveal="" className="max-w-3xl space-y-6">
           <div>
             <h2>Collection availability</h2>
             <p className="mt-3 text-muted-foreground">

@@ -125,7 +125,7 @@ export function PublicFooter({
 
       <div className="relative">
         <div className="page-container grid grid-cols-1 gap-x-4 gap-y-6 pt-8 pb-7 min-[320px]:grid-cols-2 sm:gap-x-6 sm:pt-10 sm:pb-9 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)_minmax(0,1fr)_minmax(0,1fr)] lg:gap-x-8">
-          <div className="min-w-0 min-[320px]:max-sm:col-span-2">
+          <div data-reveal="" className="min-w-0 min-[320px]:max-sm:col-span-2">
             <Brand className="flex gap-2 text-warm-white focus-visible:outline-lime [&_picture]:rounded-lg [&_picture]:bg-warm-white" />
             <p className="mt-2 max-w-xs leading-relaxed text-mint">
               Smart waste collection and responsible recycling, designed for
@@ -170,7 +170,7 @@ export function PublicFooter({
           </div>
 
           {groups.map(({ title, links }) => (
-            <nav key={title} aria-label={title} className="min-w-0">
+            <nav key={title} data-reveal="" aria-label={title} className="min-w-0">
               <h2 className="mb-2 text-base font-bold text-warm-white sm:text-lg">
                 {title}
               </h2>
@@ -196,7 +196,7 @@ export function PublicFooter({
             </nav>
           ))}
 
-          <div className="min-w-0 min-[320px]:max-sm:col-span-2">
+          <div data-reveal="" className="min-w-0 min-[320px]:max-sm:col-span-2">
             <h2 className="mb-2 text-base font-bold text-warm-white sm:text-lg">
               Contact Information
             </h2>

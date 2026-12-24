@@ -16,6 +16,7 @@ export function SectionHeading({
 }) {
   return (
     <div
+      data-reveal=""
       className={cn(
         "mb-8 flex flex-col gap-4 sm:mb-10 sm:flex-row sm:items-end sm:justify-between",
         className
@@ -27,7 +28,7 @@ export function SectionHeading({
             {eyebrow}
           </p>
         )}
-        <h2 className="text-3xl sm:text-4xl">{title}</h2>
+        <h2 className="text-3xl text-balance sm:text-4xl">{title}</h2>
         {description && (
           <p className="mt-3 max-w-xl text-muted-foreground">{description}</p>
         )}
@@ -47,14 +48,14 @@ export function PageIntro({
   eyebrow?: string
 }) {
   return (
-    <section className="border-b bg-secondary">
-      <div className="page-container py-14 sm:py-20">
+    <section className="page-intro border-b bg-secondary">
+      <div className="hero-entrance page-container py-14 sm:py-20">
         {eyebrow && (
           <p className="mb-3 text-label tracking-widest text-primary uppercase">
             {eyebrow}
           </p>
         )}
-        <h1 className="max-w-3xl text-display">{title}</h1>
+        <h1 className="max-w-3xl text-display text-balance">{title}</h1>
         <p className="mt-4 max-w-2xl text-lg text-secondary-foreground">
           {description}
         </p>

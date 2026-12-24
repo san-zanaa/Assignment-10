@@ -11,7 +11,7 @@ export default function PrivacyPage() {
         description="Information about the current public website. A full privacy policy will be published before account registration and collection booking launch."
       />
       <section className="page-container py-12">
-        <div className="max-w-3xl space-y-6">
+        <div data-reveal="" className="max-w-3xl space-y-6">
           <div>
             <h2>Public website</h2>
             <p className="mt-3 text-muted-foreground">

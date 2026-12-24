@@ -35,7 +35,10 @@ export default async function CategoryDetailPage({ params }: Props) {
             <ArrowLeft aria-hidden="true" /> All categories
           </Link>
           <div className="mt-6 grid items-start gap-8 lg:grid-cols-2">
-            <div className="rounded-3xl bg-secondary p-8">
+            <div
+              data-reveal=""
+              className="floating-card rounded-2xl bg-secondary p-4 sm:rounded-3xl sm:p-8"
+            >
               <Image
                 src={category.illustration}
                 width={480}
@@ -45,7 +48,7 @@ export default async function CategoryDetailPage({ params }: Props) {
                 className="mx-auto h-auto w-full max-w-lg"
               />
             </div>
-            <div>
+            <div data-reveal="" className="min-w-0">
               <h1 className="text-display">
                 {category.name}
                 <DemoBadge record={category} />

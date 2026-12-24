@@ -108,6 +108,16 @@
 - Require a valid backend session before selecting the role dashboard. Keep the server-side role gate, safe credential errors, loading feedback and field validation. Password recovery remains unavailable because no recovery service is configured.
 - Lint, typecheck and production build passed. Live isolated MongoDB tests verified all three role redirects, incorrect credentials, anonymous and cross-role access denial, session persistence, logout and customer-only signup. Browser checks passed at 320, 768 and 1440 px. Test databases were removed.
 
+## Public visual polish — 2026-12-22
+
+- Added staggered scroll reveals, one gentle floating movement for category, benefit and workflow cards, hover elevation, and introductory page transitions. The shared motion observer handles dynamically loaded content and client navigation.
+- Made public navigation sticky and refined small-screen grids, call-to-action layout, card spacing and illustration panels. Motion respects reduced-motion preferences, and content remains available without JavaScript.
+- Lint, typecheck and production build passed. Browser checks at 320, 768 and 1440 px found no horizontal overflow on the nine public routes tested. Verified scroll-triggered animation, sticky navigation and reduced-motion behavior in Edge.
+
+## Public website section review — Remove final CTA across pages
+
+- Removed the standalone final CTA from About, Services, Waste Categories and individual waste-category pages, and deleted the unused shared component. Kept the page-specific pickup and category links.
+
 ## Public website section review — Full-footer forest backdrop
 
 - Extended the forest illustration behind the entire footer, including its content and legal bar, and removed the dedicated illustration gap. Muted the artwork to maintain contrast against overlaid text. The desktop footer is now 347 px tall at 1440 px.

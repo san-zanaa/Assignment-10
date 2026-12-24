@@ -19,12 +19,12 @@ const faqs = [
   {
     question: "How will I know if my area is covered?",
     answer:
-      "Sign in and open Request Waste Pickup to see the service areas available to your account.",
+      "Open New Pickup Request to see the active service areas available to your account.",
   },
   {
     question: "Can I request a pickup now?",
     answer:
-      "Sign in as a customer to request a pickup. Demo accounts use sample areas and prices for practice.",
+      "Open New Pickup Request to start a pickup. Demo accounts use sample areas and prices for practice.",
   },
   {
     question: "What happens after collection?",
@@ -43,7 +43,7 @@ export function FAQ() {
       className="section-spacing bg-secondary/60"
     >
       <div className="page-container grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-start lg:gap-14">
-        <header className="max-w-xl">
+        <header data-reveal="" className="max-w-xl">
           <p className="mb-3 text-label tracking-widest text-primary uppercase">
             Frequently asked questions
           </p>
@@ -77,6 +77,7 @@ export function FAQ() {
             <Accordion.Item
               key={question}
               value={question}
+              data-reveal=""
               className="min-w-0 rounded-xl border bg-card transition-colors duration-200 data-[open]:border-primary/45"
             >
               <Accordion.Header className="text-base sm:text-lg">

@@ -42,7 +42,8 @@ export function Workflow() {
           {steps.map(({ illustration, title, description }, index) => (
             <li
               key={title}
-              className="relative lg:row-span-4 lg:grid lg:grid-rows-subgrid"
+              data-reveal=""
+              className="floating-card relative min-w-0 rounded-2xl border border-border/70 bg-card p-5 lg:row-span-4 lg:grid lg:grid-rows-subgrid"
             >
               <Image
                 src={"/illustrations/step-" + illustration + ".svg"}
@@ -50,7 +51,7 @@ export function Workflow() {
                 height={155}
                 alt=""
                 unoptimized
-                className="mb-3 h-auto w-full max-w-52"
+                className="mx-auto mb-3 h-auto w-full max-w-52"
               />
               <div className="mb-3 flex items-center gap-3">
                 <span className="text-2xl font-extrabold text-primary">

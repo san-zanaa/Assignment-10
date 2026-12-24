@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import { PublicNavbar } from "./public-navbar"
 import { PublicFooter } from "./public-footer"
+import { ScrollMotion } from "./scroll-motion"
 import type { NavigationLink } from "./navigation"
 import { UniversalPickupRequestProvider } from "@/components/pickup/universal-pickup-request"
 
@@ -24,9 +25,14 @@ export function PublicShell({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       <PublicNavbar links={publicLinks} accountLink={login} action={register} />
-      <main id="main-content" tabIndex={-1} className="min-w-0 flex-1">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="public-content min-w-0 flex-1"
+      >
         {children}
       </main>
+      <ScrollMotion />
       <PublicFooter
         groups={[
           {

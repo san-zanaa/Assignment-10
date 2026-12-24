@@ -1,7 +1,6 @@
 import type { Metadata } from "next"
 import { PageIntro } from "@/components/marketing/section-heading"
 import { CategorySection } from "@/components/marketing/category-section"
-import { FinalCTA } from "@/components/marketing/story-sections"
 
 export const metadata: Metadata = { title: "Waste categories | Smart Waste" }
 
@@ -17,7 +16,6 @@ export default function WasteCategoriesPage() {
         title="Explore waste materials"
         description="Select a category to view example materials and preparation guidance."
       />
-      <FinalCTA />
     </>
   )
 }

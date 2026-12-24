@@ -35,8 +35,6 @@ export function PublicNavbar({
   const unavailable = error && error.status !== 401
   const showGuestLinks = !isPending && !user && !unavailable
 
-  // Better Auth already refreshes on focus and auth mutations. Recheck once
-  // when the known session expires if the public layout stays mounted.
   useEffect(() => {
     if (!expiresAt) return
     const remaining = new Date(expiresAt).getTime() - Date.now()
@@ -49,8 +47,8 @@ export function PublicNavbar({
   }, [expiresAt, refetch])
 
   return (
-    <header className="border-b bg-card">
-      <div className="page-container flex min-h-20 items-center justify-between gap-4 py-3 lg:grid lg:grid-cols-[1fr_auto_1fr]">
+    <header className="public-navbar sticky top-0 z-40 border-b bg-card shadow-sm">
+      <div className="page-container flex min-h-16 items-center justify-between gap-2 py-2 sm:min-h-20 sm:gap-4 sm:py-3 lg:grid lg:grid-cols-[1fr_auto_1fr]">
         <Brand className="text-primary" />
         <nav
           aria-label="Main navigation"
@@ -86,11 +84,7 @@ export function PublicNavbar({
             ) : user ? (
               <>
                 {readRole(user) && <NotificationBell role={readRole(user)!} />}
-              <PublicAccountMenu
-                key={user.id}
-                name={user.name}
-                role={readRole(user)}
-              />
+                <PublicAccountMenu key={user.id} name={user.name} role={readRole(user)} />
               </>
             ) : (
               showGuestLinks && (

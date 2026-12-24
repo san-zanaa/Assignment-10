@@ -13,7 +13,8 @@ export type PickupOptions = {
 
 export type PickupInput = {
   idempotencyKey: string
-  categories: { categoryId: string; estimatedWeight: number; notes: string }[]
+  quote?: string
+  categories: { categoryId: string; estimatedWeight: number; notes: string; image?: string }[]
   contactName: string
   phone: string
   serviceAreaId: string
@@ -33,6 +34,7 @@ export type PickupConfirmation = {
 }
 
 export type PickupEstimate = {
+  quote: string
   lines: {
     categoryId: string
     categoryName: string

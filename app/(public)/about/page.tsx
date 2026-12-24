@@ -2,7 +2,6 @@ import type { Metadata } from "next"
 import {
   Impact,
   WhyChooseUs,
-  FinalCTA,
 } from "@/components/marketing/story-sections"
 import {
   PageIntro,
@@ -47,7 +46,8 @@ export default function AboutPage() {
             ].map(({ icon: Icon, title, text }) => (
               <article
                 key={title}
-                className="rounded-xl border bg-background p-6"
+                data-reveal=""
+                className="floating-card rounded-2xl border bg-background p-6"
               >
                 <Icon aria-hidden="true" className="mb-5 size-8 text-primary" />
                 <h3>{title}</h3>
@@ -58,7 +58,6 @@ export default function AboutPage() {
         </div>
       </section>
       <WhyChooseUs />
-      <FinalCTA />
     </>
   )
 }

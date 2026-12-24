@@ -10,7 +10,7 @@ export function Hero() {
     <section className="hero-banner relative isolate overflow-hidden bg-cream text-ink">
       <HeroScene />
       <div className="relative z-10 page-container">
-        <div className="hero-banner-copy min-w-0">
+        <div className="hero-banner-copy hero-entrance min-w-0">
           <p className="mb-5 inline-flex items-center gap-2 text-label text-forest">
             <Sprout className="size-5" aria-hidden="true" />
             EcoCycle · Smart waste collection & recycling

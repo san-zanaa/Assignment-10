@@ -22,7 +22,7 @@ async function save(method: "POST" | "PATCH", path: string, body: unknown): Prom
     const response = await customerApi(path, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
     await assertApiSuccess(response)
     revalidatePath("/admin/categories")
-    revalidatePath("/dashboard/request-pickup")
+    revalidatePath("/dashboard")
     revalidatePath("/admin/requests")
     return { success: true, message: method === "POST" ? "Category created." : "Category updated." }
   } catch (error) {

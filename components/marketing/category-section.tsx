@@ -25,7 +25,7 @@ function CategorySkeleton({ compact }: { compact: boolean }) {
       aria-label="Loading waste categories"
       className={cn(
         categoryGrid,
-        compact ? "min-[360px]:grid-cols-2" : "sm:grid-cols-2"
+        compact ? "min-[480px]:grid-cols-2" : "sm:grid-cols-2"
       )}
     >
       {Array.from({ length: 6 }, (_, index) => (
@@ -62,13 +62,14 @@ async function CategoryList({ compact }: { compact: boolean }) {
       <div
         className={cn(
           categoryGrid,
-          compact ? "min-[360px]:grid-cols-2" : "sm:grid-cols-2"
+          compact ? "min-[480px]:grid-cols-2" : "sm:grid-cols-2"
         )}
       >
         {catalog.categories.map((category) => (
           <Card
             key={category.slug}
-            className="group min-w-0 border-border/80 transition-colors duration-200 hover:border-primary focus-within:border-primary motion-safe:transition-[border-color,transform] motion-safe:hover:-translate-y-1"
+            data-reveal=""
+            className="floating-card group min-w-0 border-border/80 hover:border-primary focus-within:border-primary"
           >
             <Link
               href={"/waste-categories/" + category.slug}

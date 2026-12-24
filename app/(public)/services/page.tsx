@@ -1,5 +1,4 @@
 import type { Metadata } from "next"
-import Link from "next/link"
 import { ArrowRight, CheckCircle2 } from "lucide-react"
 import {
   PageIntro,
@@ -7,7 +6,7 @@ import {
 } from "@/components/marketing/section-heading"
 import { CategorySection } from "@/components/marketing/category-section"
 import { Workflow } from "@/components/marketing/workflow"
-import { ServiceAreas, FinalCTA } from "@/components/marketing/story-sections"
+import { ServiceAreas } from "@/components/marketing/story-sections"
 import { FAQ } from "@/components/marketing/faq"
 import { UniversalPickupRequestTrigger } from "@/components/pickup/universal-pickup-request"
 
@@ -28,7 +27,7 @@ export default function ServicesPage() {
             description="A scheduled request connects you with a collection operator. Choose your materials and prepare your estimated weights, pickup location and preferred date."
             className="mb-0 sm:mb-0"
           />
-          <div className="rounded-xl border bg-card p-6 sm:p-8">
+          <div data-reveal="" className="floating-card rounded-2xl border bg-card p-6 sm:p-8">
             <h3>Before a pickup</h3>
             <ul className="mt-4 grid gap-3 text-muted-foreground">
               {[
@@ -59,7 +58,6 @@ export default function ServicesPage() {
       <Workflow />
       <ServiceAreas />
       <FAQ />
-      <FinalCTA />
     </>
   )
 }

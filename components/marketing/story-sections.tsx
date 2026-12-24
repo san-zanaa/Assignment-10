@@ -3,7 +3,6 @@ import Link from "next/link"
 import {
   ArrowRight,
   CalendarCheck,
-  Leaf,
   MapPin,
   ShieldCheck,
   Scale,
@@ -34,7 +33,7 @@ export function WhyChooseUs() {
   return (
     <section className="section-spacing" aria-labelledby="why-choose-us-heading">
       <div className="page-container grid gap-8 lg:grid-cols-[0.75fr_1.25fr] lg:items-center">
-        <div>
+        <div data-reveal="">
           <p className="mb-2 text-label tracking-widest text-primary uppercase">
             Why Smart Waste
           </p>
@@ -48,16 +47,17 @@ export function WhyChooseUs() {
             and responsible handling at the centre of every request.
           </p>
         </div>
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-3">
           {reasons.map(({ icon: Icon, title, text }) => (
             <article
               key={title}
-              className="rounded-xl border bg-card p-5 sm:max-md:px-4 lg:max-xl:px-4"
+              data-reveal=""
+              className="floating-card rounded-2xl border bg-card p-5 lg:max-xl:px-4"
             >
               <span className="mb-4 grid size-12 place-items-center rounded-xl bg-secondary text-primary">
                 <Icon aria-hidden="true" className="size-6" />
               </span>
-              <h3 className="text-lg sm:min-h-[2lh]">{title}</h3>
+              <h3 className="text-lg md:min-h-[2lh]">{title}</h3>
               <p className="mt-2 text-sm text-muted-foreground">{text}</p>
             </article>
           ))}
@@ -69,9 +69,9 @@ export function WhyChooseUs() {
 
 export function Impact() {
   return (
-    <section className="section-spacing">
+    <section className="section-spacing bg-card">
       <div className="page-container grid items-center gap-9 lg:grid-cols-2">
-        <div className="overflow-hidden rounded-[2rem] bg-secondary">
+        <div data-reveal="" className="floating-card overflow-hidden rounded-2xl bg-secondary sm:rounded-[2rem]">
           <Image
             src="/illustrations/community-gardens.svg"
             width={640}
@@ -81,7 +81,7 @@ export function Impact() {
             className="h-auto w-full"
           />
         </div>
-        <div>
+        <div data-reveal="">
           <p className="mb-2 text-label tracking-widest text-primary uppercase">
             Environmental impact
           </p>
@@ -128,7 +128,7 @@ export function ServiceAreas() {
       className="section-spacing bg-card"
     >
       <div className="page-container">
-        <header className="mx-auto mb-8 max-w-2xl text-center sm:mb-10">
+        <header data-reveal="" className="mx-auto mb-8 max-w-2xl text-center sm:mb-10">
           <p className="mb-3 text-label tracking-widest text-primary uppercase">
             Service areas
           </p>
@@ -144,7 +144,7 @@ export function ServiceAreas() {
           </p>
         </header>
 
-        <div className="overflow-hidden rounded-2xl border bg-background sm:rounded-3xl">
+        <div data-reveal="" className="overflow-hidden rounded-2xl border bg-background shadow-sm sm:rounded-3xl">
           <figure className="group relative aspect-[16/10] overflow-hidden bg-mint md:aspect-[20/7]">
             <Image
               src="/illustrations/service-areas-landscape.svg"
@@ -194,52 +194,6 @@ export function ServiceAreas() {
               />
             </Link>
           </article>
-        </div>
-      </div>
-    </section>
-  )
-}
-
-export function FinalCTA() {
-  return (
-    <section className="bg-background py-12 sm:py-16">
-      <div className="page-container">
-        <div className="relative isolate overflow-hidden rounded-3xl bg-forest px-6 py-10 text-warm-white sm:px-12 sm:py-14">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-8 -bottom-16 hidden size-72 rotate-12 text-light-green/30 sm:block"
-          >
-            <Leaf className="size-full" strokeWidth={1} />
-          </div>
-          <div className="relative max-w-2xl">
-            <h2 className="text-3xl text-warm-white sm:text-4xl">
-              Make your next collection a greener one.
-            </h2>
-            <p className="mt-3 max-w-lg text-mint">
-              Start by exploring the materials you can separate at home. Get
-              ready to request a pickup when booking opens.
-            </p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Link
-                href="/register?intent=pickup"
-                className={cn(
-                  buttonVariants({ size: "lg" }),
-                  "bg-lime text-ink hover:bg-mint focus-visible:outline-lime"
-                )}
-              >
-                Request a pickup <ArrowRight aria-hidden="true" />
-              </Link>
-              <Link
-                href="/waste-categories"
-                className={cn(
-                  buttonVariants({ variant: "outline", size: "lg" }),
-                  "border-mint bg-transparent text-warm-white hover:bg-mint hover:text-ink focus-visible:outline-lime"
-                )}
-              >
-                Explore categories
-              </Link>
-            </div>
-          </div>
         </div>
       </div>
     </section>

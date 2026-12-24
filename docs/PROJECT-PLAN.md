@@ -112,6 +112,13 @@
 - [x] Verify a backend session before redirection. Tested customer, operator and admin sign-in, invalid credentials, role boundaries, persistence, logout compatibility and public signup role enforcement against disposable MongoDB fixtures. All test databases were cleaned up.
 - [x] Lint, typecheck, production build and browser layout checks at 320, 768 and 1440 px passed. The separate Express service currently exposes health and readiness endpoints; domain authorization and JWT work remain part of the Phase 3 delivery checklist.
 
+## Public visual polish
+
+- [x] Add shared scroll-triggered entrances, staggered floating cards and hover lifts across the public pages, including the footer.
+- [x] Refine narrow-screen category grids, pickup buttons, navigation, process cards and detail illustrations. Keep the existing nature-inspired illustration family and support reduced-motion preferences.
+- [x] Responsive browser checks at 320, 768 and 1440 px across Home, About, Services, Waste Categories, category details, Login, Register, Privacy and Terms found no horizontal overflow.
+- [x] Confirmed scroll-triggered reveal and floating animation in production Edge, sticky navigation, and disabled animations with reduced-motion emulation.
+
 Phase 0 audit date: 2026-12-21. Follow `AGENTS.md` sequentially, one phase per user instruction. The architecture audit describes the actual checkout and the proposed backend boundaries.
 
 ## Requirements inventory
@@ -216,7 +223,7 @@ The project owner requested section-by-section review and individual local commi
 - [ ] Environmental impact.
 - [x] Service areas (revised following owner feedback with a centered heading, original panoramic neighbourhood collection illustration and light integrated coverage strip). Existing pending-coverage status, planned Bangladesh region and collection journey link retained. No verified service-area data or API exists yet. Lint, typecheck, production build and Edge checks at 1440, 1280, 1024, 768, 640, 375, 320 and 280 px passed, including illustration fit, CTA and illustration hover, reduced motion, keyboard navigation, shared Services section and footer anchor. No visible overflow or runtime exceptions.
 - [x] FAQ (mint section, warm-white accordion cards, original recycling conversation illustration, first answer open by default, accessible question buttons and smooth reduced-motion-aware panels). Existing five questions retained, pricing and recycling descriptions clarified to match the planned workflow. Moved the existing final CTA above the FAQ so the homepage contains one FAQ immediately before the unchanged footer. Lint, typecheck, production build and Edge checks at 1440, 1280, 1024, 768, 640, 375, 320 and 280 px passed, including section order, illustration loading, keyboard, pointer and mobile touch interactions, independent panels, animation, reduced motion, shared Services FAQ and footer anchor. No overflow or runtime/console errors.
-- [x] Final CTA removed from Home at the owner's request; the shared component remains on the supporting public pages.
+- [x] Final CTA removed from all public pages at the owner's request, and the unused shared component deleted. Page-specific pickup and category navigation remains available.
 - [x] Footer (forest-green responsive four-area layout, existing EcoCycle logo with improved contrast, original grove illustration, reorganized Quick Links and Our Services, contact section, current-year copyright and legal bar). Following owner feedback, reduced spacing and extended the forest as a full-footer background; measured 347 px at 1440 px and 681 px at 375 px, down from 530 and 871 px. Verified public contacts and social profile URLs may be supplied through the blank optional variables in `.env.example`; none are configured yet, so the existing contact notice is shown and social icons are omitted. Lint, typecheck, production build and Edge checks at 1440, 1280, 1024, 768, 640, 375, 320 and 280 px passed. All 15 visible links and section destinations verified, including keyboard navigation, hover, reduced-motion logo, footer placement after FAQ and cross-page anchors. Optional contact/social validation tested with in-memory fixtures. No overflow or browser runtime/console errors.
 
 Complete each section in its own local commit and pause for review. Resume Phase 3 only after the section review is complete and the owner requests it.

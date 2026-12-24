@@ -185,7 +185,7 @@
 }
 
 @utility section-spacing {
-  padding-block: clamp(3rem, 7vw, 6rem);
+  padding-block: clamp(2.75rem, 6.5vw, 6rem);
 }
 @utility text-display {
   font-size: clamp(2rem, 5vw, 4rem);
@@ -244,6 +244,90 @@
   font-weight: 800;
   letter-spacing: -0.035em;
   line-height: 1.1;
+}
+
+/* Public navigation and section anchors share the same sticky header offset. */
+.public-content section[id] {
+  scroll-margin-top: 6rem;
+}
+
+.public-navbar {
+  box-shadow: 0 4px 20px rgb(23 59 42 / 5%);
+}
+
+.page-intro {
+  background-image: radial-gradient(ellipse at top right, var(--accent) -75%, transparent 65%);
+}
+
+.floating-card {
+  box-shadow: 0 12px 32px -24px rgb(23 59 42 / 45%);
+  transition: transform 300ms ease, box-shadow 300ms ease, border-color 300ms ease;
+}
+
+.floating-card:focus-within {
+  border-color: var(--primary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  .hero-entrance {
+    animation: reveal-up 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  [data-reveal] {
+    --reveal-delay: 0ms;
+  }
+
+  [data-reveal]:nth-child(3n + 2) {
+    --reveal-delay: 80ms;
+  }
+
+  [data-reveal]:nth-child(3n + 3) {
+    --reveal-delay: 160ms;
+  }
+
+  [data-motion-visible] {
+    animation: reveal-up 650ms cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms) backwards;
+  }
+
+  .floating-card[data-motion-visible] {
+    animation: reveal-up 650ms cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms) backwards,
+      card-float 2.8s ease-in-out calc(650ms + var(--reveal-delay, 0ms));
+  }
+
+  [data-motion-visible]:focus-within {
+    animation: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .floating-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 22px 40px -22px rgb(23 59 42 / 35%);
+    }
+  }
+}
+
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes card-float {
+  0%, 100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -5px;
+  }
 }
 
 @media (min-width: 1024px) {
