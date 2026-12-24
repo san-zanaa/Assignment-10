@@ -219,6 +219,7 @@ export function PickupForm({
   }
 
   function selectServiceArea(value: string) {
+    if (value === details.serviceAreaId) return
     setDetails((previous) => ({ ...previous, serviceAreaId: value }))
     setLines([])
     setEstimate(null)
@@ -226,6 +227,7 @@ export function PickupForm({
     setError("")
     onDirtyChange?.(false)
     onServiceAreaChange?.(value)
+    if (step !== 0) goTo(0)
   }
 
   function showErrors(form: HTMLFormElement, nextErrors: Errors) {
@@ -336,8 +338,8 @@ export function PickupForm({
     <form onSubmit={submit} noValidate aria-busy={pending}>
       <div className="min-w-0">
         <div className="mb-5">
-          <p className="text-sm text-muted-foreground">{step === 0 ? "Select all the materials you have. You can add an estimated weight next." : step === 1 ? "Provide your pickup location and preferred collection schedule." : "Check the details and server-calculated estimate before sending your request."}</p>
-          <h2 ref={headingRef} tabIndex={-1} className="mt-1 text-xl font-extrabold text-forest focus:outline-none sm:text-2xl">{steps[step].title}</h2>
+          <h2 ref={headingRef} tabIndex={-1} className="text-xl font-medium tracking-tight text-forest focus:outline-none sm:text-2xl">{step === 2 ? `Looking good, ${serviceAreaName}.` : steps[step].title}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{step === 0 ? "Select all the materials you have. You can add an estimated weight next." : step === 1 ? "Provide your pickup location and preferred collection schedule." : "Here’s a summary. The final fee is confirmed once your Operator weighs your collection."}</p>
         </div>
 
         {step === 0 && <div className="space-y-5">
@@ -421,7 +423,7 @@ export function PickupForm({
         {step === 1 && <div className="grid gap-4 sm:grid-cols-2">
           <Field id="contactName" label="Contact name" required error={errors.contactName}>{(control) => <Input {...control} autoComplete="name" maxLength={100} value={details.contactName} onChange={(event) => changeDetails("contactName", event.target.value)} />}</Field>
           <Field id="phone" label="Phone number" required error={errors.phone}>{(control) => <Input {...control} type="tel" autoComplete="tel" maxLength={20} placeholder="Enter your phone number" value={details.phone} onChange={(event) => changeDetails("phone", event.target.value)} />}</Field>
-          <Field id="pickup-service-area" label="Service area" required error={errors.serviceAreaId}>{(control) => <Input {...control} value={serviceAreaName} readOnly aria-readonly="true" className="bg-cream" />}</Field>
+          <Field id="pickup-service-area" label="Service area" required error={errors.serviceAreaId}>{(control) => <Select {...control} value={details.serviceAreaId} onChange={(event) => selectServiceArea(event.target.value)}><option value="">Choose your service area</option>{options.serviceAreas.map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}</Select>}</Field>
           <Field id="preferredDate" label="Preferred pickup date" required error={errors.preferredDate}>{(control) => <Input {...control} type="date" min={options.minDate} value={details.preferredDate} onChange={(event) => changeDetails("preferredDate", event.target.value)} />}</Field>
           <Field id="address" label="Pickup address" required error={errors.address} className="sm:col-span-2">{(control) => <Textarea {...control} autoComplete="street-address" maxLength={500} className="min-h-24" placeholder="House, road, neighborhood and a nearby landmark" value={details.address} onChange={(event) => changeDetails("address", event.target.value)} />}</Field>
           <Field id="preferredTime" label="Preferred time slot" required hint="Your preferred time will be confirmed by the collection team." error={errors.preferredTime}>{(control) => <Select {...control} value={details.preferredTime} onChange={(event) => changeDetails("preferredTime", event.target.value)}><option value="">Choose a time</option>{timeSlots.map((slot) => <option key={slot.value} value={slot.value}>{slot.label}</option>)}</Select>}</Field>
