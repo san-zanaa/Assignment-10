@@ -30,6 +30,7 @@ import {
   type PaymentFilters,
   type PaymentStatus,
 } from "@/lib/customer-payments"
+import { StripeCheckoutButton } from "@/components/dashboard/stripe-checkout-button"
 
 const money = new Intl.NumberFormat("en-BD", {
   style: "currency",
@@ -162,6 +163,7 @@ function PaymentDetails({ payment }: { payment: CustomerPaymentRecord }) {
             <dd className="mt-1 font-semibold">{payment.failureReason}</dd>
           </div>
         )}
+        {payment.canRetry && <div className="sm:col-span-2"><dt className="text-muted-foreground">Payment retry</dt><dd className="mt-2"><StripeCheckoutButton requestNumber={payment.requestNumber} compact /></dd></div>}
       </dl>
     </details>
   )

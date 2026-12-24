@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states"
 import { CancelRequestButton } from "./cancel-request-button"
+import { StripeCheckoutButton } from "./stripe-checkout-button"
 import {
   requestStatuses,
   requestQuery,
@@ -840,6 +841,10 @@ function RequestDetails({ request }: { request: RequestDetail }) {
               </div>
               <PaymentStatusBadge status={request.paymentStatus} />
             </div>
+            {!request.isDemo && request.status === "AWAITING_PAYMENT" && (request.paymentStatus === "UNPAID" || request.paymentStatus === "FAILED") && (
+              <div className="mt-4"><StripeCheckoutButton requestNumber={request.requestNumber} /></div>
+            )}
+            {request.paymentStatus === "PENDING" && <p className="mt-3 text-sm text-muted-foreground">Stripe is verifying the payment. The status will update after the signed webhook is received.</p>}
             {request.payments.length ? (
               <div className="mt-4">
                 <h3 className="text-base">Recent payment records</h3>

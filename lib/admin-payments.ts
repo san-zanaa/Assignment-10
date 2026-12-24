@@ -24,6 +24,15 @@ export type AdminPayment = {
   verifiedAt?: string
   updatedAt?: string
   providerReference?: string
+  paymentProvider?: string
+  amountMinor?: number
+  currency?: string
+  stripeCheckoutSessionId?: string
+  stripePaymentIntentId?: string
+  attemptNumber?: number
+  expiresAt?: string
+  webhookEventIds?: string[]
+  failureReason?: string
   request?: {
     requestNumber: string
     status?: string

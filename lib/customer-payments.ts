@@ -15,6 +15,11 @@ export type CustomerPaymentRecord = {
   paymentMethod?: string
   providerReference?: string
   failureReason?: string
+  canRetry?: boolean
+  paymentProvider?: string
+  stripeCheckoutSessionId?: string
+  stripePaymentIntentId?: string
+  attemptNumber?: number
 }
 
 export type PaymentFilters = {
