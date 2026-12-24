@@ -66,50 +66,19 @@ export function UniversalPickupRequestTrigger({
         }
       }}
     >
-      {pending ? (
-        <>
-          <Loader2 aria-hidden="true" className="size-4 animate-spin motion-reduce:animate-none" />
-          Checking account…
-        </>
-      ) : (
-        children
-      )}
+      {pending ? <><Loader2 aria-hidden="true" className="size-4 animate-spin motion-reduce:animate-none" /> Checking account…</> : children}
     </Button>
   )
 }
 
-export function UniversalPickupRequestProvider({
-  children,
-}: {
-  children: ReactNode
-}) {
+export function UniversalPickupRequestProvider({ children }: { children: ReactNode }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [customerName, setCustomerName] = useState("")
-  const [options, setOptions] = useState<PickupOptions | null>(null)
-  const [areaId, setAreaId] = useState("")
-  const [loading, setLoading] = useState(false)
   const [loadError, setLoadError] = useState("")
   const [dirty, setDirty] = useState(false)
   const [pending, setPending] = useState(false)
   const [discardPrompt, setDiscardPrompt] = useState(false)
-  const [submitted, setSubmitted] = useState(false)
-
-  const loadOptions = useCallback(async (selectedId = "") => {
-    setLoading(true)
-    setLoadError("")
-    setAreaId(selectedId)
-    setOptions(previous => previous && selectedId ? { ...previous, categories: [] } : null)
-    try {
-      const result = await loadPickupOptionsForDialog(selectedId)
-      if (result.success) setOptions(result.data)
-      else setLoadError(result.message)
-    } catch {
-      setLoadError("The pickup service could not be reached. Check your connection and try again.")
-    } finally {
-      setLoading(false)
-    }
-  }, [])
 
   const openPickupRequest = useCallback(async () => {
     let access: Awaited<ReturnType<typeof getPickupDialogAccess>>
@@ -123,9 +92,7 @@ export function UniversalPickupRequestProvider({
     if (access.status === "anonymous") {
       const returnTo = new URL(window.location.href)
       returnTo.searchParams.set("openPickupRequest", "1")
-      router.push(
-        `/login?returnTo=${encodeURIComponent(`${returnTo.pathname}${returnTo.search}${returnTo.hash}`)}`
-      )
+      router.push(`/login?returnTo=${encodeURIComponent(`${returnTo.pathname}${returnTo.search}${returnTo.hash}`)}`)
       return
     }
     if (access.status === "forbidden") {
@@ -133,35 +100,24 @@ export function UniversalPickupRequestProvider({
       return
     }
     setCustomerName(access.name)
-    setSubmitted(false)
+    setLoadError("")
     setDirty(false)
     setOpen(true)
     setDiscardPrompt(false)
-    await loadOptions()
-  }, [loadOptions, router])
+  }, [router])
 
   useEffect(() => {
     const returnUrl = new URL(window.location.href)
     if (returnUrl.searchParams.get("openPickupRequest") !== "1") return
     returnUrl.searchParams.delete("openPickupRequest")
-    window.history.replaceState(
-      window.history.state,
-      "",
-      `${returnUrl.pathname}${returnUrl.search}${returnUrl.hash}`
-    )
+    window.history.replaceState(window.history.state, "", `${returnUrl.pathname}${returnUrl.search}${returnUrl.hash}`)
     window.setTimeout(() => void openPickupRequest(), 0)
   }, [openPickupRequest])
 
   function handleOpenChange(nextOpen: boolean) {
-    if (nextOpen) {
-      setOpen(true)
-      return
-    }
+    if (nextOpen) { setOpen(true); return }
     if (pending) return
-    if (dirty && !submitted) {
-      setDiscardPrompt(true)
-      return
-    }
+    if (dirty) { setDiscardPrompt(true); return }
     setOpen(false)
     setDiscardPrompt(false)
   }
@@ -172,79 +128,106 @@ export function UniversalPickupRequestProvider({
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent className="max-h-[92dvh] max-w-5xl overflow-y-auto p-4 pr-12 sm:p-6">
           <DialogTitle className="text-2xl">New pickup request</DialogTitle>
-          <DialogDescription>
-            Enter your pickup details, review the server-calculated estimate, then submit your request.
-          </DialogDescription>
-          {discardPrompt && (
-            <Alert variant="warning" className="mt-4">
-              <AlertTitle>Discard this pickup request?</AlertTitle>
-              <p className="mt-1 text-sm">Your entered details will be cleared if you close this dialog.</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <Button type="button" size="sm" variant="outline" onClick={() => setDiscardPrompt(false)}>
-                  Keep editing
-                </Button>
-                <Button type="button" size="sm" variant="destructive" onClick={() => { setDirty(false); setOpen(false); setDiscardPrompt(false) }}>
-                  Discard and close
-                </Button>
-              </div>
-            </Alert>
-          )}
-          <div className="mt-5 min-w-0">
-            {!submitted && !!options?.serviceAreas.length && (
-              <label className="mb-4 grid gap-2 text-sm font-semibold">
-                Service area
-                <Select id="serviceAreaId" value={areaId} disabled={loading || pending || dirty}
-                  onChange={(event) => void loadOptions(event.target.value)}>
-                  <option value="">Select your service area</option>
-                  {options.serviceAreas.map(area => <option key={area.id} value={area.id}>{area.name}</option>)}
-                </Select>
-                {dirty && <span className="text-xs font-normal text-muted-foreground">Discard this draft to select a different area.</span>}
-              </label>
-            )}
-            {loading && (
-              <div role="status" className="flex min-h-36 items-center justify-center gap-3 text-sm text-muted-foreground">
-                <Loader2 aria-hidden="true" className="size-5 animate-spin motion-reduce:animate-none" />
-                Loading active waste categories and service areas…
-              </div>
-            )}
-            {!loading && loadError && (
-              <Alert variant="danger">
-                <AlertTitle>Pickup options unavailable</AlertTitle>
-                <p className="mt-1 text-sm">{loadError}</p>
-                <Button type="button" variant="outline" className="mt-3" onClick={() => void loadOptions(areaId)}>
-                  Retry loading options
-                </Button>
-              </Alert>
-            )}
-            {!loading && !loadError && options && (!options.serviceAreas.length || (areaId && !options.categories.length)) && (
-              <Alert>
-                <AlertTitle>
-                  {options.serviceAreas.length ? "No approved collection fees for this area" : "No service areas are open for pickup"}
-                </AlertTitle>
-                <p className="mt-1 text-sm">
-                  {options.serviceAreas.length
-                    ? `No materials are available for pickup in ${options.serviceAreas.find(area => area.id === areaId)?.name}. Choose another area or check again after a fee is published.`
-                    : "The collection team needs to confirm coverage before you can choose a pickup location."}
-                </p>
-                <Button type="button" variant="outline" className="mt-3" onClick={() => void loadOptions(areaId)}>
-                  Check availability again
-                </Button>
-              </Alert>
-            )}
-            {!loading && areaId && options?.categories.length && options.serviceAreas.length ? (
-              <PickupForm
-                key={areaId}
-                serviceAreaId={areaId}
-                options={options}
-                customerName={customerName}
-                onDirtyChange={setDirty}
-                onSubmittingChange={setPending}
-                onSubmitted={() => { setSubmitted(true); router.refresh() }}
-              />
-            ) : null}
-          </div>
+          <DialogDescription>Enter your pickup details, review the server-calculated estimate, then submit your request.</DialogDescription>
+          {discardPrompt && <Alert variant="warning" className="mt-4">
+            <AlertTitle>Discard this pickup request?</AlertTitle>
+            <p className="mt-1 text-sm">Your entered details will be cleared if you close this dialog.</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button type="button" size="sm" variant="outline" onClick={() => setDiscardPrompt(false)}>Keep editing</Button>
+              <Button type="button" size="sm" variant="destructive" onClick={() => { setDirty(false); setOpen(false); setDiscardPrompt(false) }}>Discard and close</Button>
+            </div>
+          </Alert>}
+          {loadError ? <Alert variant="danger">{loadError}</Alert> : <PickupRequestPanel
+            customerName={customerName}
+            onDirtyChange={setDirty}
+            onSubmittingChange={setPending}
+            onSubmitted={() => router.refresh()}
+          />}
         </DialogContent>
       </Dialog>
     </PickupRequestContext.Provider>
   )
+}
+
+export function PickupRequestPanel({
+  customerName,
+  onDirtyChange,
+  onSubmittingChange,
+  onSubmitted,
+}: {
+  customerName: string
+  onDirtyChange?: (dirty: boolean) => void
+  onSubmittingChange?: (pending: boolean) => void
+  onSubmitted?: () => void
+}) {
+  const router = useRouter()
+  const [options, setOptions] = useState<PickupOptions | null>(null)
+  const [areaId, setAreaId] = useState("")
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState("")
+  const [dirty, setDirty] = useState(false)
+  const [pending, setPending] = useState(false)
+  const [submitted, setSubmitted] = useState(false)
+
+  const loadOptions = useCallback(async (selectedId = "") => {
+    setLoading(true)
+    setLoadError("")
+    setAreaId(selectedId)
+    setOptions((previous) => previous && selectedId ? { ...previous, categories: [] } : null)
+    try {
+      const result = await loadPickupOptionsForDialog(selectedId)
+      if (result.success) setOptions(result.data)
+      else setLoadError(result.message)
+    } catch {
+      setLoadError("The pickup service could not be reached. Check your connection and try again.")
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void loadOptions() }, 0)
+    return () => window.clearTimeout(timer)
+  }, [loadOptions])
+
+  return <div className="mt-5 min-w-0">
+    {!submitted && !!options?.serviceAreas.length && <label className="mb-4 grid gap-2 text-sm font-semibold">
+      Service area
+      <Select id="serviceAreaId" value={areaId} disabled={loading || pending || dirty} onChange={(event) => void loadOptions(event.target.value)}>
+        <option value="">Select your service area</option>
+        {options.serviceAreas.map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}
+      </Select>
+      {dirty && <span className="text-xs font-normal text-muted-foreground">Your selected area is locked while you edit this request.</span>}
+    </label>}
+    {loading && <div role="status" className="flex min-h-36 items-center justify-center gap-3 text-sm text-muted-foreground"><Loader2 aria-hidden="true" className="size-5 animate-spin motion-reduce:animate-none" /> Loading active waste categories and service areas…</div>}
+    {!loading && loadError && <Alert variant="danger">
+      <AlertTitle>Pickup options unavailable</AlertTitle>
+      <p className="mt-1 text-sm">{loadError}</p>
+      <Button type="button" variant="outline" className="mt-3" onClick={() => void loadOptions(areaId)}>Retry loading options</Button>
+    </Alert>}
+    {!loading && !loadError && options && !options.serviceAreas.length && <Alert>
+      <AlertTitle>No active service areas are available</AlertTitle>
+      <p className="mt-1 text-sm">An Admin needs to activate and verify service areas before customers can request collection.</p>
+      <Button type="button" variant="outline" className="mt-3" onClick={() => void loadOptions(areaId)}>Check availability again</Button>
+    </Alert>}
+    {!loading && !loadError && options && areaId && !options.categories.length && <Alert>
+      <AlertTitle>No published collection fees for this area</AlertTitle>
+      <p className="mt-1 text-sm">There are no active categories with an Admin-approved collection fee for {options.serviceAreas.find((area) => area.id === areaId)?.name ?? "this service area"}. An Admin must configure and publish a collection fee in Waste categories.</p>
+      <Button type="button" variant="outline" className="mt-3" onClick={() => void loadOptions(areaId)}>Check availability again</Button>
+    </Alert>}
+    {!loading && !loadError && areaId && options?.categories.length && options.serviceAreas.length ? <PickupForm
+      key={areaId}
+      serviceAreaId={areaId}
+      options={options}
+      customerName={customerName}
+      onDirtyChange={(value) => { setDirty(value); onDirtyChange?.(value) }}
+      onSubmittingChange={(value) => { setPending(value); onSubmittingChange?.(value) }}
+      onSubmitted={() => {
+        setSubmitted(true)
+        onDirtyChange?.(false)
+        if (onSubmitted) onSubmitted()
+        else router.refresh()
+      }}
+    /> : null}
+  </div>
 }

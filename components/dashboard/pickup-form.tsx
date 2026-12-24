@@ -39,6 +39,7 @@ type WasteLine = {
   categoryId: string
   weight: string
   notes: string
+  image?: string
 }
 type PickupDetails = {
   contactName: string
@@ -312,7 +313,7 @@ export function PickupForm({
 
   function changeLine(
     key: number,
-    field: "categoryId" | "weight" | "notes",
+    field: "categoryId" | "weight" | "notes" | "image",
     value: string
   ) {
     setEstimate(null)
@@ -414,7 +415,9 @@ export function PickupForm({
           categoryId: line.categoryId,
           estimatedWeight: Number(line.weight),
           notes: line.notes.trim(),
+          ...(line.image ? { image: line.image } : {}),
         })),
+        quote: estimate?.quote,
         ...details,
       }
       const result = await submitPickupRequest(input)
@@ -615,6 +618,38 @@ export function PickupForm({
                           onChange={(event) =>
                             changeLine(line.key, "notes", event.target.value)
                           }
+                        />
+                      )}
+                    </Field>
+                    <Field
+                      id={`image-${line.key}`}
+                      label="Waste photo (optional)"
+                      hint="JPEG, PNG or WebP; up to 1 MB per category."
+                      error={errors[`image-${line.key}`]}
+                    >
+                      {(control) => (
+                        <Input
+                          {...control}
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          onChange={(event) => {
+                            const file = event.currentTarget.files?.[0]
+                            if (!file) {
+                              changeLine(line.key, "image", "")
+                              return
+                            }
+                            if (!new Set(["image/jpeg", "image/png", "image/webp"]).has(file.type) || file.size > 1024 * 1024) {
+                              setErrors((previous) => ({ ...previous, [`image-${line.key}`]: "Choose a JPEG, PNG or WebP image up to 1 MB." }))
+                              event.currentTarget.value = ""
+                              return
+                            }
+                            const reader = new FileReader()
+                            reader.onload = () => {
+                              if (typeof reader.result === "string") changeLine(line.key, "image", reader.result)
+                            }
+                            reader.onerror = () => setErrors((previous) => ({ ...previous, [`image-${line.key}`]: "The image could not be read. Please choose it again." }))
+                            reader.readAsDataURL(file)
+                          }}
                         />
                       )}
                     </Field>
