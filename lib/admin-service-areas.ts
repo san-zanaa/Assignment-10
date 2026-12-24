@@ -1,6 +1,7 @@
 import { customerApi, readApiData } from "@/lib/customer-api"
 
 export type AdminServiceArea = {
+  isDemo?: boolean
   id: string
   name: string
   active: boolean

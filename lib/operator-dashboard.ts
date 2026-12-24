@@ -12,6 +12,7 @@ export type OperatorRequestStatus =
   | "CANCELLED"
 
 export type OperatorDashboardRequest = {
+  isDemo?: boolean
   requestNumber: string
   customerName: string
   categories: {

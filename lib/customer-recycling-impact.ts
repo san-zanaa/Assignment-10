@@ -1,6 +1,7 @@
 import { customerApi } from "@/lib/customer-api"
 
 export type RecyclingImpactRecord = {
+  isDemo?: boolean
   requestNumber: string
   categoryName: string
   actualWeight: number

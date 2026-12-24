@@ -1,5 +1,6 @@
 "use client"
 
+import { DemoBadge } from "@/components/ui/demo-badge"
 import { useRef, useState, type FormEvent, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { CalendarDays, Mail, MapPin, Phone, UserRound } from "lucide-react"
@@ -101,6 +102,7 @@ export function OperatorProfileSettings({
           </h1>
           <p className="mt-1 font-semibold break-words">
             {savedName || "Name not recorded"}
+            <DemoBadge record={profile} />
           </p>
           <p className="mt-1 text-sm break-all text-muted-foreground">
             {profile.email || "Email not recorded"}

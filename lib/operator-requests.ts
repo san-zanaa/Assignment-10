@@ -14,6 +14,7 @@ export type OperatorRequestFilters = {
 }
 
 export type OperatorAssignedRequest = {
+  isDemo?: boolean
   id: string
   requestNumber: string
   customer: { name: string; phone: string }

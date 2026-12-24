@@ -1,3 +1,4 @@
+import { DemoBadge } from "@/components/ui/demo-badge"
 import Link from "next/link"
 import { ArrowRight, CalendarDays, MapPin, Search } from "lucide-react"
 import { RequestStatusBadge } from "@/components/operator/operator-request-status"
@@ -145,7 +146,7 @@ function HistoryRecord({ record }: { record: CollectionHistoryRecord }) {
             href={href}
             className="font-extrabold break-words text-primary underline-offset-4 hover:underline"
           >
-            {record.requestNumber}
+            {record.requestNumber}<DemoBadge record={record} />
           </Link>
           <p className="mt-1 text-sm font-semibold break-words">
             {record.customerName}

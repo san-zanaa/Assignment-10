@@ -12,6 +12,7 @@ export type RequestStatus =
   | "CANCELLED"
 
 export type CustomerRequest = {
+  isDemo?: boolean
   id: string
   requestNumber: string
   categories: {
@@ -26,6 +27,7 @@ export type CustomerRequest = {
 }
 
 export type CustomerPayment = {
+  isDemo?: boolean
   id: string
   requestNumber?: string
   amount: number

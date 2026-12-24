@@ -1,4 +1,6 @@
 import type { ReactNode } from "react"
+import { isAdminDemo } from "@/lib/admin-data"
+import { DashboardData } from "@/components/layout/dashboard-data"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { AccessDeniedState } from "@/components/ui/states"
@@ -53,5 +55,6 @@ export async function RoleGate({
     )
   }
 
-  return <>{children(user)}</>
+  const demo = role === "admin" ? await isAdminDemo() : user.isDemo === true
+  return <DashboardData value={demo}>{children(user)}</DashboardData>
 }

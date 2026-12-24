@@ -1,3 +1,4 @@
+import { DemoBadge } from "@/components/ui/demo-badge"
 import Link from "next/link"
 import {
   ArrowDownToLine,
@@ -411,7 +412,7 @@ function ActivityRow({ record }: { record: RecyclingImpactRecord }) {
           className="font-bold text-primary underline-offset-4 hover:underline"
           href={`/dashboard/my-requests/${encodeURIComponent(record.requestNumber)}`}
         >
-          {record.requestNumber}
+          {record.requestNumber}<DemoBadge record={record} />
         </Link>
       </td>
       <td className="px-4 py-3 font-semibold">{record.categoryName}</td>
@@ -441,7 +442,7 @@ function ActivityCard({ record }: { record: RecyclingImpactRecord }) {
             className="font-bold text-primary underline-offset-4 hover:underline"
             href={`/dashboard/my-requests/${encodeURIComponent(record.requestNumber)}`}
           >
-            {record.requestNumber}
+            {record.requestNumber}<DemoBadge record={record} />
           </Link>
         </div>
         <span className="rounded-md bg-secondary px-2 py-1 text-xs font-bold text-secondary-foreground">

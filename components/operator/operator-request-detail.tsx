@@ -1,3 +1,4 @@
+import { DemoBadge } from "@/components/ui/demo-badge"
 import Link from "next/link"
 import type { ReactNode } from "react"
 import {
@@ -224,7 +225,7 @@ export async function OperatorRequestDetail({
             {history ? "Collection record" : "Pickup request"}
           </p>
           <h1 className="mt-1 text-2xl font-extrabold break-words sm:text-3xl">
-            {request.requestNumber}
+            {request.requestNumber}<DemoBadge record={request} />
           </h1>
           <div className="mt-3">
             <RequestStatusBadge status={request.status} />

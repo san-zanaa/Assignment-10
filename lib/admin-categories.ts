@@ -1,6 +1,7 @@
 import { customerApi, readApiData } from "@/lib/customer-api"
 
 export type AdminWasteCategory = {
+  isDemo?: boolean
   id: string
   name: string
   description: string

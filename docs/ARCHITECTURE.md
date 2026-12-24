@@ -1,5 +1,11 @@
 # Architecture audit
 
+## Demo data and current service boundaries
+
+The sibling `assignment-10-server` repository hosts the Express API and the demo seed. Better Auth runs in Next.js. Both services use the same MongoDB database. Express uses Mongoose's connection and native collections with Zod validation. The seed calls Better Auth's Admin creation endpoint for accounts and uses a MongoDB transaction for catalog, pickup and payment documents.
+
+Express reads `isDemo` from the authenticated account for Customer and Operator actions. Admin dashboard requests use a server-side cookie and an explicit dataset header. The default live filter includes legacy documents without a demo flag. Request ownership and assignment checks apply in both datasets. The public category API returns only active catalog fields with demo labels. Processing records are embedded in request categories.
+
 Audited 2026-12-21 on `master`, based on the current working tree and initial commit `c0fe825`.
 
 ## Current repository

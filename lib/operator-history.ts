@@ -24,6 +24,7 @@ export type CollectionHistoryFilters = {
 }
 
 export type CollectionHistoryRecord = {
+  isDemo?: boolean
   requestNumber: string
   customerName: string
   pickupAddress: string

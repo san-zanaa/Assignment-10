@@ -10,6 +10,7 @@ export type AdminRecyclingFilters = {
   page: number
 }
 export type AdminRecyclingRecord = {
+  isDemo?: boolean
   requestNumber: string
   categoryIndex: number
   customer: { name: string; email: string }

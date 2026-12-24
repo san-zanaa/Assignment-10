@@ -2,6 +2,7 @@ import { customerApi } from "@/lib/customer-api"
 import type { OperatorStatus } from "@/lib/admin-operators"
 
 export type OperatorProfile = {
+  isDemo?: boolean
   id: string
   name: string
   email: string

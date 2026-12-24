@@ -2,6 +2,7 @@ import { customerApi, readApiData, readApiDetail } from "@/lib/customer-api"
 
 export type AdminCustomerStatus = "ACTIVE" | "INACTIVE" | "BANNED"
 export type AdminCustomer = {
+  isDemo?: boolean
   id: string
   name: string
   email: string
@@ -37,6 +38,7 @@ export type AdminCustomerList = {
   totalPages: number
 }
 export type CustomerRequestHistory = {
+  isDemo?: boolean
   requestNumber: string
   status: string
   paymentStatus?: string

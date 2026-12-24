@@ -57,7 +57,7 @@ export default function ServicesPage() {
       </section>
       <CategorySection
         title="Collection by waste category"
-        description="Explore the materials in the preview catalogue and learn how to prepare them."
+        description="Explore the materials in the catalogue and learn how to prepare them."
       />
       <Workflow />
       <ServiceAreas />

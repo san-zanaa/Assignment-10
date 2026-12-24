@@ -22,8 +22,10 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { authClient } from "@/lib/auth-client"
+import { DemoBadge } from "@/components/ui/demo-badge"
 
 type Profile = {
+  isDemo?: boolean
   name: string
   email: string
   image: string | null
@@ -271,6 +273,7 @@ export function ProfileSettings({ profile }: { profile: Profile }) {
           </h1>
           <p className="mt-1 truncate text-sm text-muted-foreground">
             {profile.email}
+            <DemoBadge record={profile} />
           </p>
         </div>
         <span className="rounded-lg border border-leaf/20 bg-secondary px-3 py-2 text-sm font-bold text-secondary-foreground">

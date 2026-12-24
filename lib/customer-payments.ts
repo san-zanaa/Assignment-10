@@ -4,6 +4,7 @@ export const paymentStatuses = ["UNPAID", "PENDING", "PAID", "FAILED"] as const
 export type PaymentStatus = (typeof paymentStatuses)[number]
 
 export type CustomerPaymentRecord = {
+  isDemo?: boolean
   id: string
   transactionId: string
   requestNumber: string

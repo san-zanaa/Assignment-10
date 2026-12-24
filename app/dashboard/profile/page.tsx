@@ -15,6 +15,7 @@ export default function CustomerProfilePage() {
           <ProfileSettings
             profile={{
               name: user.name,
+              isDemo: user.isDemo === true,
               email: user.email,
               image: user.image ?? null,
               createdAt: user.createdAt.toISOString(),

@@ -12,6 +12,7 @@ export type AdminPaymentFilters = {
   page: number
 }
 export type AdminPayment = {
+  isDemo?: boolean
   id: string
   transactionId: string
   requestNumber: string

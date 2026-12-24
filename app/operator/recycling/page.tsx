@@ -1,3 +1,4 @@
+import { DemoBadge } from "@/components/ui/demo-badge"
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import Link from "next/link"
@@ -82,7 +83,7 @@ async function RecyclingRequests({
                     href={`/operator/requests/${encodeURIComponent(request.requestNumber)}#recycling-breakdown`}
                     className="font-extrabold text-primary underline-offset-4 hover:underline"
                   >
-                    {request.requestNumber}
+                    {request.requestNumber}<DemoBadge record={request} />
                   </Link>
                   <p className="mt-1 text-sm font-semibold">
                     {request.customer.name}

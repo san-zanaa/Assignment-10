@@ -1,4 +1,5 @@
 import Image from "next/image"
+import { DemoBadge } from "@/components/ui/demo-badge"
 import Link from "next/link"
 import { Suspense } from "react"
 import { ArrowRight } from "lucide-react"
@@ -85,11 +86,12 @@ async function CategoryList({ compact }: { compact: boolean }) {
               <div className="flex flex-1 flex-col px-1 pt-4 pb-1 sm:px-1.5">
                 <h3 className="text-base leading-snug font-extrabold sm:text-xl">
                   {category.name}
+                  <DemoBadge record={category} />
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground sm:text-base">
                   {category.summary}
                 </p>
-                {!compact && (
+                {!compact && category.examples.length > 0 && (
                   <p className="mt-2 text-caption">
                     {category.examples.join(" · ")}
                   </p>
@@ -113,10 +115,10 @@ async function CategoryList({ compact }: { compact: boolean }) {
           </Card>
         ))}
       </div>
-      {catalog.source === "preview" && (
+      {catalog.categories.some((category) => category.isDemo) && (
         <p className="mt-5 max-w-3xl text-caption sm:mt-6">
-          Illustrative category catalogue. Accepted materials and collection
-          availability will be confirmed when the service launches.
+          Demo prices illustrate sample pickups. Your booking form shows the
+          categories and rates available to your account.
         </p>
       )}
     </>

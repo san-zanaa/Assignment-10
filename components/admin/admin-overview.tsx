@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { selectAdminData } from "@/app/admin/dashboard/actions"
 import { Suspense } from "react"
 import {
   ArrowRight,
@@ -107,7 +108,7 @@ async function AdminOverviewStats() {
       </Card>
     )
   }
-  const { overview, range } = data
+  const { overview, range, isDemo } = data
   const metrics = [
     {
       label: "Customer accounts",
@@ -115,8 +116,8 @@ async function AdminOverviewStats() {
       href: "/admin/customers",
     },
     {
-      label: "Active operators",
-      value: overview.activeOperators,
+      label: "Operators",
+      value: `${overview.totalOperators} (${overview.activeOperators} active)`,
       href: "/admin/operators",
     },
     {
@@ -129,11 +130,43 @@ async function AdminOverviewStats() {
       value: `${overview.totalCollectedWeight.toLocaleString("en-BD")} kg`,
       href: "/admin/recycling",
     },
+    {
+      label: "Pending requests (30 days)",
+      value: overview.pendingPickupRequests,
+      href: "/admin/requests",
+    },
+    {
+      label: "Completed requests (30 days)",
+      value: overview.completedPickupRequests,
+      href: "/admin/requests",
+    },
+    {
+      label: "Recyclable (30 days)",
+      value: `${overview.totalRecyclableWeight.toLocaleString("en-BD")} kg`,
+      href: "/admin/recycling",
+    },
+    {
+      label: "Non-recyclable (30 days)",
+      value: `${data.collections.nonRecyclableWeight.toLocaleString("en-BD")} kg`,
+      href: "/admin/recycling",
+    },
   ]
   return (
     <section aria-label="Platform overview" className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-bold">Platform overview</h2>
+        <h2 className="text-lg font-bold">
+          {isDemo ? "Demo overview" : "Platform overview"}
+        </h2>
+        <form action={selectAdminData}>
+          <button
+            type="submit"
+            name="dataset"
+            value={isDemo ? "live" : "demo"}
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+          >
+            {isDemo ? "Return to live data" : "View demo data"}
+          </button>
+        </form>
         <span className="text-xs text-muted-foreground">
           Collection period {range.from} – {range.to}
         </span>

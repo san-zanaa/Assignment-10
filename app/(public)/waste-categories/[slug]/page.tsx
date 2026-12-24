@@ -3,16 +3,12 @@ import Image from "next/image"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react"
-import { getPublicCategories, getPublicCategory } from "@/lib/public-categories"
+import { getPublicCategory } from "@/lib/public-categories"
+import { DemoBadge } from "@/components/ui/demo-badge"
 import { buttonVariants } from "@/components/ui/button"
 import { FinalCTA } from "@/components/marketing/story-sections"
 
 type Props = { params: Promise<{ slug: string }> }
-
-export async function generateStaticParams() {
-  const catalog = await getPublicCategories()
-  return catalog.categories.map((category) => ({ slug: category.slug }))
-}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
@@ -50,30 +46,38 @@ export default async function CategoryDetailPage({ params }: Props) {
               />
             </div>
             <div>
-              <h1 className="text-display">{category.name}</h1>
+              <h1 className="text-display">
+                {category.name}
+                <DemoBadge record={category} />
+              </h1>
               <p className="mt-3 text-lg text-muted-foreground">
                 {category.summary}
               </p>
-              <h2 className="mt-7 text-xl">Example materials</h2>
-              <ul className="mt-3 grid gap-2">
-                {category.examples.map((item) => (
-                  <li key={item} className="flex items-center gap-3">
-                    <CheckCircle2
-                      aria-hidden="true"
-                      className="size-5 shrink-0 text-primary"
-                    />
-                    {item}
-                  </li>
-                ))}
-              </ul>
+              {category.examples.length > 0 && (
+                <>
+                  <h2 className="mt-7 text-xl">Example materials</h2>
+                  <ul className="mt-3 grid gap-2">
+                    {category.examples.map((item) => (
+                      <li key={item} className="flex items-center gap-3">
+                        <CheckCircle2
+                          aria-hidden="true"
+                          className="size-5 shrink-0 text-primary"
+                        />
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
               <h2 className="mt-7 text-xl">Preparing this material</h2>
               <p className="mt-3 text-muted-foreground">
                 {category.preparation}
               </p>
-              <p className="mt-5 text-caption">
-                Preview guidance. Actual accepted materials and prices will be
-                confirmed when collection is available.
-              </p>
+              {category.isDemo && (
+                <p className="mt-5 text-caption">
+                  This sample category is available for demo pickups.
+                </p>
+              )}
               <Link
                 href={"/register?intent=pickup&category=" + category.slug}
                 className={buttonVariants({ className: "mt-6" })}

@@ -1,3 +1,4 @@
+import { DemoBadge } from "@/components/ui/demo-badge"
 import Link from "next/link"
 import {
   ArrowLeft,
@@ -324,7 +325,7 @@ function RequestCard({ request }: { request: ManagedRequest }) {
           </span>
           <div className="min-w-0">
             <h3 className="text-base font-extrabold break-all">
-              {request.requestNumber}
+              {request.requestNumber}<DemoBadge record={request} />
             </h3>
             <p className="mt-1 text-xs text-muted-foreground">
               Created {displayDate(request.createdAt)}
@@ -672,7 +673,7 @@ function RequestDetails({ request }: { request: RequestDetail }) {
               Pickup request
             </p>
             <h1 className="mt-1 text-2xl font-extrabold break-all sm:text-3xl">
-              {request.requestNumber}
+              {request.requestNumber}<DemoBadge record={request} />
             </h1>
             <p className="mt-2 text-sm text-muted-foreground">
               Submitted {displayDate(request.createdAt, true)}

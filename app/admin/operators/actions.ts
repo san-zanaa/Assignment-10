@@ -1,6 +1,7 @@
 "use server"
 
 import { headers } from "next/headers"
+import { isAdminDemo } from "@/lib/admin-data"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { auth } from "@/lib/auth"
@@ -19,6 +20,9 @@ const operatorCreateSchema = z.object({
 export async function createOperatorAccount(input: { name: string; email: string; password: string }): Promise<ActionResult> {
   const user = await getSessionUser()
   if (!user || readRole(user) !== "admin") return { success: false, message: "Sign in with an Admin account to create operators." }
+  if (await isAdminDemo()) {
+    return { success: false, message: "Return to live data to create an operator account." }
+  }
   const parsed = operatorCreateSchema.safeParse(input)
   if (!parsed.success) return { success: false, message: "Enter a valid name, email and password of at least 8 characters." }
   try {

@@ -1,3 +1,4 @@
+import { DemoBadge } from "@/components/ui/demo-badge"
 import Link from "next/link"
 import {
   ArrowLeft,
@@ -178,7 +179,7 @@ function ScheduleLink({
     >
       <span className="flex flex-wrap items-center justify-between gap-1">
         <span className="font-extrabold text-primary">
-          {item.requestNumber}
+          {item.requestNumber}<DemoBadge record={item} />
         </span>
         <RequestStatusBadge status={item.status} />
       </span>
@@ -489,7 +490,7 @@ function DailySchedule({
                     href={`/operator/requests/${encodeURIComponent(item.requestNumber)}`}
                     className="font-extrabold text-primary underline-offset-4 hover:underline"
                   >
-                    {item.requestNumber}
+                    {item.requestNumber}<DemoBadge record={item} />
                   </Link>
                   <RequestStatusBadge status={item.status} />
                 </div>
@@ -588,7 +589,7 @@ function UpcomingList({
                   href={`/operator/requests/${encodeURIComponent(item.requestNumber)}`}
                   className="font-extrabold text-primary underline-offset-4 hover:underline"
                 >
-                  {item.requestNumber}
+                  {item.requestNumber}<DemoBadge record={item} />
                 </Link>
                 <p className="mt-1 text-sm font-semibold">
                   {item.customerName}

@@ -9,7 +9,7 @@ const faqs = [
   {
     question: "What kinds of waste can I prepare?",
     answer:
-      "The preview catalogue includes paper, plastic, glass, metal, organic waste and small electronics. Accepted materials will be confirmed when collection services are available.",
+      "Check the waste catalogue for materials and preparation tips. Your booking form lists the categories available to your account.",
   },
   {
     question: "How will collection fees be calculated?",
@@ -19,12 +19,12 @@ const faqs = [
   {
     question: "How will I know if my area is covered?",
     answer:
-      "The pickup request will allow you to select from active service areas. Verified coverage has not been published yet.",
+      "Sign in and open Request Waste Pickup to see the service areas available to your account.",
   },
   {
     question: "Can I request a pickup now?",
     answer:
-      "Online booking is being prepared. You can explore the planned collection process and prepare your materials on this website today.",
+      "Sign in as a customer to request a pickup. Demo accounts use sample areas and prices for practice.",
   },
   {
     question: "What happens after collection?",

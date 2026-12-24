@@ -1,7 +1,9 @@
 "use client"
 
 import type { ReactNode } from "react"
-import { useState, useSyncExternalStore } from "react"
+import { useContext, useState, useSyncExternalStore } from "react"
+import { DashboardData } from "./dashboard-data"
+import { DemoBadge } from "@/components/ui/demo-badge"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
@@ -140,6 +142,7 @@ export function DashboardShell({
   name: string
   role?: AppRole
 }) {
+  const isDemo = useContext(DashboardData)
   const [open, setOpen] = useState(false)
   const pathname = usePathname()
   const dashboardPath =
@@ -248,6 +251,7 @@ export function DashboardShell({
                   : role === "operator"
                     ? "Operator dashboard"
                     : "Customer dashboard"}
+                <DemoBadge record={{ isDemo }} />
               </p>
               <p className="truncate text-base font-extrabold sm:text-lg">
                 {roleLinks.find((link) => link.href === active)?.label ||

@@ -15,6 +15,7 @@ export const adminRequestStatuses = [
 export type AdminRequestStatus = (typeof adminRequestStatuses)[number]
 
 export type AdminRequest = {
+  isDemo?: boolean
   id: string
   requestNumber: string
   customer: { name: string; email?: string }

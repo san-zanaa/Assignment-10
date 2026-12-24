@@ -1,3 +1,4 @@
+import { DemoBadge } from "@/components/ui/demo-badge"
 import { apiErrorMessage } from "@/lib/customer-api"
 import type { Metadata } from "next"
 import Link from "next/link"
@@ -26,7 +27,7 @@ function CustomerDetails({ data }: { data: AdminCustomerDetail }) {
   const statusVariant = customer.status === "ACTIVE" ? "success" : customer.status === "BANNED" ? "danger" : "neutral"
   return <>
     <section className="mt-3 flex flex-wrap items-start justify-between gap-4 rounded-2xl border bg-card p-5 sm:p-7">
-      <div className="flex min-w-0 items-center gap-4"><CustomerAvatar customer={customer} /><div className="min-w-0"><p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Customer account</p><h1 className="mt-1 break-words text-2xl sm:text-3xl">{customer.name || "Unnamed customer"}</h1><p className="mt-1 break-all text-sm text-muted-foreground">{customer.email}</p><Badge variant={statusVariant} className="mt-3">{customer.status === "BANNED" ? "Restricted" : customer.status === "ACTIVE" ? "Active" : "Inactive"}</Badge></div></div>
+      <div className="flex min-w-0 items-center gap-4"><CustomerAvatar customer={customer} /><div className="min-w-0"><p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Customer account</p><h1 className="mt-1 break-words text-2xl sm:text-3xl">{customer.name || "Unnamed customer"}<DemoBadge record={customer} /></h1><p className="mt-1 break-all text-sm text-muted-foreground">{customer.email}</p><Badge variant={statusVariant} className="mt-3">{customer.status === "BANNED" ? "Restricted" : customer.status === "ACTIVE" ? "Active" : "Inactive"}</Badge></div></div>
       <CustomerStatusAction customer={customer} />
     </section>
     <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

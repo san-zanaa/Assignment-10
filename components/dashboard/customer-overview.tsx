@@ -1,3 +1,4 @@
+import { DemoBadge } from "@/components/ui/demo-badge"
 import Image from "next/image"
 import Link from "next/link"
 import {
@@ -86,7 +87,7 @@ function RequestDetails({ request }: { request: CustomerRequest }) {
       </DialogTrigger>
       <DialogContent className="max-h-[85svh] overflow-y-auto">
         <DialogTitle className="break-words">
-          Request {request.requestNumber}
+          Request {request.requestNumber}<DemoBadge record={request} />
         </DialogTitle>
         <DialogDescription>
           Submitted {date.format(new Date(request.createdAt))}
@@ -367,7 +368,7 @@ function RecentRequests({ data }: { data: CustomerOverview }) {
             {data.requests.map((request) => (
               <TableRow key={request.id} className="hover:bg-muted/40">
                 <TableCell className="font-bold whitespace-nowrap">
-                  {request.requestNumber}
+                  {request.requestNumber}<DemoBadge record={request} />
                 </TableCell>
                 <TableCell className="min-w-32">
                   {request.categories
@@ -446,7 +447,10 @@ function PaymentHistory({ data }: { data: CustomerOverview }) {
           <TableBody>
             {data.payments.map((payment) => (
               <TableRow key={payment.id}>
-                <TableCell>{payment.requestNumber || payment.id}</TableCell>
+                <TableCell>
+                  {payment.requestNumber || payment.id}
+                  <DemoBadge record={payment} />
+                </TableCell>
                 <TableCell className="font-bold whitespace-nowrap">
                   {money.format(payment.amount)}
                 </TableCell>

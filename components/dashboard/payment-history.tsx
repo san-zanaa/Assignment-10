@@ -1,3 +1,4 @@
+import { DemoBadge } from "@/components/ui/demo-badge"
 import Link from "next/link"
 import {
   ArrowDownLeft,
@@ -113,6 +114,7 @@ function PaymentDetails({ payment }: { payment: CustomerPaymentRecord }) {
           <dt className="text-muted-foreground">Transaction ID</dt>
           <dd className="mt-1 font-semibold break-all">
             {payment.transactionId}
+            <DemoBadge record={payment} />
           </dd>
         </div>
         <div>
@@ -174,6 +176,7 @@ function PaymentRow({ payment }: { payment: CustomerPaymentRecord }) {
           title={payment.transactionId}
         >
           {payment.transactionId}
+            <DemoBadge record={payment} />
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
           {safeDate(payment.createdAt)}
@@ -213,6 +216,7 @@ function PaymentCard({ payment }: { payment: CustomerPaymentRecord }) {
           </p>
           <p className="mt-1 text-sm font-bold break-all">
             {payment.transactionId}
+            <DemoBadge record={payment} />
           </p>
         </div>
         <PaymentStatusBadge status={payment.status} />

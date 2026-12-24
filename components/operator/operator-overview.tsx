@@ -1,3 +1,4 @@
+import { DemoBadge } from "@/components/ui/demo-badge"
 import Image from "next/image"
 import Link from "next/link"
 import {
@@ -269,7 +270,7 @@ function TodaySchedule({ requests }: { requests: OperatorDashboardRequest[] }) {
                 <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
                   <span className="min-w-0">
                     <span className="block font-extrabold text-primary">
-                      {request.requestNumber}
+                      {request.requestNumber}<DemoBadge record={request} />
                     </span>
                     <span className="mt-1 block text-sm font-semibold">
                       {request.customerName}
@@ -355,7 +356,7 @@ function RecentRequests({
             >
               <div className="min-w-0">
                 <p className="font-extrabold text-primary">
-                  {request.requestNumber}
+                  {request.requestNumber}<DemoBadge record={request} />
                 </p>
                 <p className="mt-1 text-sm font-semibold">
                   {request.customerName}
@@ -465,7 +466,7 @@ function CollectionProgress({
                     href={`/operator/requests/${encodeURIComponent(request.requestNumber)}#recycling-breakdown`}
                     className="font-semibold text-primary underline-offset-4 hover:underline"
                   >
-                    {request.requestNumber}
+                    {request.requestNumber}<DemoBadge record={request} />
                   </Link>
                   <CategoryLines request={request} />
                 </li>

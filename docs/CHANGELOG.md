@@ -1,5 +1,11 @@
 # Changelog
 
+## Demo data
+
+- Added a MongoDB seed with 10 customers, 5 operators, 6 categories, 4 service areas, 35 pickups, 28 simulated payments and 49 processed recycling lines.
+- Connected the public catalog to Express and added record-level demo labels and a separate Admin view for sample data.
+- Verified that rerunning the seed inserts zero documents and preserves pre-existing business records and credentials. Checked authenticated role pages, ownership, live revenue isolation and responsive layouts at 320, 768 and 1440 px.
+
 ## Database persistence and Admin API integration
 
 - Corrected the optional date query contracts for Admin requests, customers, payments and recycling, and preserved active category/area fields in pickup queries and submission validation.

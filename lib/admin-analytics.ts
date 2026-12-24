@@ -2,6 +2,7 @@ import { customerApi, readApiData } from "@/lib/customer-api"
 
 export type AnalyticsFilters = { period: "7d" | "30d" | "90d" | "year" | "custom"; from: string; to: string }
 export type AnalyticsData = {
+  isDemo: boolean
   range: { from: string; to: string }
   overview: { totalCustomers: number; activeCustomers: number; totalOperators: number; activeOperators: number; totalPickupRequests: number; completedPickupRequests: number; pendingPickupRequests: number; totalCollectedWeight: number; totalRecyclableWeight: number; recyclingRate: number; totalVerifiedRevenue: number }
   requests: { byStatus: { status: string; count: number }[]; byCategory: { category: string; requests: number; estimatedWeight: number }[]; byServiceArea: { serviceArea: string; requests: number }[]; trend: { date: string; count: number }[]; outcomes: { completed: number; rejected: number; cancelled: number }; averageCompletionHours: number | null; completionSampleSize: number }

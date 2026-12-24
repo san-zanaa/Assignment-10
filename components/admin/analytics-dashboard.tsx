@@ -37,6 +37,7 @@ export async function AnalyticsDashboard({ filters }: { filters: AnalyticsFilter
   try { data = await getAdminAnalytics(filters) } catch (error) { return <div className="mt-6"><ErrorState title="Analytics could not be loaded" description={apiErrorMessage(error)} action={<Link className={buttonVariants({ variant: "outline" })} href={`/admin/analytics?period=${filters.period}`}>Retry</Link>} /></div> }
   return (
     <div className="mt-6 space-y-5">
+      {data.isDemo && <p className="text-sm font-semibold text-muted-foreground">Demo report. All payments and verification dates are simulated.</p>}
       <Card className="p-4 sm:p-5">
         <form action="/admin/analytics" className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <label><span className="mb-1 block text-xs font-semibold text-muted-foreground">Reporting period</span><Select name="period" defaultValue={filters.period}><option value="7d">Last 7 days</option><option value="30d">Last 30 days</option><option value="90d">Last 90 days</option><option value="year">This year</option><option value="custom">Custom date range</option></Select></label>

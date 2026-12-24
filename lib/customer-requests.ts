@@ -18,6 +18,7 @@ export const requestStatuses: readonly RequestStatus[] = [
 ]
 
 export type ManagedRequest = {
+  isDemo?: boolean
   id: string
   requestNumber: string
   status: RequestStatus

@@ -1,3 +1,4 @@
+import { DemoBadge } from "@/components/ui/demo-badge"
 import Link from "next/link"
 import {
   ArrowLeft,
@@ -132,7 +133,7 @@ function RequestCard({ request }: { request: OperatorAssignedRequest }) {
             className="font-extrabold text-primary underline-offset-4 hover:underline"
             href={`/operator/requests/${encodeURIComponent(request.requestNumber)}`}
           >
-            {request.requestNumber}
+            {request.requestNumber}<DemoBadge record={request} />
           </Link>
           <p className="mt-1 text-sm font-semibold">{request.customer.name}</p>
           <p className="text-xs text-muted-foreground">
@@ -209,7 +210,7 @@ function RequestTable({ requests }: { requests: OperatorAssignedRequest[] }) {
                   className="font-extrabold text-primary underline-offset-4 hover:underline"
                   href={`/operator/requests/${encodeURIComponent(request.requestNumber)}`}
                 >
-                  {request.requestNumber}
+                  {request.requestNumber}<DemoBadge record={request} />
                 </Link>
                 <p className="mt-1 text-xs text-muted-foreground">
                   Created {readableDate(request.createdAt)}

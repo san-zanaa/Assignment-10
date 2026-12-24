@@ -1,5 +1,12 @@
 # Project plan
 
+## Demo data
+
+- [x] Reuse Better Auth and the existing API schemas for the demo seed, with insert-only writes and isolated booking and reporting scopes.
+- [x] Show database-backed public categories, role-specific demo labels and an Admin dataset switch.
+- [x] Check repeat runs, existing record preservation, ownership, payment isolation, recycling, all role pages and responsive layouts.
+- [x] Document local credentials and the seed command in both repositories.
+
 ## Database persistence and Admin API integration
 
 - [x] Audit the actual Better Auth and Express MongoDB configuration, credential linkage, JWT/CORS, every Admin list/detail/mutation path and the existing setup. Identified an unready Express process, blank optional date filters returning 400, and omitted `active` projections preventing valid pickups.

@@ -13,6 +13,7 @@ export type OperatorScheduleFilters = {
 }
 
 export type OperatorScheduleItem = {
+  isDemo?: boolean
   requestNumber: string
   customerName: string
   customerPhone: string

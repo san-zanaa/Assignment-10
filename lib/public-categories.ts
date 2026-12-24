@@ -1,4 +1,9 @@
+import { cache } from "react"
+import { z } from "zod"
+import { apiBaseUrl } from "@/lib/api-base"
+
 export type WasteCategory = {
+  isDemo?: boolean
   slug: string
   name: string
   summary: string
@@ -10,12 +15,10 @@ export type WasteCategory = {
 }
 
 export type CategoryCatalog = {
-  source: "preview" | "live"
   categories: readonly WasteCategory[]
 }
 
-// Phase 2 preview adapter. Replace with the active-category API once it exists.
-const previewCategories: readonly WasteCategory[] = [
+const materialGuides: readonly WasteCategory[] = [
   {
     slug: "paper",
     name: "Paper & cardboard",
@@ -77,12 +80,45 @@ const previewCategories: readonly WasteCategory[] = [
   },
 ]
 
-export async function getPublicCategories(): Promise<CategoryCatalog> {
-  return {
-    source: "preview",
-    categories: previewCategories.filter((category) => category.active),
-  }
-}
+const catalogResponse = z.object({
+  success: z.literal(true),
+  data: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      description: z.string().optional(),
+      pricePerKg: z.number().nonnegative().optional(),
+      isDemo: z.boolean(),
+    })
+  ),
+})
+
+// Local artwork and preparation guides enrich the active database catalog.
+export const getPublicCategories = cache(async (): Promise<CategoryCatalog> => {
+  const response = await fetch(`${apiBaseUrl()}/api/public/categories`, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(10000),
+  })
+  if (!response.ok) throw new Error("Category catalog unavailable")
+  const { data } = catalogResponse.parse(await response.json())
+  const categories = data.map((category) => {
+    const guide = materialGuides.find(
+      (item) => item.name.toLowerCase() === category.name.toLowerCase()
+    )
+    return {
+      ...category,
+      slug: guide?.slug ?? category.id,
+      summary: category.description || guide?.summary || "",
+      illustration: guide?.illustration ?? "/illustrations/step-sort.svg",
+      examples: guide?.examples ?? [],
+      preparation:
+        guide?.preparation ??
+        "Keep materials separate and follow the collection instructions.",
+      active: true,
+    }
+  })
+  return { categories }
+})
 
 export async function getPublicCategory(
   slug: string

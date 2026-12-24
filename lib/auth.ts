@@ -79,10 +79,38 @@ export const auth = betterAuth({
         defaultValue: "customer",
         input: false,
       },
+      isDemo: {
+        type: "boolean",
+        required: false,
+        defaultValue: false,
+        input: false,
+      },
+      demoKey: {
+        type: "string",
+        required: false,
+        input: false,
+        returned: false,
+      },
+      active: {
+        type: "boolean",
+        required: false,
+        defaultValue: true,
+        input: false,
+      },
     },
   },
   hooks: {
     before: createAuthMiddleware(async (context) => {
+      const address =
+        context.path === "/change-email" ? context.body?.newEmail : context.body?.email
+      const email =
+        typeof address === "string" ? address.trim().toLowerCase() : ""
+      const demoEmail = /^demo\.(customer|operator)\.\d{2}@ecocycle\.test$/.exec(email)
+      if (["/sign-up/email", "/change-email"].includes(context.path) && demoEmail) {
+        throw APIError.fromStatus("FORBIDDEN", {
+          message: "This address is reserved for demo accounts.",
+        })
+      }
       if (context.path === "/update-user") {
         const session = await getAuthoritativeSessionFromCtx(context)
         if (session?.user && readRole(session.user) === "operator") {
@@ -94,13 +122,27 @@ export const auth = betterAuth({
       }
       const isAdminPath = context.path.includes("/admin/")
       if (!isAdminPath) return
-      const isOperatorCreation =
-        context.path.endsWith("/admin/create-user") &&
-        context.body?.role === "operator"
-      if (!isOperatorCreation) {
+      const data = context.body?.data
+      const demoCreation =
+        demoEmail &&
+        context.body?.role === demoEmail[1] &&
+        data?.isDemo === true &&
+        data.demoKey === email &&
+        typeof data.active === "boolean" &&
+        Object.keys(data).length === 3 &&
+        typeof context.body?.password === "string" &&
+        context.body.password.length >= 16
+      const regularOperatorCreation =
+        !demoEmail &&
+        context.body?.role === "operator" &&
+        (!data || Object.keys(data).length === 0)
+      if (
+        !context.path.endsWith("/admin/create-user") ||
+        (!regularOperatorCreation && !demoCreation)
+      ) {
         throw APIError.fromStatus("FORBIDDEN", {
           message:
-            "Admin account management is limited to creating operator accounts.",
+            "Admin account management is limited to creating operators and reserved demo accounts.",
         })
       }
       const session = await getAuthoritativeSessionFromCtx(context)

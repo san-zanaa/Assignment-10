@@ -1,3 +1,4 @@
+import { DemoBadge } from "@/components/ui/demo-badge"
 import { apiErrorMessage } from "@/lib/customer-api"
 import Link from "next/link"
 import {
@@ -126,7 +127,7 @@ function RequestCard({ request }: { request: AdminRequest }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <Link href={`/admin/requests/${encodeURIComponent(request.requestNumber)}`} className="font-extrabold text-primary underline-offset-4 hover:underline">
-            {request.requestNumber}
+            {request.requestNumber}<DemoBadge record={request} />
           </Link>
           <p className="mt-1 text-xs text-muted-foreground">Created {readableDate(request.createdAt)}</p>
         </div>
@@ -183,7 +184,7 @@ function RequestTable({ requests }: { requests: AdminRequest[] }) {
           {requests.map((request) => (
             <tr key={request.id} className="border-b last:border-b-0">
               <td className="px-3 py-3 align-top">
-                <Link href={`/admin/requests/${encodeURIComponent(request.requestNumber)}`} className="font-extrabold text-primary underline-offset-4 hover:underline">{request.requestNumber}</Link>
+                <Link href={`/admin/requests/${encodeURIComponent(request.requestNumber)}`} className="font-extrabold text-primary underline-offset-4 hover:underline">{request.requestNumber}<DemoBadge record={request} /></Link>
                 <p className="mt-1 text-xs text-muted-foreground">{paymentBadge(request.paymentStatus)}</p>
               </td>
               <td className="max-w-44 px-3 py-3 align-top">

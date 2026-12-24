@@ -24,7 +24,7 @@ export function AnalyticsExports({ data }: { data: AnalyticsData }) {
     const url = URL.createObjectURL(blob)
     const anchor = document.createElement("a")
     anchor.href = url
-    anchor.download = `ecocycle-${report}-${data.range.from}-to-${data.range.to}.csv`
+    anchor.download = `ecocycle-${data.isDemo ? "demo-" : ""}${report}-${data.range.from}-to-${data.range.to}.csv`
     anchor.click()
     URL.revokeObjectURL(url)
     void label

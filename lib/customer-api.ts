@@ -1,47 +1,9 @@
 import { headers } from "next/headers"
 import { auth } from "@/lib/auth"
+import { ApiRequestError, apiBaseUrl } from "@/lib/api-base"
+import { isAdminDemo } from "@/lib/admin-data"
 
-export class ApiRequestError extends Error {
-  constructor(
-    message: string,
-    readonly status?: number
-  ) {
-    super(message)
-    this.name = "ApiRequestError"
-  }
-}
-
-export function apiErrorMessage(
-  error: unknown,
-  fallback = "The request could not be completed. Please try again."
-) {
-  return error instanceof ApiRequestError ? error.message : fallback
-}
-
-function apiBaseUrl() {
-  const configured = process.env.API_URL || process.env.NEXT_PUBLIC_API_URL
-  if (!configured && process.env.NODE_ENV === "production") {
-    throw new ApiRequestError(
-      "The API address is missing. Configure API_URL or NEXT_PUBLIC_API_URL."
-    )
-  }
-  try {
-    const url = new URL(configured || "http://localhost:5000")
-    if (
-      !["http:", "https:"].includes(url.protocol) ||
-      url.username ||
-      url.password ||
-      url.search ||
-      url.hash
-    )
-      throw new Error()
-    return url.href.replace(/\/+$/, "")
-  } catch {
-    throw new ApiRequestError(
-      "The API address is invalid. Check API_URL or NEXT_PUBLIC_API_URL."
-    )
-  }
-}
+export { ApiRequestError, apiErrorMessage } from "@/lib/api-base"
 
 export async function customerApi(path: string, init?: RequestInit) {
   const apiUrl = apiBaseUrl()
@@ -71,6 +33,9 @@ export async function customerApi(path: string, init?: RequestInit) {
   }
   const requestHeaders = new Headers(init?.headers)
   requestHeaders.set("Authorization", `Bearer ${token}`)
+  if (path.startsWith("/api/admin/") && (await isAdminDemo())) {
+    requestHeaders.set("x-ecocycle-data", "demo")
+  }
   try {
     return await fetch(`${apiUrl}${path}`, {
       ...init,
