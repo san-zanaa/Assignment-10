@@ -97,10 +97,15 @@ export function UniversalPickupRequestProvider({
     setLoading(true)
     setLoadError("")
     setOptions(null)
-    const result = await loadPickupOptionsForDialog()
-    if (result.success) setOptions(result.data)
-    else setLoadError(result.message)
-    setLoading(false)
+    try {
+      const result = await loadPickupOptionsForDialog()
+      if (result.success) setOptions(result.data)
+      else setLoadError(result.message)
+    } catch {
+      setLoadError("The pickup service could not be reached. Check your connection and try again.")
+    } finally {
+      setLoading(false)
+    }
   }, [])
 
   const openPickupRequest = useCallback(async () => {
@@ -206,7 +211,7 @@ export function UniversalPickupRequestProvider({
                 </AlertTitle>
                 <p className="mt-1 text-sm">
                   {!options.categories.length
-                    ? "The collection team needs to publish categories with approved rates before you can request a pickup."
+                    ? "No collection fees have been approved for the available service areas. Check again after the collection team publishes a fee."
                     : "The collection team needs to confirm coverage before you can choose a pickup location."}
                 </p>
                 <Button type="button" variant="outline" className="mt-3" onClick={() => void loadOptions()}>

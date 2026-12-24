@@ -136,11 +136,13 @@ function responseError(
   }
   if (status >= 500)
     return new ApiRequestError(
-      "The backend could not complete the request (HTTP " +
-        status +
-        "). Please retry.",
+      message && message !== "Internal server error"
+        ? message
+        : "The backend could not complete the request (HTTP " + status + "). Please retry.",
       status
     )
+  if (message && result?.success === false)
+    return new ApiRequestError(message, status)
   return new ApiRequestError(
     "The backend returned an unexpected response. Check the API address and response format.",
     status

@@ -11,6 +11,7 @@ import { MongoClient, ObjectId } from "mongodb"
 // Each run uses a new database on the supplied test cluster. No reset or drop.
 const source = process.env.E2E_MONGODB_URI
 const serviceAreasOnly = process.argv.includes("--service-areas")
+const categoryFlow = process.argv.includes("--category-flow")
 if (!source)
   throw new Error("Set E2E_MONGODB_URI to a test replica set connection.")
 const database = "ecocycle_e2e_" + randomBytes(8).toString("hex")
@@ -49,6 +50,14 @@ const sessions = []
 let failureMode = ""
 let stage = "startup"
 const proxy = createServer(async (req, res) => {
+  if (req.url === "/api/customer/pickup-options" && failureMode === "invalid-options") {
+    res.setHeader("Content-Type", "application/json")
+    return res.end(JSON.stringify({ success: true, data: { categories: [] } }))
+  }
+  if (req.url === "/api/customer/pickup-options" && failureMode === "options-error") {
+    res.writeHead(503, { "content-type": "application/json" })
+    return res.end(JSON.stringify({ success: false, message: "Database unavailable" }))
+  }
   if (failureMode === "disconnect") return res.destroy()
   if (failureMode === "delay") await wait(2500)
   try {
@@ -1020,23 +1029,36 @@ try {
   ])
   await ready(api + "/ready")
   await ready(origin + "/login")
-  const actors = await checkAccounts()
-  const booking = await checkPickup(actors)
-  if (!serviceAreasOnly) {
-    await checkDemo(actors, booking)
-    await checkFailures(actors)
-  }
-  if (process.env.E2E_BROWSER) {
-    stage = "browser"
-    await checkBrowser({
-      serviceAreasOnly,
-      origin,
-      env: { ...env, E2E_OPERATOR_PASSWORD: operator.password },
-      db,
-      date,
-      operatorId: actors.op.id,
-      auth,
+  if (categoryFlow) {
+    stage = "category browser"
+    await promisify(execFile)(process.execPath, ["seed-admin.js"], {
+      cwd: server, env, timeout: 45000,
     })
+    await auth("sign-up/email", first)
+    await db.collection("serviceAreas").insertOne({ name: "Test area", active: true, isDemo: false })
+    await checkBrowser({
+      origin, env, db, date, auth, customer: first,
+      setFailureMode: (mode) => { failureMode = mode },
+    })
+  } else {
+    const actors = await checkAccounts()
+    const booking = await checkPickup(actors)
+    if (!serviceAreasOnly) {
+      await checkDemo(actors, booking)
+      await checkFailures(actors)
+    }
+    if (process.env.E2E_BROWSER) {
+      stage = "browser"
+      await checkBrowser({
+        serviceAreasOnly,
+        origin,
+        env: { ...env, E2E_OPERATOR_PASSWORD: operator.password },
+        db,
+        date,
+        operatorId: actors.op.id,
+        auth,
+      })
+    }
   }
 } catch (error) {
   console.error(
@@ -1045,7 +1067,7 @@ try {
     error.name,
     error.code || "",
     error.name === "AssertionError" ||
-      stage === "browser" ||
+      stage.includes("browser") ||
       error.message?.startsWith("Service unavailable")
       ? error.message
       : "",

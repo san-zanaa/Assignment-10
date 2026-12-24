@@ -12,12 +12,11 @@ import { Select } from "@/components/ui/select"
 import { createWasteCategory, setWasteCategoryActive, updateWasteCategory } from "@/app/admin/categories/actions"
 import type { AdminWasteCategory } from "@/lib/admin-categories"
 
-function CategoryFields({ category, includeStatus = false }: { category?: AdminWasteCategory; includeStatus?: boolean }) {
+function CategoryFields({ category }: { category?: AdminWasteCategory }) {
   return <>
     <label className="grid gap-1.5 text-sm font-semibold">Category name<Input name="name" required minLength={2} maxLength={100} defaultValue={category?.name} placeholder="e.g. Glass" /></label>
     <label className="grid gap-1.5 text-sm font-semibold">Description<textarea name="description" required minLength={10} maxLength={1000} defaultValue={category?.description} rows={3} placeholder="Describe accepted material and preparation." className="min-h-24 rounded-lg border bg-background px-3 py-2 text-sm font-normal" /></label>
     <label className="grid gap-1.5 text-sm font-semibold">Collection fee (BDT/kg)<Input name="pricePerKg" type="number" min="0" max="100000" step="0.01" required defaultValue={category?.pricePerKg ?? ""} placeholder="0.00" /></label>
-    {includeStatus && <label className="flex min-h-11 items-center gap-3 rounded-lg border px-3 text-sm font-semibold"><input type="checkbox" name="active" defaultChecked className="size-4 accent-primary" />Active for new pickup requests</label>}
   </>
 }
 
@@ -35,8 +34,8 @@ export function CreateCategoryForm({ needsSetup, templates }: {
     const form = new FormData(formElement)
     const pricePerKg = Number(form.get("pricePerKg"))
     startTransition(async () => {
-      const result = await createWasteCategory({ name: String(form.get("name") || ""), description: String(form.get("description") || ""), pricePerKg, active: form.get("active") === "on" })
-      setMessage(result.message)
+      const result = await createWasteCategory({ name: String(form.get("name") || ""), description: String(form.get("description") || ""), pricePerKg, active: false })
+      setMessage(result.success ? "Category saved as inactive. Review the fee below to publish it." : result.message)
       setSuccess(result.success)
       if (result.success) { formElement.reset(); router.refresh() }
     })
@@ -47,7 +46,7 @@ export function CreateCategoryForm({ needsSetup, templates }: {
       {needsSetup && (
         <Alert variant="warning" className="mt-3">
           <AlertTitle>Live pickups need an active waste category</AlertTitle>
-          <p>Activate an existing category below or add a material with its approved collection fee.</p>
+          <p>Choose Approve fee beside a pending material below, review its BDT/kg rate, then select Approve and activate. You can also add a new category and publish its fee.</p>
         </Alert>
       )}
       <form onSubmit={submit} className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4 xl:items-end">
@@ -67,7 +66,7 @@ export function CreateCategoryForm({ needsSetup, templates }: {
             </Select>
           </label>
         )}
-        <CategoryFields includeStatus />
+        <CategoryFields />
         <Button type="submit" disabled={pending}>{pending ? "Creating…" : <><Plus aria-hidden="true" /> Add category</>}</Button>
         {message && <p role="status" className={`text-sm ${success ? "text-primary" : "text-destructive"} sm:col-span-2 xl:col-span-4`}>{message}</p>}
       </form>
@@ -97,18 +96,18 @@ export function CategoryStatusAction({ category }: { category: AdminWasteCategor
   const [pending, startTransition] = useTransition()
   const [message, setMessage] = useState("")
   const nextActive = !category.active
-  const approve = nextActive && Boolean(category.serviceAreaId)
+  const approve = nextActive && category.pricePerKg !== null && !category.isDemo
   const approvedPrice = approve ? category.pricePerKg ?? undefined : undefined
   return (
     <Dialog onOpenChange={() => setMessage("")}>
       <DialogTrigger className={buttonVariants({ variant: category.active ? "outline" : "secondary", size: "sm" })}>
-        {approve && category.pendingApproval ? "Approve fee" : nextActive ? "Activate" : "Deactivate"}
+        {approve ? "Approve fee" : nextActive ? "Activate" : "Deactivate"}
       </DialogTrigger>
       <DialogContent>
         <DialogTitle>{approve ? "Approve collection fee?" : nextActive ? "Activate category?" : "Deactivate category?"}</DialogTitle>
         <DialogDescription>
           {approve
-            ? `Approve ${category.pricePerKg} BDT/kg for ${category.name} in ${category.areaName}. Customers can book this material at that rate.`
+            ? `Approve ${category.pricePerKg} BDT/kg for ${category.name}${category.areaName ? " in " + category.areaName : ""}. Customers can book this material at that rate.`
             : nextActive
               ? "Customers will be able to select this category for new pickup requests."
               : "New pickups will exclude this category. Existing requests keep their saved prices."}

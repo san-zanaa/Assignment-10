@@ -14,6 +14,8 @@ export async function checkBrowser({
   date,
   operatorId,
   auth,
+  customer,
+  setFailureMode,
 }) {
   const edge =
     process.env.E2E_BROWSER ||
@@ -99,7 +101,8 @@ export async function checkBrowser({
         if (await evaluate(condition)) return
         await wait(250)
       }
-      throw new Error(label)
+      const dialog = await evaluate("document.querySelector('[role=dialog]')?.innerText.slice(0, 240) ?? 'No open dialog'")
+      throw new Error(label + " (" + step + ") " + dialog)
     }
     async function open(path, text) {
       step = path
@@ -180,6 +183,89 @@ export async function checkBrowser({
       deviceScaleFactor: 1,
       mobile: false,
     })
+    if (customer) {
+      await send("Emulation.setDeviceMetricsOverride", {
+        width: 1440, height: 900, deviceScaleFactor: 1, mobile: false,
+      })
+      const name = "Collection workflow fixture"
+      const categories = db.collection("categories")
+      const row = `[...document.querySelectorAll("tr")].find(el => el.innerText.includes("${name}"))`
+      const rowAction = async (label) => {
+        const button = `[...(${row})?.querySelectorAll("button") ?? []].find(el => el.innerText.trim() === "${label}")`
+        await until(`Boolean(${button})`, "Missing category action " + label)
+        await evaluate(button + ".click()")
+      }
+      const openAdmin = async () => {
+        await signIn(env.ADMIN_EMAIL, env.ADMIN_PASSWORD, "/admin/dashboard")
+        await open("/admin/categories", "Create a waste category")
+      }
+      const openPickup = async () => {
+        await signIn(customer.email, customer.password, "/dashboard")
+        await until("!!document.querySelector('#overview button')", "Pickup trigger missing")
+        await wait(600)
+        await evaluate("document.querySelector('#overview button').click()")
+      }
+      await openAdmin()
+      await fill('input[name="name"]', name)
+      await fill('textarea[name="description"]', "Material for isolated pickup verification.")
+      await fill('input[name="pricePerKg"]', "12.50")
+      await click("Add category")
+      await until(`Boolean(${row})`, "Draft category did not appear")
+      const draft = await categories.findOne({ name, isDemo: false })
+      assert.equal(draft.active, false)
+      assert.equal(draft.pricePerKg, 12.5)
+      await signOut()
+      await openPickup()
+      await until("document.body.innerText.includes('No waste categories are available for pickup')", "Draft was visible to customer")
+      setFailureMode("invalid-options")
+      await click("Check availability again")
+      await until("document.body.innerText.includes('incomplete or invalid options')", "Malformed API response was not flagged")
+      setFailureMode("options-error")
+      await click("Retry loading options")
+      await until("document.body.innerText.includes('backend database is not ready')", "Database error was not shown")
+      setFailureMode("")
+      await click("Retry loading options")
+      await until("document.body.innerText.includes('No waste categories are available for pickup')", "Retry failed")
+      await signOut()
+      await openAdmin()
+      await rowAction("Approve fee")
+      await click("Approve and activate")
+      await until(`(${row})?.innerText.includes('Deactivate')`, "Publication failed")
+      assert.equal((await categories.findOne({ _id: draft._id })).active, true)
+      await signOut()
+      await openPickup()
+      await until("!!document.querySelector('#category-0')", "Published category missing")
+      const categoryId = String(draft._id)
+      assert.deepEqual(await evaluate("Array.from(document.querySelector('#category-0').options, o => o.value)"), ["", categoryId])
+      await fill("#category-0", categoryId)
+      await fill("#weight-0", "2")
+      await fill("#phone", "01700000000")
+      await fill("#serviceAreaId", String((await db.collection("serviceAreas").findOne({ active: true }))._id))
+      await fill("#address", "House 12, test collection area")
+      await fill("#preferredDate", date)
+      await fill("#preferredTime", "10:30")
+      await click("Review request")
+      await until("document.body.innerText.includes('Confirm & Submit Request')", "Review could not be reached")
+      await click("Confirm & Submit Request")
+      await until("document.body.innerText.includes('Pickup request submitted!')", "Request was not submitted")
+      const saved = await db.collection("collectionRequests").findOne({ "categories.categoryId": categoryId })
+      assert.equal(saved.estimatedFee, 25)
+      await signOut()
+      await openAdmin()
+      await rowAction("Edit")
+      await fill('[role=dialog] input[name="pricePerKg"]', "15")
+      await click("Save changes")
+      await until(`(${row})?.innerText.includes('15.00')`, "Fee edit did not appear")
+      assert.equal((await categories.findOne({ _id: draft._id })).pricePerKg, 15)
+      await rowAction("Deactivate")
+      await click("Confirm deactivation")
+      await until(`(${row})?.innerText.includes('Approve fee')`, "Deactivation failed")
+      assert.equal((await categories.findOne({ _id: draft._id })).active, false)
+      assert.equal((await db.collection("collectionRequests").findOne({ _id: saved._id })).estimatedFee, 25)
+      await signOut()
+      console.log("PASS Admin category creation, approval, edit and deactivation, customer retries and MongoDB pickup persistence")
+      return
+    }
     const email = "browser@example.test"
     const password = randomBytes(32).toString("base64url")
     await open("/", "Request a pickup")

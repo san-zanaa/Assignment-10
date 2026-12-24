@@ -1,7 +1,8 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
-import { customerApi } from "@/lib/customer-api"
+import { apiErrorMessage, customerApi, readApiData } from "@/lib/customer-api"
+import { z } from "zod"
 import { getSessionUser } from "@/lib/session"
 import { readRole } from "@/lib/roles"
 import type { PickupEstimate, PickupOptions, PickupResult } from "@/lib/pickup-types"
@@ -30,18 +31,33 @@ export type PickupOptionsResult =
   | { success: true; data: PickupOptions }
   | { success: false; message: string }
 
+const pickupOptionsSchema = z.object({
+  categories: z.array(z.object({
+    id: z.string().min(1),
+    name: z.string().trim().min(1),
+    description: z.string().optional(),
+    pricePerKg: z.number().nonnegative(),
+    serviceAreaId: z.string().min(1).optional(),
+  })),
+  serviceAreas: z.array(z.object({ id: z.string().min(1), name: z.string().trim().min(1) })),
+  currency: z.literal("BDT"),
+  maxCategories: z.number().int().positive(),
+  maxWeight: z.number().positive(),
+  minDate: z.iso.date(),
+})
+
 export async function loadPickupOptionsForDialog(): Promise<PickupOptionsResult> {
-  const user = await getSessionUser()
-  if (!user || readRole(user) !== "customer")
-    return { success: false, message: "Sign in with your customer account to request a pickup." }
   try {
+    const user = await getSessionUser()
+    if (!user || readRole(user) !== "customer")
+      return { success: false, message: "Sign in with your customer account to request a pickup." }
     const response = await customerApi("/api/customer/pickup-options")
-    const result = await response.json() as { success: boolean; message?: string; data?: PickupOptions }
-    if (!response.ok || !result.success || !result.data)
-      return { success: false, message: result.message || "Pickup options are unavailable. Please retry." }
+    const result = pickupOptionsSchema.safeParse(await readApiData<unknown>(response))
+    if (!result.success)
+      return { success: false, message: "The pickup API returned incomplete or invalid options. Please retry." }
     return { success: true, data: result.data }
-  } catch {
-    return { success: false, message: "We couldn't load the current waste categories and service areas. Please retry." }
+  } catch (error) {
+    return { success: false, message: apiErrorMessage(error, "We couldn't load pickup options. Please retry.") }
   }
 }
 
