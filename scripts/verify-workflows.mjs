@@ -204,6 +204,7 @@ const otherOperator = {
 const users = db.collection("user")
 const requests = db.collection("collectionRequests")
 const payments = db.collection("payments")
+const notifications = db.collection("notifications")
 
 async function checkAccounts() {
   stage = "accounts"
@@ -217,6 +218,14 @@ async function checkAccounts() {
   assert.equal(registered.data.user.role, "customer")
   await auth("sign-out", {}, registered.cookie)
   const customer = await login(first.email, first.password, "customer")
+  const registrationNotice = await notifications.findOne({
+    recipientId: new ObjectId(admin.id),
+    recipientRole: "admin",
+    isDemo: false,
+    type: "CUSTOMER_REGISTERED",
+    eventKey: "customer-registered:" + registered.data.user.id,
+  })
+  assert.ok(registrationNotice, "Admin receives a notice after customer registration")
   for (const role of ["admin", "operator"]) {
     const email = role + "-signup@example.test"
     const response = await authRequest("sign-up/email", {
@@ -552,6 +561,38 @@ async function checkPickup({ admin, customer, other, op, otherOp }) {
     (await call(admin, "/admin/analytics")).overview.totalCollectedWeight,
     6.25
   )
+  const customerNotices = await call(customer, "/customer/notifications?page=1&pageSize=50")
+  const adminNotices = await call(admin, "/admin/notifications?page=1&pageSize=50")
+  const operatorNotices = await call(op, "/operator/notifications?page=1&pageSize=50")
+  assert.ok(customerNotices.notifications.some((item) => item.type === "REQUEST_SUBMITTED" && item.relatedRequestNumber === number))
+  assert.ok(customerNotices.notifications.some((item) => item.type === "REQUEST_APPROVED" && item.relatedRequestNumber === number))
+  assert.ok(customerNotices.notifications.some((item) => item.type === "OPERATOR_ASSIGNED" && item.relatedRequestNumber === number))
+  assert.ok(customerNotices.notifications.some((item) => item.type === "COLLECTION_COMPLETED" && item.relatedRequestNumber === number))
+  assert.ok(adminNotices.notifications.some((item) => item.type === "REQUEST_SUBMITTED" && item.relatedRequestNumber === number))
+  assert.ok(adminNotices.notifications.some((item) => item.type === "COLLECTION_COMPLETED" && item.relatedRequestNumber === number))
+  assert.ok(operatorNotices.notifications.some((item) => ["OPERATOR_ASSIGNED", "OPERATOR_ASSIGNMENT_CHANGED"].includes(item.type) && item.relatedRequestNumber === number))
+  assert.equal((await call(customer, "/customer/notifications/unread-count")).unreadCount, customerNotices.unreadCount)
+  await call(null, "/customer/notifications", 401)
+  await call(admin, "/customer/notifications", 403)
+  await call(customer, "/admin/notifications", 403)
+  const submissionNotice = await notifications.findOne({
+    recipientId: new ObjectId(customer.id), recipientRole: "customer",
+    type: "REQUEST_SUBMITTED", relatedRequestNumber: number,
+  })
+  assert.ok(submissionNotice)
+  await call(other, `/customer/notifications/${submissionNotice._id}/read`, 404, {}, "PATCH")
+  const onePage = await call(customer, "/customer/notifications?page=1&pageSize=1")
+  assert.equal(onePage.pageSize, 1)
+  assert.ok(onePage.total > 1)
+  await call(customer, `/customer/notifications/${submissionNotice._id}/read`, 200, {}, "PATCH")
+  assert.equal((await notifications.findOne({ _id: submissionNotice._id })).isRead, true)
+  const markedAll = await call(customer, "/customer/notifications/read-all", 200, {}, "PATCH")
+  assert.ok(markedAll.updatedCount > 0)
+  const countAfterRead = await call(customer, "/customer/notifications/unread-count")
+  assert.equal(countAfterRead.unreadCount, 0)
+  await call(customer, `/customer/notifications/${submissionNotice._id}`, 200, undefined, "DELETE")
+  await call(customer, `/customer/notifications/not-an-id/read`, 400, {}, "PATCH")
+  await page(customer, "/dashboard/notifications", "Notifications", "Pickup")
   assert.equal(
     (await call(customer, "/customer/payments")).summary.totalPayments,
     0
@@ -631,6 +672,15 @@ async function checkDemo({ admin, customer, op }, { booking, number }) {
     env.DEMO_OPERATOR_PASSWORD,
     "operator"
   )
+  const demoCustomerNotices = await call(owner, "/customer/notifications?page=1&pageSize=50")
+  const demoOperatorNotices = await call(worker, "/operator/notifications?page=1&pageSize=50")
+  const demoAdminNotices = await call(demo, "/admin/notifications?page=1&pageSize=50")
+  assert.ok(demoCustomerNotices.notifications.some((item) => item.isDemo && item.relatedRequestNumber === "ECO-DEMO-33"))
+  assert.ok(demoOperatorNotices.notifications.some((item) => item.isDemo && item.relatedRequestNumber === "ECO-DEMO-33"))
+  assert.ok(demoAdminNotices.notifications.some((item) => item.isDemo && item.relatedRequestNumber === "ECO-DEMO-33"))
+  const demoNotificationCount = await notifications.countDocuments({ isDemo: true })
+  await promisify(execFile)(process.execPath, ["seed-demo.js"], { cwd: server, env, timeout: 120000 })
+  assert.equal(await notifications.countDocuments({ isDemo: true }), demoNotificationCount)
   const paid = "ECO-DEMO-33"
   const request = "/operator/requests/" + paid
   const payment = await payments.findOne({ requestNumber: paid })
