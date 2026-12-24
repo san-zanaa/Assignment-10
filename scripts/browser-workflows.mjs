@@ -7,6 +7,7 @@ import { setTimeout as wait } from "node:timers/promises"
 import { randomBytes } from "node:crypto"
 
 export async function checkBrowser({
+  serviceAreasOnly,
   origin,
   env,
   db,
@@ -256,11 +257,12 @@ export async function checkBrowser({
       "document.querySelector('#category-0').options[1].value"
     )
     const areaId = String(
-      (await db.collection("serviceAreas").findOne({ isDemo: false }))._id
+      (await db.collection("serviceAreas").findOne({ isDemo: false, kind: "area", active: true }))._id
     )
     await fill("#category-0", categoryId)
     await fill("#weight-0", "3.5")
     await fill("#phone", "01000000002")
+    assert.deepEqual(await evaluate("Array.from(document.querySelector('#serviceAreaId').options, option => option.value)"), ["", areaId])
     await fill("#serviceAreaId", areaId)
     await fill("#address", "House 12, Mirpur, Dhaka")
     await fill("#preferredDate", date)
@@ -311,6 +313,7 @@ export async function checkBrowser({
     )
     await signOut()
     console.log("PASS customer dialog, validation, review/edit, MongoDB persistence, My Requests and responsive layouts")
+    if (serviceAreasOnly) return
     await signIn(env.ADMIN_EMAIL, env.ADMIN_PASSWORD, "/admin/dashboard")
     await open("/admin/requests/" + number, "Approve")
     await click("Approve")

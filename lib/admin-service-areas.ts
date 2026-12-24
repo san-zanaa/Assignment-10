@@ -4,7 +4,13 @@ export type AdminServiceArea = {
   isDemo?: boolean
   id: string
   name: string
+  kind: "city" | "zone" | "area"
+  parentId?: string
+  parentName?: string
+  pathName: string
   active: boolean
+  parentsOperational: boolean
+  operational: boolean
   createdAt?: string
   updatedAt?: string
   totalPickupRequests: number
@@ -13,6 +19,7 @@ export type ServiceAreaFilters = { search: string; status: "ALL" | "ACTIVE" | "I
 export type ServiceAreaList = {
   stats: { totalServiceAreas: number; activeServiceAreas: number; inactiveServiceAreas: number; areasWithPickupRequests: number }
   areas: AdminServiceArea[]
+  parentOptions: AdminServiceArea[]
   total: number
   page: number
   pageSize: number

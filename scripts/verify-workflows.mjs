@@ -10,6 +10,7 @@ import { MongoClient, ObjectId } from "mongodb"
 
 // Each run uses a new database on the supplied test cluster. No reset or drop.
 const source = process.env.E2E_MONGODB_URI
+const serviceAreasOnly = process.argv.includes("--service-areas")
 if (!source)
   throw new Error("Set E2E_MONGODB_URI to a test replica set connection.")
 const database = "ecocycle_e2e_" + randomBytes(8).toString("hex")
@@ -299,12 +300,15 @@ async function checkAccounts() {
     headers: { cookie: customer.cookie },
     redirect: "manual",
   })
-  assert.equal(pickupRedirect.status, 307, "Legacy pickup route redirects")
-  assert.equal(
-    pickupRedirect.headers.get("location"),
-    "/dashboard?openPickupRequest=1",
-    "Legacy pickup route opens the shared dialog on the customer dashboard"
-  )
+  // Next.js can send the redirect in the streamed HTML after the shell.
+  const destination = "/dashboard?openPickupRequest=1"
+  if (pickupRedirect.status === 200) {
+    const html = await pickupRedirect.text()
+    assert.ok(html.includes("NEXT_REDIRECT") && html.includes(destination))
+  } else {
+    assert.equal(pickupRedirect.status, 307, "Legacy pickup route redirects")
+    assert.equal(pickupRedirect.headers.get("location"), destination)
+  }
   await page(customer, "/dashboard/my-requests/UNKNOWN", "Request not found")
   await page(op, "/operator/requests/UNKNOWN", "Assigned request not found")
   await call(customer, "/customer/requests/%24invalid", 400)
@@ -360,13 +364,30 @@ async function checkPickup({ admin, customer, other, op, otherOp }) {
     name: "Glass",
     pricePerKg: 5,
   })
-  const area = await call(admin, "/admin/service-areas", 201, {
-    name: "Mirpur",
-    active: true,
+  const locations = db.collection("serviceAreas")
+  const seed = () => promisify(execFile)(process.execPath, ["seed-bangladesh-service-areas.js"], {
+    cwd: server, env, timeout: 90000,
   })
-  const areaPath = "/admin/service-areas/" + area.id
+  await seed()
+  assert.equal(await locations.countDocuments({ active: false }), 58)
+  const city = await locations.findOne({ kind: "city", name: "Dhaka" })
+  const zone = await locations.findOne({ kind: "zone", name: "Mirpur", parentId: city._id })
+  const area = await locations.findOne({ kind: "area", name: "Mirpur 6–14", parentId: zone._id })
+  const statusPath = (record) => "/admin/service-areas/" + record._id + "/status"
+  const activate = { active: true, verified: true }
+  await patch(customer, statusPath(city), activate, 403)
+  await patch(admin, statusPath(zone), activate, 400)
+  await patch(admin, statusPath(city), activate)
+  await patch(admin, statusPath(zone), activate)
+  await patch(admin, statusPath(area), { active: true }, 400)
+  await patch(admin, statusPath(area), activate)
+  const areaPath = "/admin/service-areas/" + area._id
   const categoryPath = "/admin/categories/" + paper.id
   await patch(admin, areaPath, { name: "Mirpur 10" })
+  await seed()
+  assert.equal(await locations.countDocuments(), 58)
+  assert.equal((await locations.findOne({ _id: area._id })).name, "Mirpur 10")
+  await page(admin, "/admin/service-areas?search=Mirpur", "Mirpur 10")
   const booking = {
     categories: [
       { categoryId: paper.id, estimatedWeight: 2.5 },
@@ -374,7 +395,7 @@ async function checkPickup({ admin, customer, other, op, otherOp }) {
     ],
     contactName: "Updated Customer",
     phone: "01000000001",
-    serviceAreaId: area.id,
+    serviceAreaId: String(area._id),
     address: "House 8, Mirpur 10, Dhaka",
     preferredDate: date,
     preferredTime: "09:30",
@@ -390,7 +411,11 @@ async function checkPickup({ admin, customer, other, op, otherOp }) {
   await submit({ ...booking, preferredDate: "2020-01-01" }, 400)
   await patch(admin, areaPath + "/status", { active: false })
   await submit(booking, 422)
-  await patch(admin, areaPath + "/status", { active: true })
+  await patch(admin, areaPath + "/status", activate)
+  await patch(admin, statusPath(zone), { active: false })
+  assert.deepEqual((await call(customer, "/customer/pickup-options")).serviceAreas, [])
+  await submit(booking, 422)
+  await patch(admin, statusPath(zone), activate)
   await patch(admin, categoryPath + "/status", { active: false })
   await submit(booking, 422)
   await patch(admin, categoryPath + "/status", { active: true })
@@ -399,8 +424,11 @@ async function checkPickup({ admin, customer, other, op, otherOp }) {
     "/customer/pickup-options"
   )
   assert.equal(options.categories.length, 2)
-  assert.equal(options.serviceAreas[0].name, "Mirpur 10")
+  assert.deepEqual(options.serviceAreas, [{ id: String(area._id), name: "Dhaka > Mirpur > Mirpur 10" }])
   const original = await submit(booking)
+  assert.equal((await requests.findOne({ requestNumber: original.requestNumber })).pickup.serviceAreaName, options.serviceAreas[0].name)
+  console.log("PASS Bangladesh import, Admin verification, parent availability, customer selection and pickup persistence")
+  if (serviceAreasOnly) return
   const number = original.requestNumber
   const mine = "/customer/requests/" + number
   const manage = "/admin/requests/" + number
@@ -901,11 +929,14 @@ try {
   await ready(origin + "/login")
   const actors = await checkAccounts()
   const booking = await checkPickup(actors)
-  await checkDemo(actors, booking)
-  await checkFailures(actors)
+  if (!serviceAreasOnly) {
+    await checkDemo(actors, booking)
+    await checkFailures(actors)
+  }
   if (process.env.E2E_BROWSER) {
     stage = "browser"
     await checkBrowser({
+      serviceAreasOnly,
       origin,
       env: { ...env, E2E_OPERATOR_PASSWORD: operator.password },
       db,

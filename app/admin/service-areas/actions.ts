@@ -7,7 +7,12 @@ import { getSessionUser } from "@/lib/session"
 import { readRole } from "@/lib/roles"
 
 const idSchema = z.string().trim().min(1).max(100).regex(/^[A-Za-z0-9_-]+$/)
-const createSchema = z.object({ name: z.string().trim().min(2).max(100), active: z.boolean() }).strict()
+const createSchema = z.object({
+  name: z.string().trim().min(2).max(100),
+  active: z.literal(false).default(false),
+  kind: z.enum(["city", "zone", "area"]).default("area"),
+  parentId: idSchema.optional(),
+}).strict()
 const updateSchema = z.object({ name: z.string().trim().min(2).max(100) }).strict()
 type Result = { success: boolean; message: string }
 
@@ -18,7 +23,7 @@ async function save(method: "POST" | "PATCH", path: string, body: unknown): Prom
     const response = await customerApi(path, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
     await assertApiSuccess(response)
     revalidatePath("/admin/service-areas")
-    revalidatePath("/dashboard/request-pickup")
+    revalidatePath("/dashboard")
     revalidatePath("/admin/requests")
     return { success: true, message: method === "POST" ? "Service area created." : "Service area updated." }
   } catch (error) {
@@ -38,8 +43,8 @@ export async function updateServiceArea(id: string, input: unknown): Promise<Res
   if (!parsed.success) return { success: false, message: "Enter a service area name." }
   return save("PATCH", `/api/admin/service-areas/${encodeURIComponent(parsedId.data)}`, parsed.data)
 }
-export async function setServiceAreaActive(id: string, active: boolean): Promise<Result> {
+export async function setServiceAreaActive(id: string, active: boolean, verified: boolean): Promise<Result> {
   const parsedId = idSchema.safeParse(id)
   if (!parsedId.success || typeof active !== "boolean") return { success: false, message: "Choose a valid service area status." }
-  return save("PATCH", `/api/admin/service-areas/${encodeURIComponent(parsedId.data)}/status`, { active })
+  return save("PATCH", `/api/admin/service-areas/${encodeURIComponent(parsedId.data)}/status`, { active, verified })
 }
