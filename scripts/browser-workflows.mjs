@@ -181,7 +181,14 @@ export async function checkBrowser({
     })
     const email = "browser@example.test"
     const password = randomBytes(32).toString("base64url")
-    await open("/register", "Confirm password")
+    await open("/", "Request a pickup")
+    await click("Request a pickup")
+    await until(
+      "location.pathname === '/login' && new URLSearchParams(location.search).has('returnTo')",
+      "Anonymous pickup action starts the login flow"
+    )
+    await evaluate("[...document.querySelectorAll('a')].find(link => link.textContent.includes('Create an account')).click()")
+    await until("location.pathname === '/register' && !!document.querySelector('#name')", "Pickup signup redirect")
     await until("!!document.querySelector('#name')", "Registration form")
     await submit("#name")
     await until(
@@ -194,9 +201,10 @@ export async function checkBrowser({
     await fill("#confirm-password", password)
     await submit("#name")
     await until(
-      "location.pathname==='/dashboard' && document.body?.innerText.includes('Browser')",
-      "Registration redirect"
+      "location.pathname==='/' && !!document.querySelector('[role=dialog] #category-0')",
+      "Signup returns to the original page and opens the pickup dialog"
     )
+    await evaluate("document.querySelector('[role=dialog] button[aria-label=\"Close dialog\"]').click()")
     await signOut()
     await signIn(email, password, "/dashboard")
     await open("/dashboard/profile", "Full name")
@@ -206,11 +214,23 @@ export async function checkBrowser({
       "document.body?.innerText.includes('Your profile was updated')",
       "Customer profile"
     )
-    await open("/dashboard", "Request a Pickup")
-    await click("New Pickup Request")
+    await open("/waste-categories", "Explore waste materials")
+    await click("Request a pickup")
     await until(
       "!!document.querySelector('[role=dialog] #category-0')",
-      "Pickup request dialog and category field"
+      "Waste Categories CTA opens the shared pickup dialog"
+    )
+    await evaluate("document.querySelector('[role=dialog] button[aria-label=\"Close dialog\"]').click()")
+    await open("/dashboard", "New Pickup Request")
+    await evaluate("document.querySelector('#overview button').click()")
+    await until(
+      "!!document.querySelector('[role=dialog] #category-0')",
+      "Dashboard CTA opens the shared pickup dialog"
+    )
+    assert.equal(
+      await evaluate("!document.querySelector('#pickup') && !document.body.innerText.includes('Request waste pickup')"),
+      true,
+      "Customer dashboard no longer has a separate pickup card"
     )
     assert.equal(
       await evaluate("!!document.querySelector('[role=dialog] #address') && !!document.querySelector('[role=dialog] #serviceAreaId') && !!document.querySelector('[role=dialog] #weight-0') && !!document.querySelector('[role=dialog] #preferredDate') && !!document.querySelector('[role=dialog] #preferredTime') && !!document.querySelector('[role=dialog] #instructions')"),

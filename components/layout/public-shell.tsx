@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import { PublicNavbar } from "./public-navbar"
 import { PublicFooter } from "./public-footer"
 import type { NavigationLink } from "./navigation"
+import { UniversalPickupRequestProvider } from "@/components/pickup/universal-pickup-request"
 
 const publicLinks: readonly NavigationLink[] = [
   { href: "/", label: "Home" },
@@ -14,7 +15,8 @@ const register = { href: "/register", label: "Register" }
 
 export function PublicShell({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-svh flex-col">
+    <UniversalPickupRequestProvider>
+    <div className="public-site flex min-h-svh flex-col">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-3 focus:text-primary-foreground"
@@ -43,7 +45,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
             links: [
               { href: "/services#pickup", label: "Waste Collection" },
               { href: "/waste-categories", label: "Recycling" },
-              { href: "/register?intent=pickup", label: "Pickup Request" },
+              { href: "#pickup-request", label: "Pickup Request", action: "pickup" },
               { href: "/services#how-it-works", label: "Waste Management" },
             ],
           },
@@ -55,5 +57,6 @@ export function PublicShell({ children }: { children: ReactNode }) {
         ]}
       />
     </div>
+    </UniversalPickupRequestProvider>
   )
 }

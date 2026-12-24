@@ -4,9 +4,9 @@ import { RoleGate } from "@/components/auth/role-gate"
 import { DashboardShell } from "@/components/layout/dashboard-shell"
 import {
   CustomerOverviewData,
+  CustomerProfileCard,
   DashboardDataLoading,
   DashboardWelcomePanel,
-  PickupAndProfile,
 } from "@/components/dashboard/customer-overview"
 import { readPage } from "@/lib/customer-dashboard"
 
@@ -30,7 +30,6 @@ export default async function CustomerDashboardPage({
       {(user) => (
         <DashboardShell name={user.name}>
           <DashboardWelcomePanel name={user.name.split(/\s+/)[0] || "there"} />
-          <PickupAndProfile name={user.name} email={user.email} />
           <Suspense
             key={`${requestsPage}-${paymentsPage}`}
             fallback={<DashboardDataLoading />}
@@ -40,6 +39,7 @@ export default async function CustomerDashboardPage({
               paymentsPage={paymentsPage}
             />
           </Suspense>
+          <CustomerProfileCard name={user.name} email={user.email} />
         </DashboardShell>
       )}
     </RoleGate>

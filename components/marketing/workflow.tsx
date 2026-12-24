@@ -1,5 +1,6 @@
 import Image from "next/image"
 import { SectionHeading } from "./section-heading"
+import { UniversalPickupRequestTrigger } from "@/components/pickup/universal-pickup-request"
 
 const steps = [
   {
@@ -69,6 +70,11 @@ export function Workflow() {
             </li>
           ))}
         </ol>
+        <div className="mt-8 flex justify-center">
+          <UniversalPickupRequestTrigger size="lg">
+            Request a pickup
+          </UniversalPickupRequestTrigger>
+        </div>
       </div>
     </section>
   )

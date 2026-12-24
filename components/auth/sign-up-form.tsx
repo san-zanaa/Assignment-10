@@ -52,7 +52,7 @@ function mapSignUpError(error: SignUpError): string {
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MIN_PASSWORD_LENGTH = 8
 
-export function SignUpForm() {
+export function SignUpForm({ returnTo }: { returnTo?: string }) {
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -113,7 +113,7 @@ export function SignUpForm() {
         setFormError("We could not confirm your customer account. Please sign in again.")
         return
       }
-      window.location.replace(ROLE_DASHBOARD[role])
+      window.location.replace(returnTo || ROLE_DASHBOARD[role])
     } catch {
       setFormError(
         "We could not reach the account service. Check your connection and try again."
@@ -304,7 +304,7 @@ export function SignUpForm() {
         <p className="mt-6 text-center text-sm text-muted-foreground">
           Already have an account?{" "}
           <Link
-            href="/login"
+          href={returnTo ? `/login?returnTo=${encodeURIComponent(returnTo)}` : "/login"}
             className="font-bold text-primary underline-offset-4 hover:underline"
           >
             Sign in

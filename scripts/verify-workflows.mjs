@@ -295,10 +295,15 @@ async function checkAccounts() {
   const initial = await call(customer, "/customer/dashboard")
   assert.equal(initial.totalRequests, 0)
   await page(customer, "/dashboard/my-requests", "No pickup requests yet")
-  await page(
-    customer,
-    "/dashboard/request-pickup",
-    "Pickup booking is currently unavailable"
+  const pickupRedirect = await fetch(origin + "/dashboard/request-pickup", {
+    headers: { cookie: customer.cookie },
+    redirect: "manual",
+  })
+  assert.equal(pickupRedirect.status, 307, "Legacy pickup route redirects")
+  assert.equal(
+    pickupRedirect.headers.get("location"),
+    "/dashboard?openPickupRequest=1",
+    "Legacy pickup route opens the shared dialog on the customer dashboard"
   )
   await page(customer, "/dashboard/my-requests/UNKNOWN", "Request not found")
   await page(op, "/operator/requests/UNKNOWN", "Assigned request not found")
@@ -844,20 +849,6 @@ async function checkDemo({ admin, customer, op }, { booking, number }) {
 
 async function checkFailures({ customer, other }) {
   stage = "failures"
-  failureMode = "delay"
-  await page(
-    customer,
-    "/dashboard/request-pickup",
-    "Loading pickup options",
-    "Waste category"
-  )
-  failureMode = "disconnect"
-  await page(
-    customer,
-    "/dashboard/request-pickup",
-    "Pickup options unavailable",
-    "Retry"
-  )
   await page(
     customer,
     "/dashboard/my-requests",

@@ -3,6 +3,7 @@ import { ArrowRight, Sprout } from "lucide-react"
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { HeroScene } from "./hero-scene"
+import { UniversalPickupRequestTrigger } from "@/components/pickup/universal-pickup-request"
 
 export function Hero() {
   return (
@@ -23,16 +24,15 @@ export function Hero() {
             sort your materials, arrange collection and follow their journey to
             recycling.
           </p>
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Link
-              href="/register?intent=pickup"
+          <div className="mt-8 flex flex-wrap items-center gap-3 max-[420px]:grid max-[420px]:grid-cols-1">
+            <UniversalPickupRequestTrigger
+              size="lg"
               className={cn(
-                buttonVariants({ size: "lg" }),
                 "gap-2 bg-forest text-warm-white hover:bg-forest/90 focus-visible:outline-forest"
               )}
             >
               Request a pickup <ArrowRight aria-hidden="true" />
-            </Link>
+            </UniversalPickupRequestTrigger>
             <Link
               href="/services"
               className={cn(

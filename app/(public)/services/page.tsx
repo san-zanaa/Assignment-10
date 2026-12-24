@@ -1,7 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { ArrowRight, CheckCircle2 } from "lucide-react"
-import { buttonVariants } from "@/components/ui/button"
 import {
   PageIntro,
   SectionHeading,
@@ -10,6 +9,7 @@ import { CategorySection } from "@/components/marketing/category-section"
 import { Workflow } from "@/components/marketing/workflow"
 import { ServiceAreas, FinalCTA } from "@/components/marketing/story-sections"
 import { FAQ } from "@/components/marketing/faq"
+import { UniversalPickupRequestTrigger } from "@/components/pickup/universal-pickup-request"
 
 export const metadata: Metadata = { title: "Services | Smart Waste" }
 
@@ -46,12 +46,9 @@ export default function ServicesPage() {
                 </li>
               ))}
             </ul>
-            <Link
-              href="/register?intent=pickup"
-              className={buttonVariants({ className: "mt-6" })}
-            >
+            <UniversalPickupRequestTrigger className="mt-6">
               Request a pickup <ArrowRight aria-hidden="true" />
-            </Link>
+            </UniversalPickupRequestTrigger>
           </div>
         </div>
       </section>

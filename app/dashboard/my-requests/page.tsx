@@ -1,10 +1,9 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
-import Link from "next/link"
 import { Plus, ClipboardList } from "lucide-react"
 import { RoleGate } from "@/components/auth/role-gate"
 import { DashboardShell } from "@/components/layout/dashboard-shell"
-import { buttonVariants } from "@/components/ui/button"
+import { UniversalPickupRequestTrigger } from "@/components/pickup/universal-pickup-request"
 import {
   MyRequestsContent,
   RequestsLoading,
@@ -36,12 +35,9 @@ export default async function MyRequestsPage({
                 </p>
               </div>
             </div>
-            <Link
-              href="/dashboard/request-pickup"
-              className={buttonVariants({ size: "lg" })}
-            >
+            <UniversalPickupRequestTrigger size="lg">
               <Plus aria-hidden="true" /> New pickup request
-            </Link>
+            </UniversalPickupRequestTrigger>
           </section>
           <Suspense key={requestQuery(filters)} fallback={<RequestsLoading />}>
             <MyRequestsContent filters={filters} />

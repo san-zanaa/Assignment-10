@@ -10,6 +10,7 @@ import { getPublicCategories } from "@/lib/public-categories"
 import { cn } from "@/lib/utils"
 import { SectionHeading } from "./section-heading"
 import { RetryCategories } from "./retry-categories"
+import { UniversalPickupRequestTrigger } from "@/components/pickup/universal-pickup-request"
 
 const categoryGrid = "grid gap-4 sm:gap-5 lg:grid-cols-3 lg:gap-6"
 const priceFormatter = new Intl.NumberFormat("en-BD", {
@@ -154,6 +155,11 @@ export function CategorySection({
         <Suspense fallback={<CategorySkeleton compact={compact} />}>
           <CategoryList compact={compact} />
         </Suspense>
+        <div className="mt-7 flex justify-center sm:mt-9">
+          <UniversalPickupRequestTrigger size="lg">
+            Request a pickup
+          </UniversalPickupRequestTrigger>
+        </div>
       </div>
     </section>
   )

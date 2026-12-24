@@ -12,8 +12,12 @@ import {
 } from "lucide-react"
 import { Brand } from "./brand"
 import type { NavigationLink } from "./navigation"
+import { UniversalPickupRequestTrigger } from "@/components/pickup/universal-pickup-request"
 
-type FooterGroup = { title: string; links: readonly NavigationLink[] }
+type FooterGroup = {
+  title: string
+  links: readonly (NavigationLink & { action?: "pickup" })[]
+}
 type Contact = { label: string; value: string; href?: string; icon?: LucideIcon }
 
 const footerLink =
@@ -171,11 +175,21 @@ export function PublicFooter({
                 {title}
               </h2>
               <ul className="grid">
-                {links.map(({ href, label }) => (
+                {links.map(({ href, label, action }) => (
                   <li key={href}>
-                    <Link href={href} className={footerLink}>
-                      {label}
-                    </Link>
+                    {action === "pickup" ? (
+                      <UniversalPickupRequestTrigger
+                        variant="ghost"
+                        size="sm"
+                        className={`${footerLink} px-0 font-medium`}
+                      >
+                        {label}
+                      </UniversalPickupRequestTrigger>
+                    ) : (
+                      <Link href={href} className={footerLink}>
+                        {label}
+                      </Link>
+                    )}
                   </li>
                 ))}
               </ul>

@@ -5,12 +5,19 @@ import { Recycle } from "lucide-react"
 import { SignInForm } from "@/components/auth/sign-in-form"
 import { ROLE_DASHBOARD } from "@/lib/roles"
 import { getSessionRole } from "@/lib/session"
+import { safePostAuthPath } from "@/lib/auth-return"
 
 export const metadata: Metadata = { title: "Sign in | EcoCycle" }
 
-export default async function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ returnTo?: string | string[] }>
+}) {
+  const query = await searchParams
+  const returnTo = safePostAuthPath(query.returnTo)
   const role = await getSessionRole()
-  if (role) redirect(ROLE_DASHBOARD[role])
+  if (role) redirect(role === "customer" && returnTo ? returnTo : ROLE_DASHBOARD[role])
 
   return (
     <section className="bg-background">
@@ -42,7 +49,7 @@ export default async function LoginPage() {
           </div>
 
           <div className="flex min-w-0 items-center justify-center px-5 py-8 sm:px-12 sm:py-12 lg:px-10 xl:px-16">
-            <SignInForm />
+            <SignInForm returnTo={returnTo ?? undefined} />
           </div>
         </div>
       </div>

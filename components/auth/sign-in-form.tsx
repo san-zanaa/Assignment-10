@@ -52,7 +52,7 @@ function mapSignInError(error: SignInError): string {
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-export function SignInForm() {
+export function SignInForm({ returnTo }: { returnTo?: string }) {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
@@ -121,7 +121,9 @@ export function SignInForm() {
         )
         return
       }
-      window.location.replace(ROLE_DASHBOARD[role])
+      window.location.replace(
+        role === "customer" && returnTo ? returnTo : ROLE_DASHBOARD[role]
+      )
     } catch {
       setFormError(
         "We could not reach the sign-in service. Check your connection and try again."
@@ -268,7 +270,7 @@ export function SignInForm() {
       <p className="mt-7 border-t pt-6 text-center text-sm text-muted-foreground">
         Don&apos;t have an account?{" "}
         <Link
-          href="/register"
+          href={returnTo ? `/register?returnTo=${encodeURIComponent(returnTo)}` : "/register"}
           className="font-bold text-primary underline-offset-4 hover:underline"
         >
           Create an account

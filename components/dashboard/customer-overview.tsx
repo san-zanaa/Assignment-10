@@ -2,14 +2,12 @@ import { DemoBadge } from "@/components/ui/demo-badge"
 import Image from "next/image"
 import Link from "next/link"
 import {
-  ArrowDown,
   ArrowRight,
   CalendarClock,
   CheckCircle2,
   ClipboardList,
   Leaf,
   Recycle,
-  Truck,
   Wallet,
 } from "lucide-react"
 import { Card } from "@/components/ui/card"
@@ -38,7 +36,7 @@ import {
   type RequestStatus,
 } from "@/lib/customer-dashboard"
 import { cn } from "@/lib/utils"
-import { PickupRequestDialog } from "@/components/dashboard/pickup-request-dialog"
+import { UniversalPickupRequestTrigger } from "@/components/pickup/universal-pickup-request"
 
 const money = new Intl.NumberFormat("en-BD", {
   style: "currency",
@@ -152,15 +150,14 @@ export function DashboardWelcomePanel({ name }: { name: string }) {
           Manage your collections, keep track of payments and see how your waste
           is recovered.
         </p>
-        <a
-          href="/dashboard/request-pickup"
+        <UniversalPickupRequestTrigger
+          size="lg"
           className={cn(
-            buttonVariants({ size: "lg" }),
             "mt-6 h-auto min-h-12 bg-lime px-4 py-3 whitespace-normal text-ink hover:bg-mint focus-visible:outline-lime"
           )}
         >
-          Request a Waste Pickup <ArrowRight aria-hidden="true" />
-        </a>
+          New Pickup Request <ArrowRight aria-hidden="true" />
+        </UniversalPickupRequestTrigger>
       </div>
       <div className="relative h-36 overflow-hidden bg-mint sm:h-44 lg:h-auto">
         <Image
@@ -238,12 +235,6 @@ function Metrics({ data }: { data: CustomerOverview }) {
 export function QuickActions() {
   const actions = [
     {
-      href: "/dashboard/request-pickup",
-      title: "Request a Waste Pickup",
-      description: "Prepare for your next collection",
-      icon: Truck,
-    },
-    {
       href: "#requests",
       title: "Track My Requests",
       description: "Check your collection progress",
@@ -261,7 +252,7 @@ export function QuickActions() {
       <h2 id="quick-actions-heading" className="text-xl">
         Quick actions
       </h2>
-      <div className="grid gap-3 md:grid-cols-3">
+      <div className="grid gap-3 md:grid-cols-2">
         {actions.map(({ href, title, description, icon: Icon }) => (
           <a
             key={href}
@@ -402,12 +393,9 @@ function RecentRequests({ data }: { data: CustomerOverview }) {
               : "Your pickup requests and collection updates will appear here."
           }
           action={
-            <a
-              href="/dashboard/request-pickup"
-              className={buttonVariants({ variant: "outline" })}
-            >
-              Explore pickup options <ArrowDown aria-hidden="true" />
-            </a>
+            <UniversalPickupRequestTrigger variant="outline">
+              New Pickup Request <ArrowRight aria-hidden="true" />
+            </UniversalPickupRequestTrigger>
           }
           className="py-8"
         />
@@ -565,7 +553,7 @@ function RecyclingImpact({ data }: { data: CustomerOverview }) {
   )
 }
 
-export function PickupAndProfile({
+export function CustomerProfileCard({
   name,
   email,
 }: {
@@ -573,36 +561,23 @@ export function PickupAndProfile({
   email: string
 }) {
   return (
-    <div className="grid gap-4 xl:grid-cols-2">
-      <section id="pickup" className="rounded-xl border bg-card p-5 sm:p-6">
-        <h2 className="text-xl">Request a Pickup</h2>
-        <p className="mt-3 text-sm text-muted-foreground">
-          Check available waste categories and service areas before submitting a
-          pickup request.
-        </p>
-        <PickupRequestDialog customerName={name} />
-      </section>
-      <section
-        id="profile"
-        className="min-w-0 rounded-xl border bg-card p-5 sm:p-6"
-      >
-        <h2 className="text-xl">Your profile</h2>
-        <dl className="mt-4 grid gap-3 text-sm">
-          <div>
-            <dt className="text-muted-foreground">Full name</dt>
-            <dd className="mt-1 font-semibold break-words">{name}</dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">Email address</dt>
-            <dd className="mt-1 font-semibold break-all">{email}</dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">Account type</dt>
-            <dd className="mt-1 font-semibold">Customer</dd>
-          </div>
-        </dl>
-      </section>
-    </div>
+    <section id="profile" className="min-w-0 rounded-xl border bg-card p-5 sm:p-6">
+      <h2 className="text-xl">Your profile</h2>
+      <dl className="mt-4 grid gap-3 text-sm">
+        <div>
+          <dt className="text-muted-foreground">Full name</dt>
+          <dd className="mt-1 font-semibold break-words">{name}</dd>
+        </div>
+        <div>
+          <dt className="text-muted-foreground">Email address</dt>
+          <dd className="mt-1 font-semibold break-all">{email}</dd>
+        </div>
+        <div>
+          <dt className="text-muted-foreground">Account type</dt>
+          <dd className="mt-1 font-semibold">Customer</dd>
+        </div>
+      </dl>
+    </section>
   )
 }
 

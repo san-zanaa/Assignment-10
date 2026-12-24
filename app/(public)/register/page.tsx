@@ -4,12 +4,19 @@ import { redirect } from "next/navigation"
 import { SignUpForm } from "@/components/auth/sign-up-form"
 import { ROLE_DASHBOARD } from "@/lib/roles"
 import { getSessionRole } from "@/lib/session"
+import { safePostAuthPath } from "@/lib/auth-return"
 
 export const metadata: Metadata = { title: "Create account | Smart Waste" }
 
-export default async function RegisterPage() {
+export default async function RegisterPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ returnTo?: string | string[] }>
+}) {
+  const query = await searchParams
+  const returnTo = safePostAuthPath(query.returnTo)
   const role = await getSessionRole()
-  if (role) redirect(ROLE_DASHBOARD[role])
+  if (role) redirect(role === "customer" && returnTo ? returnTo : ROLE_DASHBOARD[role])
 
   return (
     <section className="relative isolate overflow-hidden bg-cream">
@@ -37,7 +44,7 @@ export default async function RegisterPage() {
       <div className="page-container relative grid gap-8 py-10 sm:py-14 lg:min-h-[calc(100svh-5rem)] lg:grid-cols-2 lg:items-center lg:gap-16 lg:py-16">
         <div aria-hidden="true" className="hidden lg:block" />
         <div className="mx-auto w-full max-w-md lg:mx-0 lg:justify-self-end">
-          <SignUpForm />
+          <SignUpForm returnTo={returnTo ?? undefined} />
         </div>
       </div>
 

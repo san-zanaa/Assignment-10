@@ -6,7 +6,7 @@ import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react"
 import { getPublicCategory } from "@/lib/public-categories"
 import { DemoBadge } from "@/components/ui/demo-badge"
 import { buttonVariants } from "@/components/ui/button"
-import { FinalCTA } from "@/components/marketing/story-sections"
+import { UniversalPickupRequestTrigger } from "@/components/pickup/universal-pickup-request"
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -78,17 +78,13 @@ export default async function CategoryDetailPage({ params }: Props) {
                   This sample category is available for demo pickups.
                 </p>
               )}
-              <Link
-                href={"/register?intent=pickup&category=" + category.slug}
-                className={buttonVariants({ className: "mt-6" })}
-              >
+              <UniversalPickupRequestTrigger className="mt-6">
                 Request a pickup <ArrowRight aria-hidden="true" />
-              </Link>
+              </UniversalPickupRequestTrigger>
             </div>
           </div>
         </div>
       </section>
-      <FinalCTA />
     </>
   )
 }

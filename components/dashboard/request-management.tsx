@@ -16,6 +16,7 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
 import { buttonVariants } from "@/components/ui/button"
+import { UniversalPickupRequestTrigger } from "@/components/pickup/universal-pickup-request"
 import { Input } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states"
@@ -552,12 +553,9 @@ export async function MyRequestsContent({
                     Clear filters
                   </Link>
                 ) : (
-                  <Link
-                    href="/dashboard/request-pickup"
-                    className={buttonVariants()}
-                  >
+                  <UniversalPickupRequestTrigger>
                     <Plus aria-hidden="true" /> Request a pickup
-                  </Link>
+                  </UniversalPickupRequestTrigger>
                 )
               }
             />

@@ -38,13 +38,18 @@ import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { ROLE_LABEL, type AppRole } from "@/lib/roles"
 import { NotificationBell } from "@/components/notifications/notification-bell"
+import {
+  UniversalPickupRequestProvider,
+  UniversalPickupRequestTrigger,
+} from "@/components/pickup/universal-pickup-request"
 
 const links = [
   { href: "#overview", label: "Overview", icon: LayoutGrid },
   {
-    href: "/dashboard/request-pickup",
-    label: "Request Waste Pickup",
+    href: "#new-pickup-request",
+    label: "New Pickup Request",
     icon: Truck,
+    pickupAction: true,
   },
   { href: "/dashboard/my-requests", label: "My Requests", icon: ClipboardList },
   {
@@ -111,26 +116,37 @@ function DashboardNavigation({
   return (
     <nav aria-label="Dashboard navigation">
       <ul className="grid gap-1.5">
-        {links.map(({ href, label, icon: Icon }) => (
+        {links.map(({ href, label, icon: Icon, pickupAction }) => (
           <li key={href}>
-            <a
-              href={
-                href.startsWith("#") && !overviewPage
-                  ? `${dashboardPath}${href}`
-                  : href
-              }
-              onClick={() => onSelect(href)}
-              aria-current={active === href ? "location" : undefined}
-              className={cn(
-                "flex min-h-12 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-sidebar-ring",
-                active === href
-                  ? "bg-sidebar-primary text-sidebar-primary-foreground"
-                  : "text-mint hover:bg-sidebar-border hover:text-warm-white"
-              )}
-            >
-              <Icon aria-hidden="true" className="size-5 shrink-0" />
-              {label}
-            </a>
+            {pickupAction ? (
+              <UniversalPickupRequestTrigger
+                variant="ghost"
+                className="flex min-h-12 w-full justify-start gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold text-mint hover:bg-sidebar-border hover:text-warm-white focus-visible:outline-sidebar-ring"
+                onClick={() => onSelect(href)}
+              >
+                <Icon aria-hidden="true" className="size-5 shrink-0" />
+                {label}
+              </UniversalPickupRequestTrigger>
+            ) : (
+              <a
+                href={
+                  href.startsWith("#") && !overviewPage
+                    ? `${dashboardPath}${href}`
+                    : href
+                }
+                onClick={() => onSelect(href)}
+                aria-current={active === href ? "location" : undefined}
+                className={cn(
+                  "flex min-h-12 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-sidebar-ring",
+                  active === href
+                    ? "bg-sidebar-primary text-sidebar-primary-foreground"
+                    : "text-mint hover:bg-sidebar-border hover:text-warm-white"
+                )}
+              >
+                <Icon aria-hidden="true" className="size-5 shrink-0" />
+                {label}
+              </a>
+            )}
           </li>
         ))}
       </ul>
@@ -216,6 +232,7 @@ export function DashboardShell({
   )
 
   return (
+    <UniversalPickupRequestProvider>
     <div className="min-h-svh bg-background lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)] xl:grid-cols-[17rem_minmax(0,1fr)]">
       <a
         href="#main-content"
@@ -302,5 +319,6 @@ export function DashboardShell({
         </main>
       </div>
     </div>
+    </UniversalPickupRequestProvider>
   )
 }

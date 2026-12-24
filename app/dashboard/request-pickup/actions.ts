@@ -6,6 +6,26 @@ import { getSessionUser } from "@/lib/session"
 import { readRole } from "@/lib/roles"
 import type { PickupEstimate, PickupOptions, PickupResult } from "@/lib/pickup-types"
 
+export type PickupDialogAccess =
+  | { status: "customer"; name: string }
+  | { status: "anonymous" }
+  | { status: "forbidden"; destination: string }
+
+export async function getPickupDialogAccess(): Promise<PickupDialogAccess> {
+  const user = await getSessionUser()
+  if (!user) return { status: "anonymous" }
+  const role = readRole(user)
+  if (role !== "customer") {
+    if (!role) return { status: "anonymous" }
+    return {
+      status: "forbidden",
+      destination:
+        role === "admin" ? "/admin/dashboard" : "/operator/dashboard",
+    }
+  }
+  return { status: "customer", name: user.name }
+}
+
 export type PickupOptionsResult =
   | { success: true; data: PickupOptions }
   | { success: false; message: string }
