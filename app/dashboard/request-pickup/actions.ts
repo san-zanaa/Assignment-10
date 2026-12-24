@@ -25,6 +25,10 @@ export async function submitPickupRequest(
     const result = (await response.json()) as PickupResult
     if (response.ok && result.success) {
       revalidatePath("/dashboard")
+      revalidatePath("/dashboard/my-requests")
+      revalidatePath("/admin/dashboard")
+      revalidatePath("/admin/requests")
+      revalidatePath("/admin/analytics")
       return result
     }
     if ([400, 409, 422].includes(response.status) && !result.success) {

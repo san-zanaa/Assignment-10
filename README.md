@@ -19,6 +19,12 @@ The first Customer and Operator share a pickup with one material still awaiting 
 
 A **DEMO** badge identifies sample records. Public category cards use the active database catalog and show demo prices when a live category is unavailable. Real bookings use live service areas and prices. Demo bookings, assignments, payment summaries and exports stay separate from live records. No payment gateway is called.
 
+## Connected workflow checks
+
+Install dependencies in both sibling repositories and run `npm run build` in the frontend. Set `E2E_MONGODB_URI` in the test process to a MongoDB replica set connection with permission to create a test database. For browser checks, also set `E2E_BROWSER` to the Edge or Chromium executable. Run `npm run test:e2e` from the frontend. The harness starts its own Next.js and Express processes, creates temporary credentials, and checks authentication, authorization, booking, collection, payment reads, recycling and reports. It uses a new `ecocycle_e2e_*` database per run and leaves those fixtures in place for inspection. The existing database is excluded.
+
+See [Workflow verification](docs/WORKFLOW-VERIFICATION.md) for results and the payment limitation.
+
 ## Next.js setup
 
 This is a Next.js template with shadcn/ui.

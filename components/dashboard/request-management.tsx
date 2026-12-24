@@ -789,6 +789,12 @@ function RequestDetails({ request }: { request: RequestDetail }) {
                 ["Service area", pickup.serviceAreaName],
                 ["Preferred pickup date", displayDate(pickup.preferredDate)],
                 ["Preferred time (Bangladesh)", pickup.preferredTime],
+                ...(pickup.scheduledDate
+                  ? [
+                      ["Scheduled pickup date", displayDate(pickup.scheduledDate)],
+                      ["Scheduled time (Bangladesh)", pickup.scheduledTime],
+                    ]
+                  : []),
                 ["Pickup address", pickup.address],
                 ["Additional instructions", pickup.instructions || "None"],
               ].map(([name, value]) => (

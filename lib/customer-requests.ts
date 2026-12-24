@@ -42,6 +42,8 @@ export type ManagedRequest = {
     serviceAreaName?: string
     preferredDate?: string
     preferredTime?: string
+    scheduledDate?: string
+    scheduledTime?: string
     contactName?: string
     phone?: string
     instructions?: string

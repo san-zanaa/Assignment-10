@@ -1,5 +1,12 @@
 # Project plan
 
+## Connected workflow verification
+
+- [x] Exercise all three roles using Better Auth, Express and isolated MongoDB records.
+- [x] Verify request ownership, scheduling, saved pricing, collection, exceptions, payment reads and recycling. Compare reports with persisted records.
+- [x] Check invalid input, expired sessions, missing records, slow responses and network recovery.
+- [ ] Verify the payment gateway and the full lifecycle on one new request once a verified payment endpoint exists. See [workflow verification](WORKFLOW-VERIFICATION.md).
+
 ## Demo data
 
 - [x] Reuse Better Auth and the existing API schemas for the demo seed, with insert-only writes and isolated booking and reporting scopes.

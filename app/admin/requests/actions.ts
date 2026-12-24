@@ -62,10 +62,17 @@ export async function runAdminRequestAction(
       }
     )
     await assertApiSuccess(response)
+    revalidatePath("/admin/dashboard")
+    revalidatePath("/admin/analytics")
     revalidatePath("/admin/requests")
+    revalidatePath("/operator/dashboard")
+    revalidatePath("/operator/requests")
+    revalidatePath("/operator/schedule")
+    revalidatePath(`/operator/requests/${requestNumber}`)
     revalidatePath(`/admin/requests/${requestNumber}`)
     revalidatePath(`/dashboard/my-requests/${requestNumber}`)
     revalidatePath("/dashboard/my-requests")
+    revalidatePath("/dashboard")
     return {
       success: true,
       message:

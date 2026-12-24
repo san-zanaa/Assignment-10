@@ -35,6 +35,14 @@ export async function cancelMyRequest(
     }
     if (response.ok && result.success) {
       revalidatePath("/dashboard")
+      revalidatePath("/admin/dashboard")
+      revalidatePath("/admin/requests")
+      revalidatePath(`/admin/requests/${requestNumber}`)
+      revalidatePath("/admin/analytics")
+      revalidatePath("/operator/dashboard")
+      revalidatePath("/operator/requests")
+      revalidatePath("/operator/schedule")
+      revalidatePath(`/operator/requests/${requestNumber}`)
       revalidatePath("/dashboard/my-requests")
       revalidatePath(`/dashboard/my-requests/${requestNumber}`)
       return {

@@ -215,7 +215,7 @@ export async function OperatorRequestDetail({
 
   const request = result.request
   const pickup = request.pickup
-  const phoneHref = telephoneHref(request.customer.phone)
+  const phoneHref = request.isDemo ? null : telephoneHref(request.customer.phone)
   return (
     <div className="space-y-5">
       <DetailNavigation history={history} />

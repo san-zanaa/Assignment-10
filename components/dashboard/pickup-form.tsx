@@ -266,7 +266,7 @@ function Confirmation({ result }: { result: PickupConfirmation }) {
       </div>
       <div className="mt-6 flex flex-wrap justify-center gap-3">
         <Link
-          href="/dashboard#requests"
+          href="/dashboard/my-requests"
           className={buttonVariants({ size: "lg" })}
         >
           View my requests <ArrowRight aria-hidden="true" />
@@ -823,7 +823,7 @@ export function PickupForm({
                 {error}
                 {locked && (
                   <Link
-                    href="/dashboard#requests"
+                    href="/dashboard/my-requests"
                     className="mt-2 block w-fit font-bold underline"
                   >
                     Check my requests

@@ -14,6 +14,11 @@ import { getSessionUser } from "@/lib/session"
 import { readRole } from "@/lib/roles"
 
 function revalidatePickup(requestNumber: string) {
+  revalidatePath("/admin/dashboard")
+  revalidatePath("/admin/requests")
+  revalidatePath(`/admin/requests/${requestNumber}`)
+  revalidatePath("/admin/analytics")
+  revalidatePath("/admin/recycling")
   revalidatePath("/operator/dashboard")
   revalidatePath("/operator/requests")
   revalidatePath(`/operator/requests/${requestNumber}`)
@@ -58,11 +63,6 @@ export async function saveAssignedPickupWeights(
     const result = await recordAssignedOperatorWeights(requestNumber, weights)
     if (result.success) {
       revalidatePickup(requestNumber)
-      revalidatePath("/admin/dashboard")
-      revalidatePath("/admin/requests")
-      revalidatePath(`/admin/requests/${requestNumber}`)
-      revalidatePath("/admin/analytics")
-      revalidatePath("/admin/recycling")
     }
     return result
   } catch {
@@ -93,14 +93,9 @@ export async function saveAssignedPickupRecycling(
       revalidatePickup(requestNumber)
       revalidatePath("/operator/recycling")
       revalidatePath("/dashboard/recycling-impact")
-      revalidatePath("/admin/dashboard")
-      revalidatePath("/admin/requests")
-      revalidatePath(`/admin/requests/${requestNumber}`)
-      revalidatePath("/admin/recycling")
       revalidatePath(
         `/admin/recycling/${requestNumber}/${breakdown.categoryIndex}`
       )
-      revalidatePath("/admin/analytics")
     }
     return result
   } catch {

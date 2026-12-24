@@ -1,0 +1,357 @@
+import assert from "node:assert/strict"
+import { spawn } from "node:child_process"
+import { mkdtempSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { setTimeout as wait } from "node:timers/promises"
+import { randomBytes } from "node:crypto"
+
+export async function checkBrowser({
+  origin,
+  env,
+  db,
+  date,
+  operatorId,
+  auth,
+}) {
+  const edge =
+    process.env.E2E_BROWSER ||
+    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
+  const profile = mkdtempSync(join(tmpdir(), "ecocycle-browser-"))
+  const browser = spawn(
+    edge,
+    [
+      "--headless=new",
+      "--disable-gpu",
+      "--no-first-run",
+      "--remote-debugging-port=0",
+      "--user-data-dir=" + profile,
+      "about:blank",
+    ],
+    { windowsHide: true, stdio: "ignore" }
+  )
+  let ws
+  try {
+    const { readFile } = await import("node:fs/promises")
+    let targets
+    for (let i = 0; i < 60; i++) {
+      try {
+        const port = (
+          await readFile(join(profile, "DevToolsActivePort"), "utf8")
+        ).split("\n")[0]
+        targets = await (
+          await fetch("http://127.0.0.1:" + port + "/json/list")
+        ).json()
+        if (targets.length) break
+      } catch {
+        /* Wait for Edge to start. */
+      }
+      await wait(250)
+    }
+    assert.ok(targets?.length, "Browser unavailable")
+    ws = new WebSocket(
+      targets.find((target) => target.type === "page").webSocketDebuggerUrl
+    )
+    await new Promise((resolve, reject) => {
+      ws.onopen = resolve
+      ws.onerror = reject
+    })
+    let id = 0
+    const pending = new Map()
+    let signInStatus
+    ws.onmessage = (event) => {
+      const msg = JSON.parse(event.data)
+      if (
+        msg.method === "Network.responseReceived" &&
+        msg.params.response.url.endsWith("/api/auth/sign-in/email")
+      ) {
+        signInStatus = msg.params.response.status
+      }
+      if (pending.has(msg.id)) {
+        pending.get(msg.id)(msg.result)
+        pending.delete(msg.id)
+      }
+    }
+    const send = (method, params = {}) =>
+      new Promise((resolve) => {
+        pending.set(++id, resolve)
+        ws.send(JSON.stringify({ id, method, params }))
+      })
+    await send("Network.enable")
+    let step = "start"
+    async function evaluate(expression) {
+      const result = await send("Runtime.evaluate", {
+        expression,
+        returnByValue: true,
+      })
+      if (result.exceptionDetails)
+        throw new Error(
+          "Browser expression failed at " +
+            step +
+            ": " +
+            result.exceptionDetails.exception?.className
+        )
+      return result.result.value
+    }
+    async function until(condition, label) {
+      for (let i = 0; i < 100; i++) {
+        if (await evaluate(condition)) return
+        await wait(250)
+      }
+      throw new Error(label)
+    }
+    async function open(path, text) {
+      step = path
+      await send("Page.navigate", { url: origin + path })
+      await until(
+        "location.pathname === " +
+          JSON.stringify(path) +
+          " && document.body?.innerText.includes(" +
+          JSON.stringify(text) +
+          ")",
+        path + " missing " + text
+      )
+      await wait(450)
+    }
+    async function fill(selector, value) {
+      step = "fill " + selector
+      await until(
+        "Boolean(document.querySelector(" + JSON.stringify(selector) + "))",
+        step
+      )
+      await evaluate(`(()=>{
+        const el=document.querySelector(${JSON.stringify(selector)})
+        const proto=Object.getPrototypeOf(el)
+        Object.getOwnPropertyDescriptor(proto,"value").set.call(el,${JSON.stringify(value)})
+        el.dispatchEvent(new Event("input",{bubbles:true}))
+        el.dispatchEvent(new Event("change",{bubbles:true}))
+      })()`)
+    }
+    async function click(text) {
+      step = "click " + text
+      const button = `[...document.querySelectorAll("button")].find(el=>el.innerText.trim()===${JSON.stringify(text)} && !el.disabled)`
+      await until("Boolean(" + button + ")", "Button unavailable: " + text)
+      await evaluate(button + ".click()")
+    }
+    async function submit(selector) {
+      step = "submit " + selector
+      await evaluate(
+        "document.querySelector(" +
+          JSON.stringify(selector) +
+          ").closest('form').requestSubmit()"
+      )
+    }
+    async function signIn(email, password, path) {
+      await send("Network.clearBrowserCookies")
+      await open("/login", "Password")
+      await wait(350)
+      await fill("#email", email)
+      await fill("#password", password)
+      signInStatus = undefined
+      await submit("#email")
+      await until(
+        "document.body?.innerText.includes('Sign-in failed') || location.pathname !== '/login'",
+        "Sign-in response"
+      )
+      if (signInStatus === 429) {
+        await wait(11000)
+        await submit("#email")
+        await until("location.pathname !== '/login'", "Sign-in retry")
+      } else {
+        assert.equal(signInStatus, 200, "Browser sign-in HTTP " + signInStatus)
+      }
+      await until(
+        "location.pathname === " +
+          JSON.stringify(path) +
+          " && !!document.querySelector('main')",
+        "Login redirect " + path
+      )
+    }
+    async function signOut() {
+      const { cookies } = await send("Network.getCookies", { urls: [origin] })
+      const cookie = cookies.map((c) => c.name + "=" + c.value).join("; ")
+      await auth("sign-out", {}, cookie)
+      await send("Network.clearBrowserCookies")
+    }
+    await send("Emulation.setDeviceMetricsOverride", {
+      width: 390,
+      height: 860,
+      deviceScaleFactor: 1,
+      mobile: false,
+    })
+    const email = "browser@example.test"
+    const password = randomBytes(32).toString("base64url")
+    await open("/register", "Confirm password")
+    await until("!!document.querySelector('#name')", "Registration form")
+    await submit("#name")
+    await until(
+      "document.body?.innerText.includes('Enter your full name')",
+      "Registration validation"
+    )
+    await fill("#name", "Browser Customer")
+    await fill("#email", email)
+    await fill("#password", password)
+    await fill("#confirm-password", password)
+    await submit("#name")
+    await until(
+      "location.pathname==='/dashboard' && document.body?.innerText.includes('Browser')",
+      "Registration redirect"
+    )
+    await signOut()
+    await signIn(email, password, "/dashboard")
+    await open("/dashboard/profile", "Full name")
+    await fill("#profile-name", "Browser Customer Updated")
+    await submit("#profile-name")
+    await until(
+      "document.body?.innerText.includes('Your profile was updated')",
+      "Customer profile"
+    )
+    await open("/dashboard/request-pickup", "Waste category 1")
+    await click("Continue")
+    await until(
+      "document.body?.innerText.includes('Choose an available waste category')",
+      "Invalid pickup"
+    )
+    step = "get category"
+    const categoryId = await evaluate(
+      "document.querySelector('#category-0').options[1].value"
+    )
+    const areaId = String(
+      (await db.collection("serviceAreas").findOne({ isDemo: false }))._id
+    )
+    await fill("#category-0", categoryId)
+    await fill("#weight-0", "3.5")
+    await click("Continue")
+    await until(
+      "Boolean(document.querySelector('#phone'))",
+      "Pickup contact step"
+    )
+    await fill("#phone", "01000000002")
+    await fill("#serviceAreaId", areaId)
+    await fill("#address", "House 12, Mirpur, Dhaka")
+    await fill("#preferredDate", date)
+    await fill("#preferredTime", "10:30")
+    await click("Continue")
+    await click("Submit Pickup Request")
+    await until(
+      "document.body?.innerText.includes('Pickup request submitted!')",
+      "Pickup confirmation"
+    )
+    step = "read pickup number"
+    const number = await evaluate(
+      "document.body.innerText.match(/ECO-[A-Z0-9]{16}/)[0]"
+    )
+    const requests = db.collection("collectionRequests")
+    assert.equal(
+      (await requests.findOne({ requestNumber: number })).status,
+      "REQUESTED"
+    )
+    await evaluate(
+      "document.querySelector('a[href=\\\"/dashboard/my-requests\\\"]').click()"
+    )
+    await until(
+      "location.pathname==='/dashboard/my-requests' && document.body?.innerText.includes(" +
+        JSON.stringify(number) +
+        ")",
+      "My Requests link"
+    )
+    await signOut()
+    console.log(
+      "PASS browser registration, customer login, name change, validation and pickup creation"
+    )
+    await signIn(env.ADMIN_EMAIL, env.ADMIN_PASSWORD, "/admin/dashboard")
+    await open("/admin/requests/" + number, "Approve")
+    await click("Approve")
+    await click("Approve request")
+    await until(
+      "document.body?.innerText.includes('Assign & schedule')",
+      "Approval refresh"
+    )
+    await click("Assign & schedule")
+    await until(
+      "Boolean(document.querySelector('select[name=operatorId]'))",
+      "Assignment dialog"
+    )
+    await fill("select[name=operatorId]", operatorId)
+    await fill("input[name=scheduledDate]", date)
+    await fill("input[name=scheduledTime]", "12:00")
+    await click("Assign operator and schedule pickup")
+    await until(
+      "document.body?.innerText.includes('Reschedule')",
+      "Assignment refresh"
+    )
+    assert.equal(
+      (await requests.findOne({ requestNumber: number })).operator.id,
+      operatorId
+    )
+    await signOut()
+    console.log("PASS browser Admin approval and scheduling")
+    console.log("Checking operator login")
+    await signIn(
+      "operator@example.test",
+      env.E2E_OPERATOR_PASSWORD,
+      "/operator/dashboard"
+    )
+    await open("/operator/requests/" + number, "Mark as collected")
+    await open("/operator/profile", "Full name")
+    await fill("#operator-profile-name", "Operator Browser Updated")
+    await submit("#operator-profile-name")
+    await until(
+      "document.body?.innerText.includes('Operator Browser Updated')",
+      "Operator profile update"
+    )
+    assert.equal(
+      (await db.collection("user").findOne({ email: "operator@example.test" }))
+        .name,
+      "Operator Browser Updated"
+    )
+    await signOut()
+    console.log("Checking demo operator login")
+    await signIn(
+      "demo.operator.01@ecocycle.test",
+      env.DEMO_OPERATOR_PASSWORD,
+      "/operator/dashboard"
+    )
+    await open("/operator/requests/ECO-DEMO-27", "Mark as collected")
+    assert.equal(
+      await evaluate("!!document.querySelector('a[href^=tel]')"),
+      false
+    )
+    await click("Mark as collected")
+    await click("Confirm collection")
+    await until(
+      "Boolean(document.querySelector('#actual-weight-0'))",
+      "Weight form after collection"
+    )
+    await fill("#actual-weight-0", "3")
+    await fill("#actual-weight-1", "4")
+    await click("Save actual weights")
+    await until(
+      "document.body?.innerText.includes('Actual weights saved')",
+      "Weights saved"
+    )
+    assert.equal(
+      (await requests.findOne({ requestNumber: "ECO-DEMO-27" })).status,
+      "AWAITING_PAYMENT"
+    )
+    await signOut()
+    console.log("PASS browser demo collection and weight submission")
+    await signIn(email, password, "/dashboard")
+    await open("/dashboard/my-requests/" + number, "Scheduled")
+    await click("Cancel request")
+    await click("Confirm cancellation")
+    await until(
+      "document.body?.innerText.includes('Cancellation confirmed')",
+      "Cancellation dialog"
+    )
+    assert.equal(
+      (await requests.findOne({ requestNumber: number })).status,
+      "CANCELLED"
+    )
+    await signOut()
+    console.log("PASS browser cancellation")
+  } finally {
+    ws?.close()
+    browser.kill()
+  }
+}

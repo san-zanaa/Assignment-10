@@ -1,5 +1,13 @@
 # Changelog
 
+## Connected workflow verification
+
+- Created a repeatable workflow test against isolated MongoDB with real Better Auth logins and the production Next.js build.
+- Recorded submission events for new pickups and restored the initial event for older histories. Guarded the assignment update against a concurrent status change.
+- Displayed Admin-confirmed pickup times to customers, used Bangladesh time for scheduling defaults, and refreshed affected dashboard views after changes.
+- Removed the call action for demo pickups and aligned Customer overview totals with the completed recycling records.
+- Verified new pickups through awaiting payment and tested paid demo recycling separately. The gateway remains outstanding.
+
 ## Demo data
 
 - Added a MongoDB seed with 10 customers, 5 operators, 6 categories, 4 service areas, 35 pickups, 28 simulated payments and 49 processed recycling lines.

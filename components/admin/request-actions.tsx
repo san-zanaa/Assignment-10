@@ -10,10 +10,13 @@ import { buttonVariants } from "@/components/ui/button"
 import type { AdminRequest, EligibleOperator } from "@/lib/admin-requests"
 import { runAdminRequestAction, type AdminRequestAction } from "@/app/admin/requests/actions"
 
-function localDateTimeDefaults() {
-  const now = new Date(Date.now() + 60 * 60 * 1000)
-  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000)
-  return { date: local.toISOString().slice(0, 10), time: "09:00" }
+function scheduleDefaults(request: AdminRequest) {
+  const preferred = request.pickup.scheduledAt ?? request.pickup.preferredAt
+  const now = Date.now()
+  const start = preferred && Date.parse(preferred) > now
+    ? Date.parse(preferred) : now + 60 * 60 * 1000
+  const dhaka = new Date(start + 6 * 60 * 60 * 1000).toISOString()
+  return { date: dhaka.slice(0, 10), time: dhaka.slice(11, 16) }
 }
 
 function ActionDialog({
@@ -22,7 +25,7 @@ function ActionDialog({
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [message, setMessage] = useState("")
-  const defaults = localDateTimeDefaults()
+  const [defaults] = useState(() => scheduleDefaults(request))
   const titles = { approve: "Approve request", reject: "Reject request", assign: "Assign operator and schedule pickup", schedule: "Update pickup schedule" }
   function submit(formData: FormData) {
     const payload: Record<string, string> = {}
@@ -51,7 +54,7 @@ function ActionDialog({
       <form action={submit} className="mt-5 grid gap-4">
         {action === "reject" && <label className="grid gap-1.5 text-sm font-semibold">Reason<textarea name="reason" minLength={10} maxLength={500} required rows={4} className="min-h-24 rounded-lg border bg-background px-3 py-2 text-sm font-normal" placeholder="Explain why this request cannot be accepted." /></label>}
         {action === "assign" && <label className="grid gap-1.5 text-sm font-semibold">Operator<Select name="operatorId" required defaultValue=""><option value="" disabled>Select an active operator</option>{operators.map((operator) => <option key={operator.id} value={operator.id}>{operator.name}{operator.email ? ` · ${operator.email}` : ""}</option>)}</Select>{!operators.length && <span className="text-xs font-normal text-muted-foreground">No active operators are available.</span>}</label>}
-        {dateTimeFields && <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1.5 text-sm font-semibold">Pickup date<Input name="scheduledDate" type="date" required defaultValue={defaults.date} /></label><label className="grid gap-1.5 text-sm font-semibold">Pickup time<Input name="scheduledTime" type="time" required defaultValue={defaults.time} /></label></div>}
+        {dateTimeFields && <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1.5 text-sm font-semibold">Pickup date (Bangladesh)<Input name="scheduledDate" type="date" required defaultValue={defaults.date} /></label><label className="grid gap-1.5 text-sm font-semibold">Pickup time<Input name="scheduledTime" type="time" required defaultValue={defaults.time} /></label></div>}
         {action === "approve" && <p className="rounded-lg bg-secondary p-3 text-sm">This moves the request to Approved. Assign an operator and schedule it as a separate step.</p>}
         {message && <p role="status" className="text-sm text-destructive">{message}</p>}
         <button type="submit" disabled={pending || (action === "assign" && !operators.length)} className={buttonVariants({ size: "lg" })}>{pending ? "Saving…" : titles[action]}</button>
