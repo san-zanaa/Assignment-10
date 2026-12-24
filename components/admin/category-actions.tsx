@@ -7,6 +7,8 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { Alert, AlertTitle } from "@/components/ui/alert"
+import { Select } from "@/components/ui/select"
 import { createWasteCategory, setWasteCategoryActive, updateWasteCategory } from "@/app/admin/categories/actions"
 import type { AdminWasteCategory } from "@/lib/admin-categories"
 
@@ -14,12 +16,15 @@ function CategoryFields({ category, includeStatus = false }: { category?: AdminW
   return <>
     <label className="grid gap-1.5 text-sm font-semibold">Category name<Input name="name" required minLength={2} maxLength={100} defaultValue={category?.name} placeholder="e.g. Glass" /></label>
     <label className="grid gap-1.5 text-sm font-semibold">Description<textarea name="description" required minLength={10} maxLength={1000} defaultValue={category?.description} rows={3} placeholder="Describe accepted material and preparation." className="min-h-24 rounded-lg border bg-background px-3 py-2 text-sm font-normal" /></label>
-    <label className="grid gap-1.5 text-sm font-semibold">Price per kg (BDT)<Input name="pricePerKg" type="number" min="0" max="100000" step="0.01" required defaultValue={category?.pricePerKg ?? ""} placeholder="0.00" /></label>
+    <label className="grid gap-1.5 text-sm font-semibold">Collection fee (BDT/kg)<Input name="pricePerKg" type="number" min="0" max="100000" step="0.01" required defaultValue={category?.pricePerKg ?? ""} placeholder="0.00" /></label>
     {includeStatus && <label className="flex min-h-11 items-center gap-3 rounded-lg border px-3 text-sm font-semibold"><input type="checkbox" name="active" defaultChecked className="size-4 accent-primary" />Active for new pickup requests</label>}
   </>
 }
 
-export function CreateCategoryForm() {
+export function CreateCategoryForm({ needsSetup, templates }: {
+  needsSetup: boolean
+  templates: string[]
+}) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [message, setMessage] = useState("")
@@ -36,7 +41,38 @@ export function CreateCategoryForm() {
       if (result.success) { formElement.reset(); router.refresh() }
     })
   }
-  return <Card className="p-4 sm:p-5"><h2 className="text-lg font-bold">Create a waste category</h2><p className="mt-1 text-sm text-muted-foreground">The saved price is used by the backend when new pickup requests are submitted.</p><form onSubmit={submit} className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4 xl:items-end"><CategoryFields includeStatus /><Button type="submit" disabled={pending}>{pending ? "Creating…" : <><Plus aria-hidden="true" /> Add category</>}</Button>{message && <p role="status" className={`text-sm ${success ? "text-primary" : "text-destructive"} sm:col-span-2 xl:col-span-4`}>{message}</p>}</form></Card>
+  return (
+    <Card className="p-4 sm:p-5">
+      <h2 className="text-lg font-bold">Create a waste category</h2>
+      {needsSetup && (
+        <Alert variant="warning" className="mt-3">
+          <AlertTitle>Live pickups need an active waste category</AlertTitle>
+          <p>Activate an existing category below or add a material with its approved collection fee.</p>
+        </Alert>
+      )}
+      <form onSubmit={submit} className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4 xl:items-end">
+        {templates.length > 0 && (
+          <label className="grid gap-1.5 text-sm font-semibold sm:col-span-2 xl:col-span-4">
+            Material template
+            <Select onChange={(event) => {
+              const form = event.currentTarget.form
+              if (!form) return
+              const name = form.elements.namedItem("name") as HTMLInputElement
+              const price = form.elements.namedItem("pricePerKg") as HTMLInputElement
+              name.value = event.currentTarget.value
+              price.value = ""
+            }}>
+              <option value="">Enter a custom category</option>
+              {templates.map((name) => <option key={name} value={name}>{name}</option>)}
+            </Select>
+          </label>
+        )}
+        <CategoryFields includeStatus />
+        <Button type="submit" disabled={pending}>{pending ? "Creating…" : <><Plus aria-hidden="true" /> Add category</>}</Button>
+        {message && <p role="status" className={`text-sm ${success ? "text-primary" : "text-destructive"} sm:col-span-2 xl:col-span-4`}>{message}</p>}
+      </form>
+    </Card>
+  )
 }
 
 export function EditCategoryDialog({ category }: { category: AdminWasteCategory }) {

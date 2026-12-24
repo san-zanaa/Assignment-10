@@ -96,6 +96,7 @@ export function UniversalPickupRequestProvider({
   const loadOptions = useCallback(async () => {
     setLoading(true)
     setLoadError("")
+    setOptions(null)
     const result = await loadPickupOptionsForDialog()
     if (result.success) setOptions(result.data)
     else setLoadError(result.message)
@@ -196,10 +197,21 @@ export function UniversalPickupRequestProvider({
             )}
             {!loading && options && (!options.categories.length || !options.serviceAreas.length) && (
               <Alert>
-                <AlertTitle>Pickup booking is currently unavailable</AlertTitle>
+                <AlertTitle>
+                  {!options.categories.length && !options.serviceAreas.length
+                    ? "Pickup service is awaiting setup"
+                    : !options.categories.length
+                      ? "No waste categories are available for pickup"
+                      : "No service areas are open for pickup"}
+                </AlertTitle>
                 <p className="mt-1 text-sm">
-                  No active customer-bookable waste categories or service areas are configured. Demo catalogue entries cannot be used for real pickup requests.
+                  {!options.categories.length
+                    ? "The collection team needs to publish categories with approved rates before you can request a pickup."
+                    : "The collection team needs to confirm coverage before you can choose a pickup location."}
                 </p>
+                <Button type="button" variant="outline" className="mt-3" onClick={() => void loadOptions()}>
+                  Check availability again
+                </Button>
               </Alert>
             )}
             {!loading && options?.categories.length && options.serviceAreas.length ? (

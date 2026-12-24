@@ -352,6 +352,35 @@ async function checkAccounts() {
 }
 async function checkPickup({ admin, customer, other, op, otherOp }) {
   stage = "catalog and booking"
+  const locations = db.collection("serviceAreas")
+  const mirpur = await locations.insertOne({ name: "Mirpur", active: true, isDemo: false })
+  const seedRates = () => promisify(execFile)(process.execPath, ["seed-buyback-rates.js"], {
+    cwd: server, env, timeout: 30000,
+  })
+  await seedRates()
+  const rates = await call(admin, "/admin/buyback-rates")
+  assert.equal(rates.length, 10)
+  assert.ok(rates.every((rate) => rate.status === "PROPOSED" && rate.area === "Mirpur"))
+  const copper = rates.find((rate) => rate.material === "Copper")
+  assert.equal(copper.ratePerKg, 1000)
+  const path = "/admin/buyback-rates/" + copper.id
+  const confirm = { action: "confirm", revision: 1 }
+  await patch(customer, path, confirm, 403)
+  await patch({ ...admin, demo: true }, path, confirm, 403)
+  await patch(admin, path, confirm)
+  await patch(admin, path, confirm, 409)
+  await patch(admin, path, { action: "propose", revision: 2, ratePerKg: 999 })
+  await seedRates()
+  const updated = (await call(admin, "/admin/buyback-rates")).find((rate) => rate.id === copper.id)
+  assert.deepEqual(updated.history.map(({ status, ratePerKg }) => [status, ratePerKg]), [
+    ["PROPOSED", 1000], ["CONFIRMED", 1000], ["PROPOSED", 999],
+  ])
+  assert.deepEqual(await call({ ...admin, demo: true }, "/admin/buyback-rates"), [])
+  const emptyOptions = await call(customer, "/customer/pickup-options")
+  assert.deepEqual(emptyOptions.categories, [])
+  await page(admin, "/admin/categories", "Live pickups need an active waste category", "Recyclable buyback rates")
+  await patch(admin, "/admin/service-areas/" + mirpur.insertedId + "/status", { active: false })
+  console.log("PASS buyback proposals, Admin approval, revision history and collection fee isolation")
   const category = {
     name: "Paper",
     description: "Clean paper and flattened cardboard.",
@@ -359,17 +388,20 @@ async function checkPickup({ admin, customer, other, op, otherOp }) {
     active: true,
   }
   const paper = await call(admin, "/admin/categories", 201, category)
+  const published = await call(customer, "/customer/pickup-options")
+  assert.deepEqual(published.categories.map(({ id, pricePerKg }) => ({ id, pricePerKg })), [
+    { id: paper.id, pricePerKg: category.pricePerKg },
+  ])
   const glass = await call(admin, "/admin/categories", 201, {
     ...category,
     name: "Glass",
     pricePerKg: 5,
   })
-  const locations = db.collection("serviceAreas")
   const seed = () => promisify(execFile)(process.execPath, ["seed-bangladesh-service-areas.js"], {
     cwd: server, env, timeout: 90000,
   })
   await seed()
-  assert.equal(await locations.countDocuments({ active: false }), 58)
+  assert.equal(await locations.countDocuments({ active: false, seedKey: { $exists: true } }), 58)
   const city = await locations.findOne({ kind: "city", name: "Dhaka" })
   const zone = await locations.findOne({ kind: "zone", name: "Mirpur", parentId: city._id })
   const area = await locations.findOne({ kind: "area", name: "Mirpur 6–14", parentId: zone._id })
@@ -385,7 +417,7 @@ async function checkPickup({ admin, customer, other, op, otherOp }) {
   const categoryPath = "/admin/categories/" + paper.id
   await patch(admin, areaPath, { name: "Mirpur 10" })
   await seed()
-  assert.equal(await locations.countDocuments(), 58)
+  assert.equal(await locations.countDocuments(), 59)
   assert.equal((await locations.findOne({ _id: area._id })).name, "Mirpur 10")
   await page(admin, "/admin/service-areas?search=Mirpur", "Mirpur 10")
   const booking = {
