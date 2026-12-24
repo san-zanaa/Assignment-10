@@ -1,6 +1,6 @@
 import type { CustomerPayment, RequestStatus } from "@/lib/customer-dashboard"
 
-export type PickupCategory = { id: string; name: string; pricePerKg: number }
+export type PickupCategory = { id: string; name: string; description?: string; pricePerKg: number }
 export type PickupArea = { id: string; name: string }
 export type PickupOptions = {
   categories: PickupCategory[]
@@ -28,6 +28,18 @@ export type PickupConfirmation = {
   requestNumber: string
   status: RequestStatus
   paymentStatus: CustomerPayment["status"]
+  estimatedFee: number
+  currency: "BDT"
+}
+
+export type PickupEstimate = {
+  lines: {
+    categoryId: string
+    categoryName: string
+    estimatedWeight: number
+    unitPrice: number
+    estimatedFee: number
+  }[]
   estimatedFee: number
   currency: "BDT"
 }

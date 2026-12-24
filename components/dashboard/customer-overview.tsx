@@ -38,6 +38,7 @@ import {
   type RequestStatus,
 } from "@/lib/customer-dashboard"
 import { cn } from "@/lib/utils"
+import { PickupRequestDialog } from "@/components/dashboard/pickup-request-dialog"
 
 const money = new Intl.NumberFormat("en-BD", {
   style: "currency",
@@ -579,12 +580,7 @@ export function PickupAndProfile({
           Check available waste categories and service areas before submitting a
           pickup request.
         </p>
-        <Link
-          href="/dashboard/request-pickup"
-          className={cn(buttonVariants({ variant: "outline" }), "mt-4")}
-        >
-          Request a Waste Pickup <ArrowRight aria-hidden="true" />
-        </Link>
+        <PickupRequestDialog customerName={name} />
       </section>
       <section
         id="profile"

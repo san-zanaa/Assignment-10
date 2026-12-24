@@ -4,7 +4,49 @@ import { revalidatePath } from "next/cache"
 import { customerApi } from "@/lib/customer-api"
 import { getSessionUser } from "@/lib/session"
 import { readRole } from "@/lib/roles"
-import type { PickupResult } from "@/lib/pickup-types"
+import type { PickupEstimate, PickupOptions, PickupResult } from "@/lib/pickup-types"
+
+export type PickupOptionsResult =
+  | { success: true; data: PickupOptions }
+  | { success: false; message: string }
+
+export async function loadPickupOptionsForDialog(): Promise<PickupOptionsResult> {
+  const user = await getSessionUser()
+  if (!user || readRole(user) !== "customer")
+    return { success: false, message: "Sign in with your customer account to request a pickup." }
+  try {
+    const response = await customerApi("/api/customer/pickup-options")
+    const result = await response.json() as { success: boolean; message?: string; data?: PickupOptions }
+    if (!response.ok || !result.success || !result.data)
+      return { success: false, message: result.message || "Pickup options are unavailable. Please retry." }
+    return { success: true, data: result.data }
+  } catch {
+    return { success: false, message: "We couldn't load the current waste categories and service areas. Please retry." }
+  }
+}
+
+export type PickupEstimateResult =
+  | { success: true; data: PickupEstimate }
+  | { success: false; message: string }
+
+export async function estimatePickupRequest(input: unknown): Promise<PickupEstimateResult> {
+  const user = await getSessionUser()
+  if (!user || readRole(user) !== "customer")
+    return { success: false, message: "Sign in with your customer account to review a pickup request." }
+  try {
+    const response = await customerApi("/api/customer/pickup-options/estimate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    })
+    const result = await response.json() as { success: boolean; message?: string; data?: PickupEstimate }
+    if (!response.ok || !result.success || !result.data)
+      return { success: false, message: result.message || "The server couldn't calculate your estimate. Please check your details." }
+    return { success: true, data: result.data }
+  } catch {
+    return { success: false, message: "We couldn't calculate your estimate. Your details are saved in this form; retry when the service is available." }
+  }
+}
 
 export async function submitPickupRequest(
   input: unknown

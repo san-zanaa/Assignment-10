@@ -8,13 +8,15 @@ import {
   Check,
   CheckCircle2,
   ClipboardCheck,
-  Leaf,
   Loader2,
   MapPin,
   Plus,
   Trash2,
 } from "lucide-react"
-import { submitPickupRequest } from "@/app/dashboard/request-pickup/actions"
+import {
+  estimatePickupRequest,
+  submitPickupRequest,
+} from "@/app/dashboard/request-pickup/actions"
 import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -26,6 +28,7 @@ import { Textarea } from "@/components/ui/textarea"
 import {
   pickupMoney,
   type PickupConfirmation,
+  type PickupEstimate,
   type PickupInput,
   type PickupOptions,
 } from "@/lib/pickup-types"
@@ -50,13 +53,8 @@ type Errors = Record<string, string>
 
 const steps = [
   {
-    title: "Waste information",
-    description: "Choose materials and weights",
-    icon: Leaf,
-  },
-  {
-    title: "Pickup information",
-    description: "Contact, location and time",
+    title: "Pickup details",
+    description: "Materials, address and preferred time",
     icon: MapPin,
   },
   {
@@ -131,29 +129,15 @@ function validatePickup(
   return errors
 }
 
-function estimatedTotal(lines: WasteLine[], options: PickupOptions) {
-  if (Object.keys(validateWaste(lines, options)).length) return null
-  const hundredthMinorUnits = lines.reduce((sum, line) => {
-    const category = options.categories.find(
-      (item) => item.id === line.categoryId
-    )!
-    return (
-      sum +
-      Math.round(Number(line.weight) * 100) *
-        Math.round(category.pricePerKg * 100)
-    )
-  }, 0)
-  return Math.round(hundredthMinorUnits / 100) / 100
-}
-
 function RequestSummary({
   lines,
+  estimate,
   options,
 }: {
   lines: WasteLine[]
+  estimate: PickupEstimate | null
   options: PickupOptions
 }) {
-  const total = estimatedTotal(lines, options)
   const selected = lines.filter((line) =>
     options.categories.some((category) => category.id === line.categoryId)
   )
@@ -201,7 +185,7 @@ function RequestSummary({
             className="mt-1 text-2xl font-extrabold break-words"
             aria-live="polite"
           >
-            {total === null ? "—" : pickupMoney.format(total)}
+            {estimate ? pickupMoney.format(estimate.estimatedFee) : "Available in review"}
           </p>
         </div>
         <p className="text-xs leading-relaxed text-muted-foreground">
@@ -285,9 +269,17 @@ function Confirmation({ result }: { result: PickupConfirmation }) {
 export function PickupForm({
   options,
   customerName,
+  onDirtyChange,
+  onSubmittingChange,
+  onSubmitted,
+  showSummary = true,
 }: {
   options: PickupOptions
   customerName: string
+  onDirtyChange?: (dirty: boolean) => void
+  onSubmittingChange?: (pending: boolean) => void
+  onSubmitted?: (result: PickupConfirmation) => void
+  showSummary?: boolean
 }) {
   const [step, setStep] = useState(0)
   const [lines, setLines] = useState<WasteLine[]>([
@@ -305,6 +297,7 @@ export function PickupForm({
   const [errors, setErrors] = useState<Errors>({})
   const [pending, setPending] = useState(false)
   const [error, setError] = useState("")
+  const [estimate, setEstimate] = useState<PickupEstimate | null>(null)
   const [locked, setLocked] = useState(false)
   const [confirmation, setConfirmation] = useState<PickupConfirmation | null>(
     null
@@ -313,7 +306,6 @@ export function PickupForm({
   const submitting = useRef(false)
   const requestKey = useRef<string | null>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
-  const total = estimatedTotal(lines, options)
   const maxLines = Math.min(options.maxCategories, options.categories.length)
 
   function changeLine(
@@ -321,6 +313,8 @@ export function PickupForm({
     field: "categoryId" | "weight" | "notes",
     value: string
   ) {
+    setEstimate(null)
+    onDirtyChange?.(true)
     setLines((previous) =>
       previous.map((line) =>
         line.key === key ? { ...line, [field]: value } : line
@@ -333,6 +327,8 @@ export function PickupForm({
   }
 
   function changeDetails(field: keyof PickupDetails, value: string) {
+    setEstimate(null)
+    onDirtyChange?.(true)
     setDetails((previous) => ({ ...previous, [field]: value }))
     setErrors((previous) => ({
       ...previous,
@@ -358,16 +354,39 @@ export function PickupForm({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (submitting.current) return
-    if (step === 0 || step === 1) {
-      const nextErrors =
-        step === 0
-          ? validateWaste(lines, options)
-          : validatePickup(details, options)
+    if (step === 0) {
+      const nextErrors = {
+        ...validateWaste(lines, options),
+        ...validatePickup(details, options),
+      }
       if (Object.keys(nextErrors).length) {
         showErrors(event.currentTarget, nextErrors)
         return
       }
-      goTo(step + 1)
+      submitting.current = true
+      setPending(true)
+      onSubmittingChange?.(true)
+      setError("")
+      try {
+        const result = await estimatePickupRequest({
+          categories: lines.map((line) => ({
+            categoryId: line.categoryId,
+            estimatedWeight: Number(line.weight),
+          })),
+        })
+        if (!result.success) {
+          setError(result.message)
+          return
+        }
+        setEstimate(result.data)
+        goTo(1)
+      } catch {
+        setError("We couldn't calculate the estimate. Your details are still here; please retry.")
+      } finally {
+        submitting.current = false
+        setPending(false)
+        onSubmittingChange?.(false)
+      }
       return
     }
 
@@ -375,14 +394,14 @@ export function PickupForm({
       const wasteErrors = validateWaste(lines, options)
       const pickupErrors = validatePickup(details, options)
       if (Object.keys(wasteErrors).length || Object.keys(pickupErrors).length) {
-        const nextStep = Object.keys(wasteErrors).length ? 0 : 1
-        goTo(nextStep)
-        setErrors(nextStep === 0 ? wasteErrors : pickupErrors)
+        goTo(0)
+        setErrors({ ...wasteErrors, ...pickupErrors })
         return
       }
     }
     submitting.current = true
     setPending(true)
+    onSubmittingChange?.(true)
     setError("")
     try {
       requestKey.current ??= crypto.randomUUID()
@@ -396,7 +415,11 @@ export function PickupForm({
         ...details,
       }
       const result = await submitPickupRequest(input)
-      if (result.success) setConfirmation(result.data)
+      if (result.success) {
+        setConfirmation(result.data)
+        onDirtyChange?.(false)
+        onSubmitted?.(result.data)
+      }
       else {
         setError(result.message)
         setLocked(Boolean(result.retrySameDetails))
@@ -410,16 +433,17 @@ export function PickupForm({
     } finally {
       submitting.current = false
       setPending(false)
+      onSubmittingChange?.(false)
     }
   }
 
   if (confirmation) return <Confirmation result={confirmation} />
 
   return (
-    <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_19rem]">
+    <div className={showSummary ? "grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_19rem]" : "min-w-0"}>
       <div className="min-w-0 space-y-5">
         <ol
-          className="grid grid-cols-3 gap-2 rounded-xl border bg-card p-3 sm:gap-4 sm:p-4"
+          className="grid grid-cols-2 gap-2 rounded-xl border bg-card p-3 sm:gap-4 sm:p-4"
           aria-label="Pickup request steps"
         >
           {steps.map(({ title, description, icon: Icon }, index) => (
@@ -473,10 +497,8 @@ export function PickupForm({
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 {step === 0
-                  ? "Select one or more materials and estimate the weight of each."
-                  : step === 1
-                    ? "Provide the collection address and preferred pickup time in Bangladesh."
-                    : "Review the information before sending your pickup request."}
+                  ? "Choose your materials, estimated weights, service area and preferred pickup time."
+                  : "Review all details and the server-calculated estimated fee before submitting."}
               </p>
             </div>
             {step === 0 && (
@@ -495,9 +517,11 @@ export function PickupForm({
                           size="icon"
                           aria-label={`Remove waste category ${index + 1}`}
                           onClick={() =>
-                            setLines((previous) =>
-                              previous.filter((item) => item.key !== line.key)
-                            )
+                            {
+                              setEstimate(null)
+                              onDirtyChange?.(true)
+                              setLines((previous) => previous.filter((item) => item.key !== line.key))
+                            }
                           }
                         >
                           <Trash2
@@ -545,6 +569,11 @@ export function PickupForm({
                         </Select>
                       )}
                     </Field>
+                    {options.categories.find((category) => category.id === line.categoryId)?.description && (
+                      <p className="text-sm text-muted-foreground">
+                        {options.categories.find((category) => category.id === line.categoryId)?.description}
+                      </p>
+                    )}
                     <Field
                       id={`weight-${line.key}`}
                       label="Estimated weight (kg)"
@@ -594,6 +623,8 @@ export function PickupForm({
                     className="justify-self-start"
                     onClick={() => {
                       const key = nextKey.current++
+                      setEstimate(null)
+                      onDirtyChange?.(true)
                       setLines((previous) => [
                         ...previous,
                         { key, categoryId: "", weight: "", notes: "" },
@@ -605,7 +636,7 @@ export function PickupForm({
                 )}
               </div>
             )}
-            {step === 1 && (
+            {step === 0 && (
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field
                   id="contactName"
@@ -745,7 +776,7 @@ export function PickupForm({
                 </Field>
               </div>
             )}
-            {step === 2 && (
+            {step === 1 && (
               <div className="grid gap-4">
                 <div className="rounded-xl border p-4">
                   <h3 className="text-base">Waste information</h3>
@@ -753,6 +784,9 @@ export function PickupForm({
                     {lines.map((line) => {
                       const category = options.categories.find(
                         (item) => item.id === line.categoryId
+                      )
+                      const estimateLine = estimate?.lines.find(
+                        (item) => item.categoryId === line.categoryId
                       )
                       return (
                         <li
@@ -769,10 +803,16 @@ export function PickupForm({
                           </span>
                           <span className="font-bold">
                             {line.weight} kg ·{" "}
-                            {category &&
-                              pickupMoney.format(category.pricePerKg)}
+                            {estimateLine
+                              ? pickupMoney.format(estimateLine.unitPrice)
+                              : category && pickupMoney.format(category.pricePerKg)}
                             /kg
                           </span>
+                          {estimateLine && (
+                            <span className="w-full text-right text-xs text-muted-foreground">
+                              Estimated line: {pickupMoney.format(estimateLine.estimatedFee)}
+                            </span>
+                          )}
                         </li>
                       )
                     })}
@@ -807,7 +847,7 @@ export function PickupForm({
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-secondary p-4">
                   <span className="font-semibold">Estimated total</span>
                   <span className="text-xl font-extrabold">
-                    {total === null ? "—" : pickupMoney.format(total)}
+                    {estimate ? pickupMoney.format(estimate.estimatedFee) : "Estimate unavailable"}
                   </span>
                 </div>
                 <Alert>
@@ -839,7 +879,7 @@ export function PickupForm({
                   disabled={pending || locked}
                   onClick={() => goTo(step - 1)}
                 >
-                  <ArrowLeft aria-hidden="true" /> Back
+                  <ArrowLeft aria-hidden="true" /> Edit details
                 </Button>
               ) : (
                 <Link
@@ -855,17 +895,17 @@ export function PickupForm({
                 size="lg"
                 className="h-auto min-h-12 max-w-full whitespace-normal"
               >
-                {pending ? (
+              {pending ? (
                   <>
                     <Loader2
                       aria-hidden="true"
                       className="animate-spin motion-reduce:animate-none"
                     />{" "}
-                    Submitting request…
+                    {step === 0 ? "Calculating estimate…" : "Submitting request…"}
                   </>
-                ) : step < 2 ? (
+                ) : step === 0 ? (
                   <>
-                    Continue <ArrowRight aria-hidden="true" />
+                    Review request <ArrowRight aria-hidden="true" />
                   </>
                 ) : locked ? (
                   "Retry pickup request"
@@ -879,7 +919,7 @@ export function PickupForm({
           </form>
         </Card>
       </div>
-      <RequestSummary lines={lines} options={options} />
+      {showSummary && <RequestSummary lines={lines} estimate={estimate} options={options} />}
     </div>
   )
 }
