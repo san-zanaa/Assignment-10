@@ -16,7 +16,7 @@ export function DialogContent({
 }: Omit<Primitive.Popup.Props, "className"> & { className?: string }) {
   return (
     <Primitive.Portal>
-      <Primitive.Backdrop className="fixed inset-0 z-50 bg-ink/55" />
+      <Primitive.Backdrop className="fixed inset-0 z-50 bg-ink/45 backdrop-blur-sm" />
       <Primitive.Viewport className="fixed inset-0 z-50 grid place-items-center overflow-y-auto p-4">
         <Primitive.Popup
           className={cn(
@@ -29,7 +29,7 @@ export function DialogContent({
             aria-label="Close dialog"
             className={cn(
               buttonVariants({ variant: "ghost", size: "icon" }),
-              "absolute top-2 right-2"
+              "absolute top-3 right-3 rounded-xl border border-forest/10 bg-warm-white text-muted-foreground hover:bg-cream sm:top-4 sm:right-4"
             )}
           >
             <X aria-hidden="true" />

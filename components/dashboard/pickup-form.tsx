@@ -89,6 +89,8 @@ function validWeight(value: string, maxWeight: number) {
 function validateMaterials(lines: WasteLine[], options: PickupOptions): Errors {
   const errors: Errors = {}
   if (!lines.length) errors.materials = "Select at least one material to continue."
+  const photoBytes = lines.reduce((total, line) => total + (line.image ? Math.ceil((line.image.split(",")[1]?.length ?? 0) * 0.75) : 0), 0)
+  if (photoBytes > 2 * 1024 * 1024) errors.materials = "Photos must total 2 MB or less. Remove a photo to continue."
   for (const line of lines) {
     if (!validWeight(line.weight, options.maxWeight))
       errors[`weight-${line.key}`] = `Enter a weight from 0.01 to ${options.maxWeight} kg, up to two decimal places.`
@@ -221,6 +223,10 @@ export function PickupForm({
 
     if (step === 0) {
       const nextErrors = validateMaterials(lines, options)
+      for (const line of lines) {
+        const imageError = errors[`image-${line.key}`]
+        if (imageError) nextErrors[`image-${line.key}`] = imageError
+      }
       if (Object.keys(nextErrors).length) { showErrors(form, nextErrors); return }
       goTo(1)
       return
@@ -298,14 +304,14 @@ export function PickupForm({
   if (confirmation) return <Confirmation result={confirmation} />
 
   return <div className="min-w-0">
-    <ol aria-label="Pickup request steps" className="relative mb-6 grid grid-cols-3 gap-1 sm:gap-3">
+    <ol aria-label="Pickup request steps" className="relative mb-6 grid grid-cols-3 gap-1 border-b border-forest/10 pb-5 sm:gap-3">
       <span aria-hidden="true" className="absolute top-4 right-[16.5%] left-[16.5%] h-0.5 bg-forest/10" />
       <span aria-hidden="true" className="absolute top-4 left-[16.5%] h-0.5 bg-leaf transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${step * 33.5}%` }} />
-      {steps.map(({ label }, index) => <li key={label} aria-current={step === index ? "step" : undefined} className="relative z-10 flex min-w-0 flex-col items-center gap-2 text-center">
+      {steps.map(({ label }, index) => <li key={label} aria-current={step === index ? "step" : undefined} className="relative z-10 flex min-w-0 items-center gap-2">
         <span className={cn("grid size-8 place-items-center rounded-full border-2 text-xs font-bold transition-colors sm:size-9", index < step ? "border-forest bg-forest text-white" : index === step ? "border-forest bg-warm-white text-forest ring-4 ring-mint/70" : "border-forest/15 bg-warm-white text-muted-foreground")}>
           {index < step ? <Check aria-hidden="true" className="size-4" /> : `0${index + 1}`}
         </span>
-        <span className={cn("max-w-24 text-[11px] leading-tight sm:max-w-none sm:text-xs", index === step ? "font-extrabold text-forest" : "font-semibold text-muted-foreground")}>{label}</span>
+        <span className={cn("min-w-0 text-[10px] leading-tight sm:text-xs", index === step ? "font-extrabold text-forest" : "font-semibold text-muted-foreground")}>{label}</span>
       </li>)}
     </ol>
 
@@ -317,45 +323,49 @@ export function PickupForm({
         </div>
 
         {step === 0 && <div className="space-y-5">
-          <div className="grid gap-3 sm:grid-cols-2">
-            {options.categories.map((category) => {
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {options.categories.map((category, index) => {
               const selected = lines.some((line) => line.categoryId === category.id)
               const disabled = !selected && lines.length >= maxCategories
-              return <button type="button" key={category.id} aria-pressed={selected} disabled={disabled} onClick={() => toggleCategory(category.id)} className={cn("group relative flex min-h-28 min-w-0 items-start gap-3 rounded-2xl border p-4 text-left transition duration-200 motion-reduce:transition-none", selected ? "border-leaf bg-mint/70 shadow-sm" : "border-forest/10 bg-warm-white hover:border-leaf/60 hover:bg-cream", disabled && "cursor-not-allowed opacity-50")}>
-                <span className={cn("grid size-11 shrink-0 place-items-center rounded-xl transition-colors", selected ? "bg-forest text-white" : "bg-cream text-forest group-hover:bg-mint")}><CategoryIcon name={category.name} className="size-5" /></span>
+              const iconTones = ["bg-mint", "bg-sky-100", "bg-lime-100", "bg-amber-100", "bg-orange-100", "bg-violet-100"]
+              return <button type="button" key={category.id} aria-pressed={selected} disabled={disabled} onClick={() => toggleCategory(category.id)} className={cn("group flex min-h-20 min-w-0 items-center gap-2.5 rounded-xl border px-3 py-3 text-left transition duration-200 motion-reduce:transition-none sm:gap-3 sm:px-4", selected ? "border-leaf bg-[#f2f6ef] shadow-sm" : "border-forest/10 bg-warm-white hover:border-leaf/60 hover:bg-cream", disabled && "cursor-not-allowed opacity-50")}>
+                <span aria-hidden="true" className={cn("grid size-5 shrink-0 place-items-center rounded-md border transition-colors", selected ? "border-leaf bg-leaf text-white" : "border-forest/25 bg-white text-transparent")}><Check className="size-3.5" /></span>
+                <span className={cn("grid size-10 shrink-0 place-items-center rounded-lg text-leaf transition-transform group-hover:scale-[1.03] motion-reduce:transition-none", iconTones[index % iconTones.length])}><CategoryIcon name={category.name} className="size-5" /></span>
                 <span className="min-w-0 flex-1">
-                  <span className="flex items-start justify-between gap-2">
-                    <span className="font-extrabold text-ink">{category.name}</span>
-                    <span className={cn("grid size-5 shrink-0 place-items-center rounded-md border", selected ? "border-forest bg-forest text-white" : "border-forest/25 text-transparent")}><Check aria-hidden="true" className="size-3.5" /></span>
-                  </span>
-                  {category.description && <span className="mt-1 block text-sm leading-snug text-muted-foreground">{category.description}</span>}
-                  <span className="mt-2 block text-xs font-bold text-leaf">{pickupMoney.format(category.pricePerKg)} / kg collection fee</span>
+                  <span className="block truncate text-sm font-extrabold text-ink">{category.name}</span>
+                  {category.description && <span className="mt-0.5 block truncate text-xs leading-snug text-muted-foreground">{category.description}</span>}
                 </span>
+                <span className="shrink-0 text-right text-xs font-extrabold text-forest">{pickupMoney.format(category.pricePerKg)}<span className="font-medium text-muted-foreground">/kg</span></span>
               </button>
             })}
           </div>
           {errors.materials && <p id="materials" role="alert" className="text-sm font-semibold text-destructive">{errors.materials}</p>}
-          {lines.length > 0 && <section aria-labelledby="estimated-weights-title" className="space-y-3 border-t border-forest/10 pt-5">
-            <div><h3 id="estimated-weights-title" className="font-extrabold text-forest">Estimated quantities</h3><p className="mt-1 text-sm text-muted-foreground">These weights help us plan the pickup. The Operator records actual weight after collection.</p></div>
+          {lines.length > 0 && <section aria-labelledby="estimated-weights-title" className="rounded-xl border border-forest/10 bg-[#f5f7f2] px-3 py-4 sm:px-4">
+            <div className="mb-2 flex items-center justify-between gap-3"><h3 id="estimated-weights-title" className="text-sm font-extrabold text-forest">Estimated weight</h3><span className="text-xs text-muted-foreground">in kilograms</span></div>
             {lines.map((line) => {
               const category = options.categories.find((item) => item.id === line.categoryId)
               if (!category) return null
-              return <div key={line.key} className="grid gap-3 rounded-2xl border border-forest/10 bg-white p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
-                <div className="flex min-w-0 items-center gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-mint text-forest"><CategoryIcon name={category.name} className="size-5" /></span><div className="min-w-0"><p className="truncate font-bold">{category.name}</p><p className="text-xs text-muted-foreground">Estimated weight for planning</p></div></div>
-                <Button type="button" variant="ghost" size="sm" className="justify-self-start text-muted-foreground sm:justify-self-end" onClick={() => toggleCategory(line.categoryId)}><Trash2 aria-hidden="true" className="size-4" /> Remove</Button>
-                <div className="grid gap-3 sm:col-span-2 sm:grid-cols-2">
-                  <Field id={`weight-${line.key}`} label="Estimated weight" required error={errors[`weight-${line.key}`]}>
-                    {(control) => <div className="relative"><Input {...control} type="number" inputMode="decimal" min="0.01" max={options.maxWeight} step="0.01" placeholder="e.g. 5.5" value={line.weight} className="pr-12" onChange={(event) => changeLine(line.key, "weight", event.target.value)} /><span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sm font-bold text-muted-foreground">kg</span></div>}
+              return <div key={line.key} className="border-t border-forest/10 py-2.5 first:border-0">
+                <div className="flex items-center gap-3">
+                  <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{category.name}</span>
+                  <Field id={`weight-${line.key}`} label={<span className="sr-only">Estimated weight for {category.name} in kilograms</span>} required error={errors[`weight-${line.key}`]}>
+                    {(control) => <div className="relative w-28"><Input {...control} type="number" inputMode="decimal" min="0.01" max={options.maxWeight} step="0.01" placeholder="0.00" value={line.weight} className="h-10 bg-white pr-10" onChange={(event) => changeLine(line.key, "weight", event.target.value)} /><span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs font-bold text-muted-foreground">kg</span></div>}
                   </Field>
-                  <Field id={`notes-${line.key}`} label="Description (optional)" error={errors[`notes-${line.key}`]}>
-                    {(control) => <Input {...control} maxLength={500} placeholder="Anything helpful about this material" value={line.notes} onChange={(event) => changeLine(line.key, "notes", event.target.value)} />}
-                  </Field>
-                  <Field id={`image-${line.key}`} label="Waste photo (optional)" hint="JPEG, PNG or WebP, up to 1 MB." error={errors[`image-${line.key}`]} className="sm:col-span-2">
+                  <Button type="button" variant="ghost" size="icon" className="size-9 shrink-0 text-muted-foreground" aria-label={`Remove ${category.name}`} onClick={() => toggleCategory(line.categoryId)}><Trash2 aria-hidden="true" className="size-4" /></Button>
+                </div>
+                <details className="group/details mt-1.5 pl-0 sm:pl-1">
+                  <summary className="w-fit cursor-pointer text-xs font-semibold text-leaf underline-offset-2 hover:underline">Add description or photo</summary>
+                  <div className="mt-3 grid gap-3 rounded-lg bg-white p-3 sm:grid-cols-2">
+                    <Field id={`notes-${line.key}`} label="Description (optional)" error={errors[`notes-${line.key}`]}>
+                      {(control) => <Input {...control} maxLength={500} placeholder="Anything helpful about this material" value={line.notes} onChange={(event) => changeLine(line.key, "notes", event.target.value)} />}
+                    </Field>
+                    <Field id={`image-${line.key}`} label="Waste photo (optional)" hint="JPEG, PNG or WebP, up to 1 MB." error={errors[`image-${line.key}`]}>
                     {(control) => <Input {...control} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => {
                       const file = event.currentTarget.files?.[0]
                       if (!file) { changeLine(line.key, "image", ""); return }
                       if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 1024 * 1024) {
                         setErrors((previous) => ({ ...previous, [`image-${line.key}`]: "Choose a JPEG, PNG or WebP image up to 1 MB." }))
+                        changeLine(line.key, "image", "")
                         event.currentTarget.value = ""
                         return
                       }
@@ -364,8 +374,9 @@ export function PickupForm({
                       reader.onerror = () => setErrors((previous) => ({ ...previous, [`image-${line.key}`]: "The image could not be read. Please choose it again." }))
                       reader.readAsDataURL(file)
                     }} />}
-                  </Field>
-                </div>
+                    </Field>
+                  </div>
+                </details>
               </div>
             })}
           </section>}

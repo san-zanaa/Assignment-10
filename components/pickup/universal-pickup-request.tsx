@@ -128,7 +128,7 @@ export function UniversalPickupRequestProvider({ children }: { children: ReactNo
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent className="max-h-[96dvh] max-w-5xl overflow-y-auto rounded-3xl border-forest/10 bg-warm-white p-5 pr-12 shadow-2xl sm:p-8">
           <p className="text-[11px] font-extrabold tracking-[0.2em] text-leaf uppercase">New collection</p>
-          <DialogTitle className="mt-1 text-2xl text-forest sm:text-3xl">Request a pickup</DialogTitle>
+          <DialogTitle className="mt-1 font-serif text-3xl font-medium tracking-tight text-forest sm:text-4xl">Request a pickup</DialogTitle>
           <DialogDescription className="max-w-2xl">Tell us what you have, choose a preferred time, and review your estimated collection fee.</DialogDescription>
           {discardPrompt && <Alert variant="warning" className="mt-4">
             <AlertTitle>Discard this pickup request?</AlertTitle>
