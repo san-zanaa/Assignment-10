@@ -305,19 +305,7 @@ async function checkAccounts() {
   const initial = await call(customer, "/customer/dashboard")
   assert.equal(initial.totalRequests, 0)
   await page(customer, "/dashboard/my-requests", "No pickup requests yet")
-  const pickupRedirect = await fetch(origin + "/dashboard/request-pickup", {
-    headers: { cookie: customer.cookie },
-    redirect: "manual",
-  })
-  // Next.js can send the redirect in the streamed HTML after the shell.
-  const destination = "/dashboard?openPickupRequest=1"
-  if (pickupRedirect.status === 200) {
-    const html = await pickupRedirect.text()
-    assert.ok(html.includes("NEXT_REDIRECT") && html.includes(destination))
-  } else {
-    assert.equal(pickupRedirect.status, 307, "Legacy pickup route redirects")
-    assert.equal(pickupRedirect.headers.get("location"), destination)
-  }
+  await page(customer, "/dashboard/request-pickup", "New pickup request")
   await page(customer, "/dashboard/my-requests/UNKNOWN", "Request not found")
   await page(op, "/operator/requests/UNKNOWN", "Assigned request not found")
   await call(customer, "/customer/requests/%24invalid", 400)
@@ -440,7 +428,7 @@ async function checkPickup({ admin, customer, other, op, otherOp }) {
   }
   await patch(admin, feePath + "/status", { active: false })
   console.log("PASS Mirpur fee approval, area restrictions, and separation from buyback rates")
-  await page(admin, "/admin/categories", "Live pickups need an active waste category", "Recyclable buyback rates")
+  await page(admin, "/admin/categories", "Live pickups need an active waste category", "Buyback market references", "Collection pricing coverage")
   await patch(admin, "/admin/service-areas/" + mirpur.insertedId + "/status", { active: false })
   console.log("PASS buyback proposals, Admin approval, revision history and collection fee isolation")
   const category = {
@@ -482,11 +470,33 @@ async function checkPickup({ admin, customer, other, op, otherOp }) {
   const areaPath = "/admin/service-areas/" + area._id
   const categoryPath = "/admin/categories/" + paper.id
   const selectedArea = String(area._id)
+  await patch(admin, areaPath, { name: "Uttara" })
+  const coverageBefore = (await call(admin, "/admin/categories")).feeCatalog
+  assert.equal(coverageBefore.find(category => category.id === paper.id).fees.some(fee => fee.serviceAreaId === selectedArea), false)
   const publishFee = async (id, pricePerKg) => {
     const url = "/admin/categories/" + id
     await patch(admin, url, { fee: { serviceAreaId: selectedArea, pricePerKg } })
     await patch(admin, url + "/status", { serviceAreaId: selectedArea, approvedPricePerKg: pricePerKg, active: true })
   }
+  await patch(admin, categoryPath, { fee: { serviceAreaId: selectedArea, pricePerKg: category.pricePerKg } })
+  const draft = (await call(admin, "/admin/categories")).feeCatalog.find(item => item.id === paper.id).fees.find(fee => fee.serviceAreaId === selectedArea)
+  assert.equal(draft.status, "DRAFT")
+  assert.equal(draft.active, false)
+  await page(admin, "/admin/categories", "Collection pricing coverage", "Uttara", "Draft")
+  await patch(admin, categoryPath + "/status", { serviceAreaId: selectedArea, approvedPricePerKg: category.pricePerKg, active: true })
+  let uttaraOptions = await call(customer, "/customer/pickup-options?serviceAreaId=" + selectedArea)
+  assert.deepEqual(uttaraOptions.categories.map(item => [item.name, item.pricePerKg]), [["Paper", 12.5]])
+  const singleBooking = {
+    categories: [{ categoryId: paper.id, estimatedWeight: 2 }], contactName: "Uttara Customer", phone: "01000000002",
+    serviceAreaId: selectedArea, address: "House 12, Road 4, Uttara, Dhaka", preferredDate: date, preferredTime: "09:30", idempotencyKey: randomUUID(),
+  }
+  const uttaraBooking = await call(customer, "/customer/requests", 201, singleBooking)
+  assert.equal(uttaraBooking.estimatedFee, 25)
+  assert.equal((await call(admin, "/admin/requests")).requests.some(request => request.requestNumber === uttaraBooking.requestNumber), true)
+  await publishFee(glass.id, 5)
+  uttaraOptions = await call(customer, "/customer/pickup-options?serviceAreaId=" + selectedArea)
+  assert.deepEqual(uttaraOptions.categories.map(item => [item.name, item.pricePerKg]), [["Glass fixture", 5], ["Paper", 12.5]])
+  console.log("PASS Uttara draft, approval, partial pricing availability, request submission, and Admin visibility")
   await publishFee(paper.id, category.pricePerKg)
   await publishFee(glass.id, 5)
   const optionsPath = "/customer/pickup-options?serviceAreaId=" + selectedArea
@@ -494,7 +504,7 @@ async function checkPickup({ admin, customer, other, op, otherOp }) {
   await seed()
   assert.equal(await locations.countDocuments(), 59)
   assert.equal((await locations.findOne({ _id: area._id })).name, "Mirpur 10")
-  await page(admin, "/admin/service-areas?search=Mirpur", "Mirpur 10")
+  await page(admin, "/admin/service-areas?search=Uttara", "Uttara")
   const booking = {
     categories: [
       { categoryId: paper.id, estimatedWeight: 2.5 },

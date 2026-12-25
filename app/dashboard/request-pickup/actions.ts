@@ -36,7 +36,7 @@ const pickupOptionsSchema = z.object({
     id: z.string().min(1),
     name: z.string().trim().min(1),
     description: z.string().optional(),
-    pricePerKg: z.number().nonnegative(),
+    pricePerKg: z.number().nonnegative().optional(),
     serviceAreaId: z.string().min(1).optional(),
   })),
   serviceAreas: z.array(z.object({ id: z.string().min(1), name: z.string().trim().min(1) })),

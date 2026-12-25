@@ -95,11 +95,15 @@ export function BuybackRates({ rates }: { rates: BuybackRate[] }) {
   return (
     <Card className="p-4 sm:p-5">
       <details id="buyback-rates">
-        <summary className="cursor-pointer text-lg font-bold">Recyclable buyback rates</summary>
+        <summary className="cursor-pointer text-lg font-bold">Buyback market references</summary>
         <p className="my-3 text-sm text-muted-foreground">
-          These Bangladesh market estimates await supplier verification. Collection fees are set separately.
-          E-waste requires an item-specific quote.
+          These are separate resale/buyback references, never customer collection fees. Admin must verify local buyer offers before confirming a buyback rate; this data never fills or changes collection pricing.
         </p>
+        <div className="mb-3 rounded-lg border bg-muted/40 p-3 text-sm">
+          <h3 className="font-bold">Dhaka market research reference</h3>
+          <p className="mt-1 text-muted-foreground">A 2026 study of 15 DNCC secondary transfer stations reports mixed wastepaper and low-grade contaminated fractions around BDT 2–6/kg, transparent PET around USD 0.25/kg (about BDT 31/kg at the study’s stated exchange rate), and ferrous scrap near BDT 84/kg. These are observed market values, vary by grade and condition, and are not recommended service fees.</p>
+          <a className="mt-2 inline-block font-semibold text-primary underline underline-offset-2" href="https://www.mdpi.com/2813-0391/4/3/28" target="_blank" rel="noreferrer">Read the study (published 5 Aug 2026; field data through Jan 2025)</a>
+        </div>
         <ul>{rates.map((rate) => <RateRow key={rate.id + "-" + rate.revision} rate={rate} />)}</ul>
       </details>
     </Card>

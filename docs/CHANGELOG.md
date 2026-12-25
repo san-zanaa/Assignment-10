@@ -217,3 +217,10 @@
 - Documented architecture, implementation status, outstanding work, ordered phases, quality gates, and the nature-inspired hero composition.
 - Added a secret-free environment example with current and planned variables. Existing authentication work and application files were preserved.
 - Baseline lint, typecheck, dependency inventory and production build passed. The build required a network-enabled retry to download Google Fonts.
+# 2026-12-25 — Service-area collection pricing
+
+- Added an Admin per-area pricing coverage table for every active category, with explicit missing, draft, pending, approved, and deactivated states and draft/approve/deactivate actions.
+- Stored explicit pricing status in the existing category primary-fee and embedded `collectionFees` architecture. No prices were copied or created for areas without an Admin-entered amount.
+- Customer pickup details now list the approved materials and BDT/kg prices for the selected area; areas with partial coverage remain selectable and show only eligible priced materials.
+- Added separately labeled Dhaka buyback market research references. Those market values do not populate or alter customer collection fees.
+- Database audit found 59 active live service-area records, 44 selectable locations, 10 active live categories, and 10 approved collection fees, all attached to Mirpur. No approved rates exist for other areas; that data gap explains the customer message.

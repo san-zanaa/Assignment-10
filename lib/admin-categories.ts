@@ -19,7 +19,9 @@ export type AdminCategoryList = {
   feeCatalog: {
     id: string
     name: string
-    fees: { serviceAreaId: string; pricePerKg: number; active: boolean }[]
+    description: string
+    active: boolean
+    fees: { serviceAreaId: string; pricePerKg: number; active: boolean; status: "DRAFT" | "PENDING" | "APPROVED" | "DEACTIVATED" }[]
   }[]
   stats: { totalCategories: number; activeCategories: number; inactiveCategories: number; pricingConfigurations: number }
   categories: AdminWasteCategory[]

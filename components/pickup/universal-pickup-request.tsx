@@ -170,7 +170,7 @@ export function PickupRequestPanel({
     setLoading(true)
     setLoadError("")
     setAreaId(selectedId)
-    setOptions((previous) => previous && selectedId ? { ...previous, categories: [] } : null)
+    setOptions((previous) => previous ? { ...previous, categories: selectedId ? [] : previous.categories } : null)
     try {
       const result = await loadPickupOptionsForDialog(selectedId)
       if (result.success) setOptions(result.data)
@@ -189,7 +189,7 @@ export function PickupRequestPanel({
 
   return <div className="mt-5 min-w-0">
     {loading && !options && <div role="status" className="flex min-h-36 items-center justify-center gap-3 text-sm text-muted-foreground"><Loader2 aria-hidden="true" className="size-5 animate-spin motion-reduce:animate-none" /> Loading active waste categories and service areas…</div>}
-    {!loading && loadError && <Alert variant="danger">
+    {!loading && loadError && !options && <Alert variant="danger">
       <AlertTitle>Pickup options unavailable</AlertTitle>
       <p className="mt-1 text-sm">{loadError}</p>
       <Button type="button" variant="outline" className="mt-3" onClick={() => void loadOptions(areaId)}>Retry loading options</Button>
@@ -199,11 +199,12 @@ export function PickupRequestPanel({
       <p className="mt-1 text-sm">An Admin needs to activate and verify service areas before customers can request collection.</p>
       <Button type="button" variant="outline" className="mt-3" onClick={() => void loadOptions(areaId)}>Check availability again</Button>
     </Alert>}
-    {!loadError && options?.serviceAreas.length ? <PickupForm
+    {options?.serviceAreas.length ? <PickupForm
       serviceAreaId={areaId}
       options={options}
       customerName={customerName}
       loadingCategories={loading && Boolean(areaId)}
+      optionsError={loadError}
       onServiceAreaChange={(nextAreaId) => { onDirtyChange?.(true); void loadOptions(nextAreaId) }}
       onRetryCategories={() => void loadOptions(areaId)}
       onDirtyChange={onDirtyChange}

@@ -9,18 +9,19 @@ import { Input } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
 import { Badge } from "@/components/ui/badge"
 import type { AdminCategoryList } from "@/lib/admin-categories"
+import { Alert } from "@/components/ui/alert"
+
+const statusLabel = { DRAFT: "Draft", PENDING: "Pending review", APPROVED: "Approved", DEACTIVATED: "Deactivated" } as const
 
 export function CollectionFees({ feeCatalog, feeAreas }: Pick<AdminCategoryList, "feeCatalog" | "feeAreas">) {
   const router = useRouter()
-  const [categoryId, setCategoryId] = useState("")
-  const [serviceAreaId, setServiceAreaId] = useState("")
+  const [serviceAreaId, setServiceAreaId] = useState(feeAreas[0]?.id ?? "")
   const [message, setMessage] = useState("")
   const [pending, startTransition] = useTransition()
-  const category = feeCatalog.find(item => item.id === categoryId)
   const area = feeAreas.find(item => item.id === serviceAreaId)
-  const fee = category?.fees.find(item => item.serviceAreaId === serviceAreaId)
+  const categories = feeCatalog.filter(category => category.active).sort((a, b) => a.name.localeCompare(b.name))
 
-  function change(action: "save" | "approve" | "deactivate", pricePerKg: number) {
+  function change(categoryId: string, action: "save" | "approve" | "deactivate", pricePerKg: number) {
     setMessage("")
     startTransition(async () => {
       const result = await manageCollectionFee({ categoryId, serviceAreaId, action, pricePerKg })
@@ -28,52 +29,43 @@ export function CollectionFees({ feeCatalog, feeAreas }: Pick<AdminCategoryList,
         setMessage(result.message)
         return
       }
-      setMessage(action === "save" ? "Fee saved for approval." : action === "approve" ? "Fee published." : "Fee deactivated.")
+      setMessage(`${action === "save" ? "Draft saved" : action === "approve" ? "Fee approved and published" : "Fee deactivated"}.`)
       router.refresh()
     })
   }
 
+  function FeeRow({ category }: { category: (typeof categories)[number] }) {
+    const fee = category.fees.find(item => item.serviceAreaId === serviceAreaId)
+    const label = fee ? statusLabel[fee.status] : "Missing"
+    const variant = fee?.status === "APPROVED" ? "success" : fee?.status === "DEACTIVATED" ? "neutral" : "warning"
+    return <tr className="border-t align-top">
+      <td className="px-3 py-3 font-semibold">{area?.name ?? "—"}</td>
+      <td className="px-3 py-3"><div className="font-semibold">{category.name}</div><div className="mt-1 text-xs text-muted-foreground">{category.description}</div></td>
+      <td className="px-3 py-3">
+        <Input aria-label={`${category.name} price per kilogram`} key={`${category.id}-${serviceAreaId}-${fee?.pricePerKg ?? "missing"}-${fee?.status ?? "missing"}`} form={`fee-${category.id}`} name="fee" type="number" required min="0" max="100000" step="0.01" defaultValue={fee?.pricePerKg ?? ""} disabled={pending} className="w-32" />
+      </td>
+      <td className="px-3 py-3"><Badge variant={variant}>{label}</Badge>{fee && <p className="mt-1 text-xs text-muted-foreground">{fee.pricePerKg.toLocaleString("en-BD")} BDT/kg</p>}</td>
+      <td className="px-3 py-3"><div className="flex min-w-40 flex-wrap gap-2">
+        <form id={`fee-${category.id}`} onSubmit={event => { event.preventDefault(); change(category.id, "save", Number(new FormData(event.currentTarget).get("fee"))) }}><Button type="submit" size="sm" variant="outline" disabled={pending}>Save draft</Button></form>
+        {fee && fee.status !== "APPROVED" && <Button type="button" size="sm" disabled={pending} onClick={() => change(category.id, "approve", fee.pricePerKg)}>Approve & publish</Button>}
+        {fee?.status === "APPROVED" && <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => change(category.id, "deactivate", fee.pricePerKg)}>Deactivate</Button>}
+      </div></td>
+    </tr>
+  }
+
   return (
     <Card className="space-y-4 p-4 sm:p-5">
-      <h2 className="text-lg font-bold">Collection fees by service area</h2>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="grid gap-1.5 text-sm font-semibold">Waste category
-          <Select name="feeCategory" value={categoryId} disabled={pending} onChange={event => { setCategoryId(event.target.value); setMessage("") }}>
-            <option value="">Choose a category</option>
-            {feeCatalog.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </Select>
-        </label>
-        <label className="grid gap-1.5 text-sm font-semibold">Service area
+      <div><h2 className="text-lg font-bold">Collection pricing coverage</h2><p className="mt-1 text-sm text-muted-foreground">Set and publish a separate customer collection fee for each active material in each service area.</p></div>
+      <label className="grid max-w-xl gap-1.5 text-sm font-semibold">Service area
           <Select name="feeArea" value={serviceAreaId} disabled={pending} onChange={event => { setServiceAreaId(event.target.value); setMessage("") }}>
             <option value="">Choose an active area</option>
             {feeAreas.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
           </Select>
-        </label>
-      </div>
-      {category && area && (
-        <form key={categoryId + serviceAreaId + fee?.pricePerKg} className="grid gap-3" onSubmit={event => {
-          event.preventDefault()
-          const form = new FormData(event.currentTarget)
-          change("save", Number(form.get("fee")))
-        }}>
-          <label className="grid gap-1.5 text-sm font-semibold">Collection fee (BDT/kg)
-            <Input name="fee" type="number" required min="0" max="100000" step="0.01" defaultValue={fee?.pricePerKg} disabled={pending} />
-          </label>
-          <div className="flex flex-wrap items-center gap-3">
-            <Button type="submit" disabled={pending}>{fee ? "Update fee" : "Save fee"}</Button>
-            {fee && (
-              <>
-                <Badge variant={fee.active ? "success" : "warning"}>{fee.active ? "Published" : "Unpublished"}</Badge>
-                <span className="text-sm font-medium">{fee.pricePerKg} BDT/kg</span>
-                <Button type="button" variant="outline" disabled={pending} onClick={() => change(fee.active ? "deactivate" : "approve", fee.pricePerKg)}>
-                  {fee.active ? "Deactivate fee" : "Approve and publish"}
-                </Button>
-              </>
-            )}
-          </div>
-          <p className="text-sm text-muted-foreground">Saving a fee pauses bookings for this material in this area until you approve the saved amount.</p>
-        </form>
-      )}
+      </label>
+      {!feeAreas.length && <Alert variant="warning">There are no active service areas available to configure.</Alert>}
+      {area && !categories.length && <Alert variant="warning">There are no active waste categories to price.</Alert>}
+      {area && categories.length > 0 && <div className="overflow-x-auto rounded-lg border"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-muted"><tr>{["Service area", "Category", "Price/kg (BDT)", "Status", "Actions"].map(label => <th key={label} scope="col" className="px-3 py-3 font-bold">{label}</th>)}</tr></thead><tbody>{categories.map(category => <FeeRow key={`${category.id}-${serviceAreaId}`} category={category} />)}</tbody></table></div>}
+      <p className="text-xs text-muted-foreground">Drafts are private. Only an explicitly approved rate is available to customers. No price is copied between areas.</p>
       {message && <p role="status" className="text-sm">{message}</p>}
     </Card>
   )

@@ -10,7 +10,6 @@ import {
   Check,
   CheckCircle2,
   FileText,
-  Info,
   Leaf,
   Loader2,
   MapPin,
@@ -87,9 +86,8 @@ function validWeight(value: string, maxWeight: number) {
   return /^(?:\d+\.?\d{0,2}|\.\d{1,2})$/.test(value) && Number.isFinite(amount) && amount >= 0.01 && amount <= maxWeight
 }
 
-function validateMaterials(lines: WasteLine[], options: PickupOptions, serviceAreaId: string): Errors {
+function validateMaterials(lines: WasteLine[], options: PickupOptions): Errors {
   const errors: Errors = {}
-  if (!options.serviceAreas.some((area) => area.id === serviceAreaId)) errors.serviceAreaId = "Choose an active service area."
   if (!lines.length) errors.materials = "Select at least one material to continue."
   const photoBytes = lines.reduce((total, line) => total + (line.image ? Math.ceil((line.image.split(",")[1]?.length ?? 0) * 0.75) : 0), 0)
   if (photoBytes > 2 * 1024 * 1024) errors.materials = "Photos must total 2 MB or less. Remove a photo to continue."
@@ -144,6 +142,7 @@ export function PickupForm({
   serviceAreaId,
   customerName,
   loadingCategories = false,
+  optionsError = "",
   onServiceAreaChange,
   onRetryCategories,
   onDirtyChange,
@@ -154,6 +153,7 @@ export function PickupForm({
   serviceAreaId: string
   customerName: string
   loadingCategories?: boolean
+  optionsError?: string
   onServiceAreaChange?: (serviceAreaId: string) => void
   onRetryCategories?: () => void
   onDirtyChange?: (dirty: boolean) => void
@@ -181,8 +181,10 @@ export function PickupForm({
   const submitting = useRef(false)
   const requestKey = useRef<string | null>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
-  const maxCategories = Math.min(options.maxCategories, options.categories.length)
+  const [catalogCategories] = useState(options.categories)
+  const maxCategories = Math.min(options.maxCategories, catalogCategories.length)
   const serviceAreaName = options.serviceAreas.find((area) => area.id === details.serviceAreaId)?.name ?? ""
+  const unpricedSelectedCategories = lines.filter((line) => !options.categories.some((category) => category.id === line.categoryId))
 
   function goTo(nextStep: number, clearErrors = true) {
     setStep(nextStep)
@@ -221,13 +223,11 @@ export function PickupForm({
   function selectServiceArea(value: string) {
     if (value === details.serviceAreaId) return
     setDetails((previous) => ({ ...previous, serviceAreaId: value }))
-    setLines([])
     setEstimate(null)
     setErrors({})
     setError("")
-    onDirtyChange?.(false)
+    onDirtyChange?.(true)
     onServiceAreaChange?.(value)
-    if (step !== 0) goTo(0)
   }
 
   function showErrors(form: HTMLFormElement, nextErrors: Errors) {
@@ -242,7 +242,7 @@ export function PickupForm({
     const form = event.currentTarget
 
     if (step === 0) {
-      const nextErrors = validateMaterials(lines, options, details.serviceAreaId)
+      const nextErrors = validateMaterials(lines, options)
       for (const line of lines) {
         const imageError = errors[`image-${line.key}`]
         if (imageError) nextErrors[`image-${line.key}`] = imageError
@@ -254,6 +254,12 @@ export function PickupForm({
 
     if (step === 1) {
       const nextErrors = validatePickup(details, options)
+      if (details.serviceAreaId && optionsError)
+        nextErrors.serviceAreaId = "Approved prices could not be loaded. Retry before continuing."
+      if (details.serviceAreaId && !optionsError && !loadingCategories && !options.categories.length)
+        nextErrors.serviceAreaId = "There are no approved collection prices for this area yet. Choose another service area or contact the collection team."
+      if (details.serviceAreaId && !optionsError && !loadingCategories && unpricedSelectedCategories.length)
+        nextErrors.materials = "Some selected materials do not have approved prices in this area. Go back to Materials to update your selection."
       if (Object.keys(nextErrors).length) { showErrors(form, nextErrors); return }
       submitting.current = true
       setPending(true)
@@ -277,7 +283,7 @@ export function PickupForm({
       return
     }
 
-    const materialErrors = validateMaterials(lines, options, details.serviceAreaId)
+    const materialErrors = validateMaterials(lines, options)
     const pickupErrors = validatePickup(details, options)
     if (Object.keys(materialErrors).length || Object.keys(pickupErrors).length) {
       goTo(Object.keys(materialErrors).length ? 0 : 1, false)
@@ -325,13 +331,13 @@ export function PickupForm({
 
   return <div className="min-w-0">
     <ol aria-label="Pickup request steps" className="relative mb-6 grid grid-cols-3 gap-1 border-b border-forest/10 pb-5 sm:gap-3">
-      <span aria-hidden="true" className="absolute top-4 right-[16.5%] left-[16.5%] h-0.5 bg-forest/10" />
-      <span aria-hidden="true" className="absolute top-4 left-[16.5%] h-0.5 bg-leaf transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${step * 33.5}%` }} />
+      <span aria-hidden="true" className="absolute top-4 right-[16.5%] left-[16.5%] h-0.5 bg-forest/10 sm:top-[18px]" />
+      <span aria-hidden="true" className="absolute top-4 left-[16.5%] h-0.5 bg-leaf transition-[width] duration-300 motion-reduce:transition-none sm:top-[18px]" style={{ width: `${step * 33.5}%` }} />
       {steps.map(({ label }, index) => <li key={label} aria-current={step === index ? "step" : undefined} className="relative z-10 flex min-w-0 items-center gap-2">
         <span className={cn("grid size-8 place-items-center rounded-full border-2 text-xs font-bold transition-colors sm:size-9", index < step ? "border-forest bg-forest text-white" : index === step ? "border-forest bg-warm-white text-forest ring-4 ring-mint/70" : "border-forest/15 bg-warm-white text-muted-foreground")}>
           {index < step ? <Check aria-hidden="true" className="size-4" /> : `0${index + 1}`}
         </span>
-        <span className={cn("min-w-0 text-[10px] leading-tight sm:text-xs", index === step ? "font-extrabold text-forest" : "font-semibold text-muted-foreground")}>{label}</span>
+        <span className={cn("relative z-10 min-w-0 bg-warm-white px-1 text-[10px] leading-tight sm:text-xs", index === step ? "font-extrabold text-forest" : "font-semibold text-muted-foreground")}>{label}</span>
       </li>)}
     </ol>
 
@@ -343,25 +349,9 @@ export function PickupForm({
         </div>
 
         {step === 0 && <div className="space-y-5">
-          <Field id="serviceAreaId" label="Service area" required error={errors.serviceAreaId} hint="We’ll show materials with a published collection fee for this area.">
-            {(control) => <Select {...control} value={details.serviceAreaId} onChange={(event) => selectServiceArea(event.target.value)}>
-              <option value="">Choose your service area</option>
-              {options.serviceAreas.map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}
-            </Select>}
-          </Field>
-          {loadingCategories && <div role="status" className="flex min-h-24 items-center justify-center gap-3 rounded-xl border border-forest/10 bg-white text-sm text-muted-foreground"><Loader2 aria-hidden="true" className="size-5 animate-spin motion-reduce:animate-none" /> Checking published materials for this area…</div>}
-          {!loadingCategories && !details.serviceAreaId && <p className="rounded-xl border border-forest/10 bg-[#f5f7f2] px-4 py-3 text-sm text-muted-foreground">Select an active service area to see eligible materials and their collection fees.</p>}
-          {!loadingCategories && details.serviceAreaId && !options.categories.length && <div className="flex items-start gap-3 rounded-xl border border-forest/10 bg-[#f5f7f2] p-4 text-ink">
-            <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-mint text-forest"><Info aria-hidden="true" className="size-4" /></span>
-            <div className="min-w-0 flex-1">
-              <h3 className="font-bold text-forest">No published collection fees for this area</h3>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">There are no active materials with an Admin-approved collection fee for {serviceAreaName}. An Admin needs to configure and publish collection fees in Waste categories.</p>
-            </div>
-            {onRetryCategories && <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={onRetryCategories}>Retry</Button>}
-          </div>}
-          {!loadingCategories && options.categories.length > 0 && <>
+          {catalogCategories.length > 0 && <>
           <div className="grid gap-2.5 sm:grid-cols-2">
-            {options.categories.map((category, index) => {
+            {catalogCategories.map((category, index) => {
               const selected = lines.some((line) => line.categoryId === category.id)
               const disabled = !selected && lines.length >= maxCategories
               const iconTones = ["bg-mint", "bg-sky-100", "bg-lime-100", "bg-amber-100", "bg-orange-100", "bg-violet-100"]
@@ -372,7 +362,6 @@ export function PickupForm({
                   <span className="block truncate text-sm font-extrabold text-ink">{category.name}</span>
                   {category.description && <span className="mt-0.5 block truncate text-xs leading-snug text-muted-foreground">{category.description}</span>}
                 </span>
-                <span className="shrink-0 text-right text-xs font-extrabold text-forest">{pickupMoney.format(category.pricePerKg)}<span className="font-medium text-muted-foreground">/kg</span></span>
               </button>
             })}
           </div>
@@ -380,7 +369,7 @@ export function PickupForm({
           {lines.length > 0 && <section aria-labelledby="estimated-weights-title" className="rounded-xl border border-forest/10 bg-[#f5f7f2] px-3 py-4 sm:px-4">
             <div className="mb-2 flex items-center justify-between gap-3"><h3 id="estimated-weights-title" className="text-sm font-extrabold text-forest">Estimated weight</h3><span className="text-xs text-muted-foreground">in kilograms</span></div>
             {lines.map((line) => {
-              const category = options.categories.find((item) => item.id === line.categoryId)
+              const category = catalogCategories.find((item) => item.id === line.categoryId)
               if (!category) return null
               return <div key={line.key} className="border-t border-forest/10 py-2.5 first:border-0">
                 <div className="flex items-center gap-3">
@@ -393,11 +382,11 @@ export function PickupForm({
                 <details className="group/details mt-1.5 pl-0 sm:pl-1">
                   <summary className="w-fit cursor-pointer text-xs font-semibold text-leaf underline-offset-2 hover:underline">Add description or photo</summary>
                   <div className="mt-3 grid gap-3 rounded-lg bg-white p-3 sm:grid-cols-2">
-                    <Field id={`notes-${line.key}`} label="Description (optional)" error={errors[`notes-${line.key}`]}>
-                      {(control) => <Input {...control} maxLength={500} placeholder="Anything helpful about this material" value={line.notes} onChange={(event) => changeLine(line.key, "notes", event.target.value)} />}
+                    <Field id={`notes-${line.key}`} label="Description (optional)" error={errors[`notes-${line.key}`]} className="min-w-0 content-start">
+                      {(control) => <Input {...control} className="h-12" maxLength={500} placeholder="Anything helpful about this material" value={line.notes} onChange={(event) => changeLine(line.key, "notes", event.target.value)} />}
                     </Field>
-                    <Field id={`image-${line.key}`} label="Waste photo (optional)" hint="JPEG, PNG or WebP, up to 1 MB." error={errors[`image-${line.key}`]}>
-                    {(control) => <Input {...control} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => {
+                    <Field id={`image-${line.key}`} label="Waste photo (optional)" hint="JPEG, PNG or WebP, up to 1 MB." error={errors[`image-${line.key}`]} className="min-w-0 content-start">
+                    {(control) => <Input {...control} type="file" className="h-12" accept="image/jpeg,image/png,image/webp" onChange={(event) => {
                       const file = event.currentTarget.files?.[0]
                       if (!file) { changeLine(line.key, "image", ""); return }
                       if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 1024 * 1024) {
@@ -418,12 +407,18 @@ export function PickupForm({
             })}
           </section>}
           </>}
+          {!catalogCategories.length && <Alert><AlertTitle>No materials are available yet</AlertTitle>Published category information will appear here when available.</Alert>}
         </div>}
 
         {step === 1 && <div className="grid gap-4 sm:grid-cols-2">
           <Field id="contactName" label="Contact name" required error={errors.contactName}>{(control) => <Input {...control} autoComplete="name" maxLength={100} value={details.contactName} onChange={(event) => changeDetails("contactName", event.target.value)} />}</Field>
           <Field id="phone" label="Phone number" required error={errors.phone}>{(control) => <Input {...control} type="tel" autoComplete="tel" maxLength={20} placeholder="Enter your phone number" value={details.phone} onChange={(event) => changeDetails("phone", event.target.value)} />}</Field>
           <Field id="pickup-service-area" label="Service area" required error={errors.serviceAreaId}>{(control) => <Select {...control} value={details.serviceAreaId} onChange={(event) => selectServiceArea(event.target.value)}><option value="">Choose your service area</option>{options.serviceAreas.map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}</Select>}</Field>
+          {details.serviceAreaId && loadingCategories && <div role="status" className="flex min-h-16 items-center gap-3 rounded-xl border border-forest/10 bg-white px-4 text-sm text-muted-foreground sm:col-span-2"><Loader2 aria-hidden="true" className="size-5 animate-spin motion-reduce:animate-none" /> Loading approved collection prices for {serviceAreaName}…</div>}
+          {details.serviceAreaId && optionsError && !loadingCategories && <Alert variant="danger" className="sm:col-span-2"><AlertTitle>Collection prices could not be loaded</AlertTitle>{optionsError}{onRetryCategories && <Button type="button" variant="outline" size="sm" className="mt-3" onClick={onRetryCategories}>Retry loading prices</Button>}</Alert>}
+          {details.serviceAreaId && !optionsError && !loadingCategories && !options.categories.length && <Alert variant="warning" className="sm:col-span-2"><AlertTitle>No approved collection prices for this area</AlertTitle>Collection is not currently available here. Choose another active service area or contact the collection team.{onRetryCategories && <Button type="button" variant="outline" size="sm" className="mt-3" onClick={onRetryCategories}>Retry loading prices</Button>}</Alert>}
+          {details.serviceAreaId && !optionsError && !loadingCategories && options.categories.length > 0 && unpricedSelectedCategories.length > 0 && <Alert variant="warning" className="sm:col-span-2"><AlertTitle>Some selected materials are unavailable here</AlertTitle>No approved price is available for {unpricedSelectedCategories.map((line) => catalogCategories.find((category) => category.id === line.categoryId)?.name ?? "a selected material").join(", ")}. Go back to Materials to update your selection.</Alert>}
+          {details.serviceAreaId && !optionsError && !loadingCategories && options.categories.length > 0 && <section aria-labelledby="area-materials-title" className="rounded-xl border border-forest/10 bg-[#f5f7f2] p-4 sm:col-span-2"><h3 id="area-materials-title" className="font-extrabold text-forest">Materials available in {serviceAreaName}</h3><p className="mt-1 text-xs text-muted-foreground">Approved collection fees for this area</p><ul className="mt-2 divide-y divide-forest/10">{options.categories.map(category => <li key={category.id} className="flex items-center justify-between gap-3 py-2 text-sm"><span className="font-semibold">{category.name}</span><span className="shrink-0 font-bold text-forest">{category.pricePerKg === undefined ? "Price unavailable" : `${pickupMoney.format(category.pricePerKg)} / kg`}</span></li>)}</ul></section>}
           <Field id="preferredDate" label="Preferred pickup date" required error={errors.preferredDate}>{(control) => <Input {...control} type="date" min={options.minDate} value={details.preferredDate} onChange={(event) => changeDetails("preferredDate", event.target.value)} />}</Field>
           <Field id="address" label="Pickup address" required error={errors.address} className="sm:col-span-2">{(control) => <Textarea {...control} autoComplete="street-address" maxLength={500} className="min-h-24" placeholder="House, road, neighborhood and a nearby landmark" value={details.address} onChange={(event) => changeDetails("address", event.target.value)} />}</Field>
           <Field id="preferredTime" label="Preferred time slot" required hint="Your preferred time will be confirmed by the collection team." error={errors.preferredTime}>{(control) => <Select {...control} value={details.preferredTime} onChange={(event) => changeDetails("preferredTime", event.target.value)}><option value="">Choose a time</option>{timeSlots.map((slot) => <option key={slot.value} value={slot.value}>{slot.label}</option>)}</Select>}</Field>
@@ -434,9 +429,9 @@ export function PickupForm({
           <Card className="overflow-hidden rounded-2xl border-forest/10 bg-white p-0 shadow-none">
             <div className="flex items-center justify-between gap-3 border-b border-forest/10 px-4 py-4 sm:px-5"><div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-mint text-forest"><Recycle aria-hidden="true" className="size-5" /></span><div><h3 className="font-extrabold text-forest">Materials</h3><p className="text-xs text-muted-foreground">Estimated quantities and collection rates</p></div></div><Button type="button" variant="outline" size="sm" disabled={locked} onClick={() => goTo(0)}>Edit</Button></div>
             <ul className="divide-y divide-forest/10 px-4 sm:px-5">{lines.map((line) => {
-              const category = options.categories.find((item) => item.id === line.categoryId)
+              const category = catalogCategories.find((item) => item.id === line.categoryId)
               const estimateLine = estimate?.lines.find((item) => item.categoryId === line.categoryId)
-              return <li key={line.key} className="flex flex-wrap items-center justify-between gap-3 py-3"><div className="flex min-w-0 items-center gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-lg bg-cream text-forest"><CategoryIcon name={category?.name ?? "waste"} className="size-4" /></span><div className="min-w-0"><p className="font-bold">{category?.name}</p><p className="text-xs text-muted-foreground">{line.weight} kg estimated{line.notes ? ` · ${line.notes}` : ""}</p></div></div><div className="text-right text-sm"><p className="font-bold">{pickupMoney.format(estimateLine?.unitPrice ?? category?.pricePerKg ?? 0)} / kg</p><p className="text-xs text-muted-foreground">Estimated fee {pickupMoney.format(estimateLine?.estimatedFee ?? 0)}</p></div></li>
+              return <li key={line.key} className="flex flex-wrap items-center justify-between gap-3 py-3"><div className="flex min-w-0 items-center gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-lg bg-cream text-forest"><CategoryIcon name={category?.name ?? "waste"} className="size-4" /></span><div className="min-w-0"><p className="font-bold">{category?.name}</p><p className="text-xs text-muted-foreground">{line.weight} kg estimated{line.notes ? ` · ${line.notes}` : ""}</p></div></div><div className="text-right text-sm"><p className="font-bold">{estimateLine ? `${pickupMoney.format(estimateLine.unitPrice)} / kg` : "No approved price"}</p><p className="text-xs text-muted-foreground">Estimated fee {estimateLine ? pickupMoney.format(estimateLine.estimatedFee) : "Unavailable"}</p></div></li>
             })}</ul>
             <div className="flex items-center justify-between gap-3 bg-cream px-4 py-4 sm:px-5"><span className="font-extrabold text-forest">Estimated collection fee</span><span className="text-xl font-extrabold text-forest">{estimate ? pickupMoney.format(estimate.estimatedFee) : "Calculating…"}</span></div>
           </Card>
@@ -452,7 +447,7 @@ export function PickupForm({
 
       <div className="sticky bottom-0 z-20 mt-6 flex items-center justify-between gap-3 border-t border-forest/10 bg-warm-white/95 px-1 py-3 backdrop-blur-sm supports-[backdrop-filter]:bg-warm-white/90 sm:px-0">
         {step > 0 ? <Button type="button" variant="outline" disabled={pending || (locked && step === 2)} onClick={() => goTo(step - 1)}><ArrowLeft aria-hidden="true" /> Back</Button> : <span className="text-xs text-muted-foreground">Step 1 of 3</span>}
-        <Button type="submit" disabled={pending || (step === 2 && !estimate)} size="lg" className="min-h-12 bg-forest px-5 text-white hover:bg-leaf">
+        <Button type="submit" disabled={pending || (step === 1 && loadingCategories) || (step === 2 && !estimate)} size="lg" className="min-h-12 bg-forest px-5 text-white hover:bg-leaf">
           {pending ? <><Loader2 aria-hidden="true" className="size-4 animate-spin motion-reduce:animate-none" /> {step === 1 ? "Calculating estimate…" : "Submitting…"}</> : step === 2 ? <><Wallet aria-hidden="true" className="size-4" /> Submit Request</> : <>Continue <ArrowRight aria-hidden="true" /></>}
         </Button>
       </div>
