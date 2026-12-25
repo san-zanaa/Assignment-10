@@ -21,10 +21,20 @@ import { Input } from "@/components/ui/input"
 
 type FieldErrors = { email?: string; password?: string }
 
-type SignInError = { code?: string; status?: number }
+type SignInError = { code?: unknown; status?: unknown }
 
-function mapSignInError(error: SignInError): string {
-  switch (error.code) {
+function mapSignInError(error: unknown): string {
+  const details =
+    typeof error === "object" && error !== null
+      ? (error as SignInError)
+      : {}
+  const code = typeof details.code === "string" ? details.code : undefined
+  const status =
+    typeof details.status === "number" && Number.isFinite(details.status)
+      ? details.status
+      : undefined
+
+  switch (code) {
     case "INVALID_EMAIL_OR_PASSWORD":
     case "INVALID_PASSWORD":
     case "USER_NOT_FOUND":
@@ -37,13 +47,13 @@ function mapSignInError(error: SignInError): string {
     case "RATE_LIMIT":
       return "Too many attempts. Please wait a moment and try again."
     default:
-      if (error.status === 401) {
+      if (status === 401) {
         return "That email and password combination is not correct. Check your details and try again."
       }
-      if (error.status === 429) {
+      if (status === 429) {
         return "Too many attempts. Please wait a moment and try again."
       }
-      if (error.status && error.status >= 500) {
+      if (status !== undefined && status >= 500) {
         return "Something went wrong on our side. Please try again in a moment."
       }
       return "Sign-in failed. Please try again."
@@ -93,12 +103,12 @@ export function SignInForm({ returnTo }: { returnTo?: string }) {
     setPending(true)
     try {
       const { error } = await authClient.signIn.email({
-        email: email.trim(),
+        email: email.trim().toLowerCase(),
         password,
         rememberMe,
       })
       if (error) {
-        setFormError(mapSignInError(error as SignInError))
+        setFormError(mapSignInError(error))
         return
       }
       const session = await authClient.getSession()
