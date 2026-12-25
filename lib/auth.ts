@@ -11,9 +11,31 @@ import {
 } from "better-auth/api"
 import { readRole } from "@/lib/roles"
 
-const mongoUri = process.env.MONGODB_URI || process.env.MONGODB_URL
+const mongoUri = [process.env.MONGODB_URI, process.env.MONGODB_URL]
+  .map((value) => value?.trim())
+  .find((value): value is string => Boolean(value))
 if (!mongoUri) throw new Error("Configure MONGODB_URI or MONGODB_URL for Better Auth.")
-const client = new MongoClient(mongoUri)
+
+type AuthMongoClientState = { uri: string; client: MongoClient }
+type AuthMongoGlobal = typeof globalThis & {
+  __ecocycleAuthMongo?: AuthMongoClientState
+}
+
+const globalForAuthMongo = globalThis as AuthMongoGlobal
+const cachedMongo = globalForAuthMongo.__ecocycleAuthMongo
+if (cachedMongo && cachedMongo.uri !== mongoUri) {
+  throw new Error("MongoDB configuration changed while the auth server was running.")
+}
+
+const client =
+  cachedMongo?.client ??
+  new MongoClient(mongoUri, {
+    maxPoolSize: 10,
+    minPoolSize: 0,
+  })
+if (!cachedMongo) {
+  globalForAuthMongo.__ecocycleAuthMongo = { uri: mongoUri, client }
+}
 const db = client.db()
 
 export async function getAccountRole(id: string) {
