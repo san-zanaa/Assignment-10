@@ -18,6 +18,7 @@ import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Field } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { GoogleSignInButton } from "@/components/auth/google-sign-in-button"
 
 type FieldErrors = { email?: string; password?: string }
 
@@ -25,9 +26,7 @@ type SignInError = { code?: unknown; status?: unknown }
 
 function mapSignInError(error: unknown): string {
   const details =
-    typeof error === "object" && error !== null
-      ? (error as SignInError)
-      : {}
+    typeof error === "object" && error !== null ? (error as SignInError) : {}
   const code = typeof details.code === "string" ? details.code : undefined
   const status =
     typeof details.status === "number" && Number.isFinite(details.status)
@@ -62,13 +61,25 @@ function mapSignInError(error: unknown): string {
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-export function SignInForm({ returnTo }: { returnTo?: string }) {
+export function SignInForm({
+  returnTo,
+  googleEnabled = false,
+  googleError = false,
+}: {
+  returnTo?: string
+  googleEnabled?: boolean
+  googleError?: boolean
+}) {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
   const [rememberMe, setRememberMe] = useState(true)
   const [errors, setErrors] = useState<FieldErrors>({})
-  const [formError, setFormError] = useState<string | null>(null)
+  const [formError, setFormError] = useState<string | null>(
+    googleError
+      ? "Google sign-in did not complete. Please try again or use your email and password."
+      : null
+  )
   const [pending, setPending] = useState(false)
   const errorRef = useRef<HTMLDivElement>(null)
 
@@ -277,10 +288,28 @@ export function SignInForm({ returnTo }: { returnTo?: string }) {
         </Button>
       </form>
 
+      {googleEnabled && (
+        <div className="mt-5 grid gap-4">
+          <div className="flex items-center gap-3 text-xs text-muted-foreground">
+            <span className="h-px flex-1 bg-border" />
+            or continue with
+            <span className="h-px flex-1 bg-border" />
+          </div>
+          <GoogleSignInButton
+            returnTo={returnTo}
+            errorCallbackURL="/login?error=google"
+          />
+        </div>
+      )}
+
       <p className="mt-7 border-t pt-6 text-center text-sm text-muted-foreground">
         Don&apos;t have an account?{" "}
         <Link
-          href={returnTo ? `/register?returnTo=${encodeURIComponent(returnTo)}` : "/register"}
+          href={
+            returnTo
+              ? `/register?returnTo=${encodeURIComponent(returnTo)}`
+              : "/register"
+          }
           className="font-bold text-primary underline-offset-4 hover:underline"
         >
           Create an account

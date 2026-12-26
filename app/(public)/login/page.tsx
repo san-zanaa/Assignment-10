@@ -12,12 +12,16 @@ export const metadata: Metadata = { title: "Sign in | EcoCycle" }
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ returnTo?: string | string[] }>
+  searchParams: Promise<{
+    returnTo?: string | string[]
+    error?: string | string[]
+  }>
 }) {
   const query = await searchParams
   const returnTo = safePostAuthPath(query.returnTo)
   const role = await getSessionRole()
-  if (role) redirect(role === "customer" && returnTo ? returnTo : ROLE_DASHBOARD[role])
+  if (role)
+    redirect(role === "customer" && returnTo ? returnTo : ROLE_DASHBOARD[role])
 
   return (
     <section className="bg-background">
@@ -49,7 +53,14 @@ export default async function LoginPage({
           </div>
 
           <div className="flex min-w-0 items-center justify-center px-5 py-8 sm:px-12 sm:py-12 lg:px-10 xl:px-16">
-            <SignInForm returnTo={returnTo ?? undefined} />
+            <SignInForm
+              returnTo={returnTo ?? undefined}
+              googleEnabled={Boolean(
+                process.env.GOOGLE_CLIENT_ID?.trim() &&
+                process.env.GOOGLE_CLIENT_SECRET?.trim()
+              )}
+              googleError={query.error === "google"}
+            />
           </div>
         </div>
       </div>

@@ -14,7 +14,8 @@ import { readRole } from "@/lib/roles"
 const mongoUri = [process.env.MONGODB_URI, process.env.MONGODB_URL]
   .map((value) => value?.trim())
   .find((value): value is string => Boolean(value))
-if (!mongoUri) throw new Error("Configure MONGODB_URI or MONGODB_URL for Better Auth.")
+if (!mongoUri)
+  throw new Error("Configure MONGODB_URI or MONGODB_URL for Better Auth.")
 
 type AuthMongoClientState = { uri: string; client: MongoClient }
 type AuthMongoGlobal = typeof globalThis & {
@@ -24,7 +25,9 @@ type AuthMongoGlobal = typeof globalThis & {
 const globalForAuthMongo = globalThis as AuthMongoGlobal
 const cachedMongo = globalForAuthMongo.__ecocycleAuthMongo
 if (cachedMongo && cachedMongo.uri !== mongoUri) {
-  throw new Error("MongoDB configuration changed while the auth server was running.")
+  throw new Error(
+    "MongoDB configuration changed while the auth server was running."
+  )
 }
 
 const client =
@@ -57,11 +60,28 @@ export async function getAccountRole(id: string) {
 }
 
 export const auth = betterAuth({
+  baseURL: process.env.BETTER_AUTH_URL,
   database: mongodbAdapter(db, {
     client,
   }),
   emailAndPassword: {
     enabled: true,
+  },
+  ...(process.env.GOOGLE_CLIENT_ID?.trim() &&
+  process.env.GOOGLE_CLIENT_SECRET?.trim()
+    ? {
+        socialProviders: {
+          google: {
+            clientId: process.env.GOOGLE_CLIENT_ID.trim(),
+            clientSecret: process.env.GOOGLE_CLIENT_SECRET.trim(),
+          },
+        },
+      }
+    : {}),
+  account: {
+    accountLinking: {
+      enabled: true,
+    },
   },
   plugins: [
     admin({
@@ -129,7 +149,15 @@ export const auth = betterAuth({
           try {
             const administrators = await db
               .collection<{ _id: string | ObjectId }>("user")
-              .find({ role: "admin", active: { $ne: false }, banned: { $ne: true }, isDemo: { $ne: true } }, { projection: { _id: 1 } })
+              .find(
+                {
+                  role: "admin",
+                  active: { $ne: false },
+                  banned: { $ne: true },
+                  isDemo: { $ne: true },
+                },
+                { projection: { _id: 1 } }
+              )
               .toArray()
             if (!administrators.length) return
             const createdAt = new Date()
@@ -159,11 +187,17 @@ export const auth = betterAuth({
   hooks: {
     before: createAuthMiddleware(async (context) => {
       const address =
-        context.path === "/change-email" ? context.body?.newEmail : context.body?.email
+        context.path === "/change-email"
+          ? context.body?.newEmail
+          : context.body?.email
       const email =
         typeof address === "string" ? address.trim().toLowerCase() : ""
-      const demoEmail = /^demo\.(customer|operator)\.\d{2}@ecocycle\.test$/.exec(email)
-      if (["/sign-up/email", "/change-email"].includes(context.path) && demoEmail) {
+      const demoEmail =
+        /^demo\.(customer|operator)\.\d{2}@ecocycle\.test$/.exec(email)
+      if (
+        ["/sign-up/email", "/change-email"].includes(context.path) &&
+        demoEmail
+      ) {
         throw APIError.fromStatus("FORBIDDEN", {
           message: "This address is reserved for demo accounts.",
         })

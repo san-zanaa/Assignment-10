@@ -10,6 +10,7 @@ import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Field } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { GoogleSignInButton } from "@/components/auth/google-sign-in-button"
 
 type FieldErrors = {
   name?: string
@@ -52,14 +53,26 @@ function mapSignUpError(error: SignUpError): string {
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MIN_PASSWORD_LENGTH = 8
 
-export function SignUpForm({ returnTo }: { returnTo?: string }) {
+export function SignUpForm({
+  returnTo,
+  googleEnabled = false,
+  googleError = false,
+}: {
+  returnTo?: string
+  googleEnabled?: boolean
+  googleError?: boolean
+}) {
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
   const [errors, setErrors] = useState<FieldErrors>({})
-  const [formError, setFormError] = useState<string | null>(null)
+  const [formError, setFormError] = useState<string | null>(
+    googleError
+      ? "Google sign-in did not complete. Please try again or use email and password."
+      : null
+  )
   const [pending, setPending] = useState(false)
   const errorRef = useRef<HTMLDivElement>(null)
 
@@ -71,8 +84,7 @@ export function SignUpForm({ returnTo }: { returnTo?: string }) {
     const next: FieldErrors = {}
     const trimmedName = name.trim()
     if (!trimmedName) next.name = "Enter your full name."
-    else if (trimmedName.length < 2)
-      next.name = "Enter at least 2 characters."
+    else if (trimmedName.length < 2) next.name = "Enter at least 2 characters."
     const trimmedEmail = email.trim()
     if (!trimmedEmail) next.email = "Enter your email address."
     else if (!EMAIL_PATTERN.test(trimmedEmail))
@@ -110,7 +122,9 @@ export function SignUpForm({ returnTo }: { returnTo?: string }) {
       // read back from the server session, never from the form.
       const role = await getAuthenticatedRole()
       if (role !== "customer") {
-        setFormError("We could not confirm your customer account. Please sign in again.")
+        setFormError(
+          "We could not confirm your customer account. Please sign in again."
+        )
         return
       }
       window.location.replace(returnTo || ROLE_DASHBOARD[role])
@@ -124,7 +138,7 @@ export function SignUpForm({ returnTo }: { returnTo?: string }) {
   }
 
   return (
-    <div className="animate-in fade-in-0 slide-in-from-bottom-3 duration-500 ease-out motion-reduce:animate-none">
+    <div className="animate-in duration-500 ease-out fade-in-0 slide-in-from-bottom-3 motion-reduce:animate-none">
       <div className="rounded-2xl border bg-card p-6 shadow-[0_24px_60px_-40px_rgba(23,59,42,0.45)] sm:p-8">
         <span
           aria-hidden="true"
@@ -141,11 +155,7 @@ export function SignUpForm({ returnTo }: { returnTo?: string }) {
         </p>
 
         {formError && (
-          <div
-            ref={errorRef}
-            tabIndex={-1}
-            className="mt-5 outline-none"
-          >
+          <div ref={errorRef} tabIndex={-1} className="mt-5 outline-none">
             <Alert variant="danger">
               <AlertTitle>Registration failed</AlertTitle>
               {formError}
@@ -260,12 +270,7 @@ export function SignUpForm({ returnTo }: { returnTo?: string }) {
             )}
           </Field>
 
-          <Button
-            type="submit"
-            size="lg"
-            className="w-full"
-            disabled={pending}
-          >
+          <Button type="submit" size="lg" className="w-full" disabled={pending}>
             {pending ? (
               <>
                 <Loader2
@@ -301,10 +306,28 @@ export function SignUpForm({ returnTo }: { returnTo?: string }) {
           </p>
         </form>
 
+        {googleEnabled && (
+          <div className="mt-5 grid gap-4">
+            <div className="flex items-center gap-3 text-xs text-muted-foreground">
+              <span className="h-px flex-1 bg-border" />
+              or continue with
+              <span className="h-px flex-1 bg-border" />
+            </div>
+            <GoogleSignInButton
+              returnTo={returnTo}
+              errorCallbackURL="/register?error=google"
+            />
+          </div>
+        )}
+
         <p className="mt-6 text-center text-sm text-muted-foreground">
           Already have an account?{" "}
           <Link
-          href={returnTo ? `/login?returnTo=${encodeURIComponent(returnTo)}` : "/login"}
+            href={
+              returnTo
+                ? `/login?returnTo=${encodeURIComponent(returnTo)}`
+                : "/login"
+            }
             className="font-bold text-primary underline-offset-4 hover:underline"
           >
             Sign in
