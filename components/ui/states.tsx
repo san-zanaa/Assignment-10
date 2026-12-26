@@ -2,7 +2,6 @@ import type { ComponentProps, ReactNode } from "react"
 import {
   AlertCircle,
   Inbox,
-  Leaf,
   LockKeyhole,
   ShieldAlert,
 } from "lucide-react"
@@ -19,34 +18,6 @@ export function Skeleton({ className, ...props }: ComponentProps<"div">) {
       )}
       {...props}
     />
-  )
-}
-
-export function LoadingState({
-  label = "Loading",
-  className,
-}: {
-  label?: string
-  className?: string
-}) {
-  return (
-    <div
-      role="status"
-      className={cn(
-        "flex flex-col items-center gap-4 py-12 text-muted-foreground",
-        className
-      )}
-    >
-      <Leaf
-        aria-hidden="true"
-        className="size-8 animate-pulse text-primary motion-reduce:animate-none"
-      />
-      <p className="text-sm font-semibold">{label}</p>
-      <div aria-hidden="true" className="grid w-full max-w-xs gap-2">
-        <Skeleton className="h-4 w-3/4" />
-        <Skeleton className="h-4 w-full" />
-      </div>
-    </div>
   )
 }
 

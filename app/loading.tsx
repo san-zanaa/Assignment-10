@@ -1,5 +1,5 @@
-import { LoadingState } from "@/components/ui/states"
+import { EcoLoadingScreen } from "@/components/ui/eco-loading-screen"
 
 export default function Loading() {
-  return <LoadingState className="page-container" />
+  return <EcoLoadingScreen />
 }
