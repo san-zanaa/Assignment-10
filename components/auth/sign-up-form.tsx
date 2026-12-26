@@ -4,13 +4,17 @@ import { useEffect, useRef, useState, type FormEvent } from "react"
 import Link from "next/link"
 import { Eye, EyeOff, Leaf, Loader2, UserPlus } from "lucide-react"
 import { authClient } from "@/lib/auth-client"
-import { ROLE_DASHBOARD } from "@/lib/roles"
-import { getAuthenticatedRole } from "@/app/actions/auth"
 import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Field } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button"
+import {
+  isStrongPassword,
+  MAX_PASSWORD_LENGTH,
+  MIN_PASSWORD_LENGTH,
+  PASSWORD_POLICY_MESSAGE,
+} from "@/lib/password-policy"
 
 type FieldErrors = {
   name?: string
@@ -27,7 +31,8 @@ function mapSignUpError(error: SignUpError): string {
     case "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL":
       return "An account with this email already exists. Try signing in instead."
     case "PASSWORD_TOO_SHORT":
-      return "Use at least 8 characters for your password."
+    case "PASSWORD_POLICY":
+      return PASSWORD_POLICY_MESSAGE
     case "PASSWORD_TOO_LONG":
       return "That password is too long. Please use fewer characters."
     case "INVALID_EMAIL":
@@ -51,16 +56,16 @@ function mapSignUpError(error: SignUpError): string {
 }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const MIN_PASSWORD_LENGTH = 8
-
 export function SignUpForm({
   returnTo,
   googleEnabled = false,
   googleError = false,
+  emailDeliveryConfigured = false,
 }: {
   returnTo?: string
   googleEnabled?: boolean
   googleError?: boolean
+  emailDeliveryConfigured?: boolean
 }) {
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
@@ -74,6 +79,7 @@ export function SignUpForm({
       : null
   )
   const [pending, setPending] = useState(false)
+  const [submitted, setSubmitted] = useState(false)
   const errorRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -90,8 +96,8 @@ export function SignUpForm({
     else if (!EMAIL_PATTERN.test(trimmedEmail))
       next.email = "Enter a valid email address."
     if (!password) next.password = "Enter a password."
-    else if (password.length < MIN_PASSWORD_LENGTH)
-      next.password = `Use at least ${MIN_PASSWORD_LENGTH} characters.`
+    else if (!isStrongPassword(password))
+      next.password = PASSWORD_POLICY_MESSAGE
     if (!confirmPassword) next.confirmPassword = "Confirm your password."
     else if (confirmPassword !== password)
       next.confirmPassword = "Passwords do not match."
@@ -113,21 +119,13 @@ export function SignUpForm({
         name: name.trim(),
         email: email.trim(),
         password,
+        callbackURL: buildVerificationCallback(returnTo),
       })
       if (error) {
         setFormError(mapSignUpError(error as SignUpError))
         return
       }
-      // Public sign-up always creates a customer on the backend. The role is
-      // read back from the server session, never from the form.
-      const role = await getAuthenticatedRole()
-      if (role !== "customer") {
-        setFormError(
-          "We could not confirm your customer account. Please sign in again."
-        )
-        return
-      }
-      window.location.replace(returnTo || ROLE_DASHBOARD[role])
+      setSubmitted(true)
     } catch {
       setFormError(
         "We could not reach the account service. Check your connection and try again."
@@ -135,6 +133,35 @@ export function SignUpForm({
     } finally {
       setPending(false)
     }
+  }
+
+  function buildVerificationCallback(path?: string) {
+    const callback = new URL("/verify-email", window.location.origin)
+    callback.searchParams.set("verified", "1")
+    if (path) callback.searchParams.set("returnTo", path)
+    return callback.toString()
+  }
+
+  if (submitted) {
+    return (
+      <div className="w-full rounded-2xl border bg-card p-6 shadow-[0_24px_60px_-40px_rgba(23,59,42,0.45)] sm:p-8">
+        <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+          Check your email
+        </h1>
+        <Alert variant="success" className="mt-5">
+          <AlertTitle>Verification request received</AlertTitle>
+          {emailDeliveryConfigured
+            ? "If this address can be registered, a verification email request was accepted. Check your inbox and spam folder; delivery depends on the configured email provider."
+            : "Email delivery is not configured in this environment, so a verification link cannot be sent yet."}
+        </Alert>
+        <Link
+          href="/verify-email"
+          className="mt-5 inline-flex min-h-11 items-center font-bold text-primary underline-offset-4 hover:underline"
+        >
+          Resend verification email
+        </Link>
+      </div>
+    )
   }
 
   return (
@@ -205,7 +232,7 @@ export function SignUpForm({
             id="password"
             label="Password"
             required
-            hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}
+            hint={`${MIN_PASSWORD_LENGTH}–${MAX_PASSWORD_LENGTH} characters, including a letter and a number.`}
             error={errors.password}
           >
             {(control) => (

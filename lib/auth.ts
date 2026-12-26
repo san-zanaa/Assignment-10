@@ -4,12 +4,18 @@ import { mongodbAdapter } from "@better-auth/mongo-adapter"
 import { jwt } from "better-auth/plugins"
 import { admin } from "better-auth/plugins/admin"
 import { defaultAc } from "better-auth/plugins/admin/access"
+import { after } from "next/server"
 import {
   APIError,
   createAuthMiddleware,
   getAuthoritativeSessionFromCtx,
 } from "better-auth/api"
 import { readRole } from "@/lib/roles"
+import {
+  PASSWORD_POLICY_MESSAGE,
+  isStrongPassword,
+} from "@/lib/password-policy"
+import { sendAuthEmail } from "@/lib/auth-email"
 
 const mongoUri = [process.env.MONGODB_URI, process.env.MONGODB_URL]
   .map((value) => value?.trim())
@@ -47,14 +53,17 @@ export async function getAccountRole(id: string) {
     .collection<{
       _id: string | ObjectId
       role?: unknown
+      emailVerified?: boolean
       active?: boolean
       banned?: boolean
     }>("user")
     .findOne(
       { _id: { $in: ids } },
-      { projection: { role: 1, active: 1, banned: 1 } }
+      { projection: { role: 1, emailVerified: 1, active: 1, banned: 1 } }
     )
-  return account?.active === false || account?.banned === true
+  return account?.emailVerified !== true ||
+    account.active === false ||
+    account.banned === true
     ? null
     : readRole(account)
 }
@@ -66,6 +75,20 @@ export const auth = betterAuth({
   }),
   emailAndPassword: {
     enabled: true,
+    requireEmailVerification: true,
+    minPasswordLength: 12,
+    maxPasswordLength: 128,
+    resetPasswordTokenExpiresIn: 60 * 60,
+    revokeSessionsOnPasswordReset: true,
+    sendResetPassword: async ({ user, url }) => {
+      after(() =>
+        sendAuthEmail({
+          to: user.email,
+          subject: "Reset your EcoCycle password",
+          text: `Use this one-time link to reset your EcoCycle password. It expires in one hour:\n\n${url}\n\nIf you did not request this, you can ignore this email.`,
+        })
+      )
+    },
   },
   ...(process.env.GOOGLE_CLIENT_ID?.trim() &&
   process.env.GOOGLE_CLIENT_SECRET?.trim()
@@ -74,6 +97,7 @@ export const auth = betterAuth({
           google: {
             clientId: process.env.GOOGLE_CLIENT_ID.trim(),
             clientSecret: process.env.GOOGLE_CLIENT_SECRET.trim(),
+            requireEmailVerification: true,
           },
         },
       }
@@ -81,6 +105,21 @@ export const auth = betterAuth({
   account: {
     accountLinking: {
       enabled: true,
+    },
+  },
+  emailVerification: {
+    sendOnSignUp: true,
+    sendOnSignIn: true,
+    autoSignInAfterVerification: false,
+    expiresIn: 60 * 60,
+    sendVerificationEmail: async ({ user, url }) => {
+      after(() =>
+        sendAuthEmail({
+          to: user.email,
+          subject: "Verify your EcoCycle email address",
+          text: `Use this one-time link to verify your EcoCycle email address. It expires in one hour:\n\n${url}\n\nIf you did not create an EcoCycle account, you can ignore this email.`,
+        })
+      )
     },
   },
   plugins: [
@@ -186,6 +225,21 @@ export const auth = betterAuth({
   },
   hooks: {
     before: createAuthMiddleware(async (context) => {
+      const password =
+        context.path === "/sign-up/email"
+          ? context.body?.password
+          : context.path === "/reset-password"
+            ? context.body?.newPassword
+            : undefined
+      if (
+        password !== undefined &&
+        (typeof password !== "string" || !isStrongPassword(password))
+      ) {
+        throw APIError.fromStatus("BAD_REQUEST", {
+          code: "PASSWORD_POLICY",
+          message: PASSWORD_POLICY_MESSAGE,
+        })
+      }
       const address =
         context.path === "/change-email"
           ? context.body?.newEmail

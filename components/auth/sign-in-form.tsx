@@ -42,6 +42,8 @@ function mapSignInError(error: unknown): string {
       return "Enter a valid email address."
     case "EMAIL_PASSWORD_DISABLED":
       return "Email and password sign-in is not enabled on the server."
+    case "EMAIL_NOT_VERIFIED":
+      return "Verify your email address before signing in. You can request another verification email below."
     case "TOO_MANY_ATTEMPTS":
     case "RATE_LIMIT":
       return "Too many attempts. Please wait a moment and try again."
@@ -65,10 +67,12 @@ export function SignInForm({
   returnTo,
   googleEnabled = false,
   googleError = false,
+  passwordResetSuccess = false,
 }: {
   returnTo?: string
   googleEnabled?: boolean
   googleError?: boolean
+  passwordResetSuccess?: boolean
 }) {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -80,6 +84,7 @@ export function SignInForm({
       ? "Google sign-in did not complete. Please try again or use your email and password."
       : null
   )
+  const [verificationRequired, setVerificationRequired] = useState(false)
   const [pending, setPending] = useState(false)
   const errorRef = useRef<HTMLDivElement>(null)
 
@@ -104,6 +109,7 @@ export function SignInForm({
     const next = validate()
     setErrors(next)
     setFormError(null)
+    setVerificationRequired(false)
     if (next.email || next.password) {
       event.currentTarget
         .querySelector<HTMLInputElement>(next.email ? "#email" : "#password")
@@ -117,9 +123,14 @@ export function SignInForm({
         email: email.trim().toLowerCase(),
         password,
         rememberMe,
+        callbackURL: new URL(
+          "/verify-email?verified=1",
+          window.location.origin
+        ).toString(),
       })
       if (error) {
         setFormError(mapSignInError(error))
+        setVerificationRequired(error.code === "EMAIL_NOT_VERIFIED")
         return
       }
       const session = await authClient.getSession()
@@ -169,11 +180,28 @@ export function SignInForm({
         Sign in to your EcoCycle account to continue.
       </p>
 
+      {passwordResetSuccess && (
+        <Alert variant="success" className="mt-5">
+          <AlertTitle>Password updated</AlertTitle>
+          Sign in with your new password.
+        </Alert>
+      )}
+
       {formError && (
         <div ref={errorRef} tabIndex={-1} className="mt-5 outline-none">
           <Alert variant="danger">
             <AlertTitle>Sign-in failed</AlertTitle>
             {formError}
+            {verificationRequired && (
+              <p className="mt-2">
+                <Link
+                  href="/verify-email"
+                  className="font-bold underline underline-offset-4"
+                >
+                  Resend verification email
+                </Link>
+              </p>
+            )}
           </Alert>
         </div>
       )}
@@ -250,6 +278,15 @@ export function SignInForm({
             </div>
           )}
         </Field>
+
+        <div className="-mt-2 text-right">
+          <Link
+            href="/forgot-password"
+            className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
+          >
+            Forgot password?
+          </Link>
+        </div>
 
         <label className="flex min-h-8 w-fit cursor-pointer items-center gap-3 text-sm font-medium">
           <input

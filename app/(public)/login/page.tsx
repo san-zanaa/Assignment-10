@@ -15,6 +15,7 @@ export default async function LoginPage({
   searchParams: Promise<{
     returnTo?: string | string[]
     error?: string | string[]
+    reset?: string | string[]
   }>
 }) {
   const query = await searchParams
@@ -60,6 +61,7 @@ export default async function LoginPage({
                 process.env.GOOGLE_CLIENT_SECRET?.trim()
               )}
               googleError={query.error === "google"}
+              passwordResetSuccess={query.reset === "success"}
             />
           </div>
         </div>

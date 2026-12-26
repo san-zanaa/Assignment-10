@@ -5,6 +5,7 @@ import { SignUpForm } from "@/components/auth/sign-up-form"
 import { ROLE_DASHBOARD } from "@/lib/roles"
 import { getSessionRole } from "@/lib/session"
 import { safePostAuthPath } from "@/lib/auth-return"
+import { isAuthEmailConfigured } from "@/lib/auth-email"
 
 export const metadata: Metadata = { title: "Create account | Smart Waste" }
 
@@ -55,6 +56,7 @@ export default async function RegisterPage({
               process.env.GOOGLE_CLIENT_SECRET?.trim()
             )}
             googleError={query.error === "google"}
+            emailDeliveryConfigured={isAuthEmailConfigured()}
           />
         </div>
       </div>
