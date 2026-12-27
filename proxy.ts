@@ -1,4 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
+import { randomUUID } from "node:crypto"
+import { createContentSecurityPolicy } from "./scripts/csp-policy.mjs"
 
 const SESSION_COOKIE = "better-auth.session_token"
 const SECURE_SESSION_COOKIE = "__Secure-better-auth.session_token"
@@ -10,17 +12,32 @@ const SECURE_SESSION_COOKIE = "__Secure-better-auth.session_token"
  * cookie alone.
  */
 export function proxy(request: NextRequest) {
+  const nonce = Buffer.from(randomUUID()).toString("base64")
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
+  const apiOrigin = new URL(apiUrl).origin
+  const productionHttps =
+    process.env.NODE_ENV === "production" &&
+    process.env.BETTER_AUTH_URL?.startsWith("https://") === true
+  const contentSecurityPolicy = createContentSecurityPolicy({ nonce, apiOrigin, productionHttps })
+  const requestHeaders = new Headers(request.headers)
+  requestHeaders.set("Content-Security-Policy", contentSecurityPolicy)
+  requestHeaders.set("x-nonce", nonce)
+
+  let response: NextResponse
   const hasSession =
     request.cookies.has(SESSION_COOKIE) ||
     request.cookies.has(SECURE_SESSION_COOKIE)
 
   if (!hasSession) {
-    return NextResponse.redirect(new URL("/login", request.url))
+    response = NextResponse.redirect(new URL("/login", request.url))
+  } else {
+    response = NextResponse.next({ request: { headers: requestHeaders } })
   }
 
-  return NextResponse.next()
+  response.headers.set("Content-Security-Policy", contentSecurityPolicy)
+  return response
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/operator/:path*", "/admin/:path*"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
 }
