@@ -1,7 +1,11 @@
 import type { Metadata } from "next"
 import { PageIntro } from "@/components/marketing/section-heading"
 
-export const metadata: Metadata = { title: "Terms | Smart Waste" }
+export const metadata: Metadata = {
+  title: "Service information | EcoCycle",
+  description: "Read the current EcoCycle service preview information.",
+  alternates: { canonical: "/terms" },
+}
 
 export default function TermsPage() {
   return (

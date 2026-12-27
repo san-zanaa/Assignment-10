@@ -6,6 +6,7 @@ import { RoleGate } from "@/components/auth/role-gate"
 import { DashboardShell } from "@/components/layout/dashboard-shell"
 import { CustomerAvatar } from "@/components/admin/customer-management"
 import { OperatorProfileSettings } from "@/components/operator/operator-profile-settings"
+import { isAuthEmailConfigured } from "@/lib/auth-email"
 import { buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import {
@@ -34,7 +35,7 @@ function safeAccountImage(value: string | null) {
   return undefined
 }
 
-async function ProfileData() {
+async function ProfileData({ email, emailVerified }: { email: string; emailVerified: boolean }) {
   let result: OperatorProfileResult
   try {
     result = await getOperatorProfile()
@@ -76,6 +77,9 @@ async function ProfileData() {
   return (
     <OperatorProfileSettings
       profile={result.profile}
+      email={email}
+      emailVerified={emailVerified}
+      emailDeliveryConfigured={isAuthEmailConfigured()}
       avatar={
         <CustomerAvatar
           customer={{
@@ -114,7 +118,7 @@ export default function OperatorProfilePage() {
               </div>
             }
           >
-            <ProfileData />
+            <ProfileData email={user.email} emailVerified={user.emailVerified === true} />
           </Suspense>
         </DashboardShell>
       )}

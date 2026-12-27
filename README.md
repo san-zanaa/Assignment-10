@@ -1,5 +1,9 @@
 # EcoCycle
 
+## Production deployment preparation
+
+See [Production deployment preparation](docs/PRODUCTION-DEPLOYMENT.md) for the production environment templates, setup sequence, validation command, and deployment blockers. No live deployment or Stripe activation is authorized by that guide.
+
 ## Demo data
 
 Run the Next.js app and the Express API in the sibling `assignment-10-server` repository with `npm run dev` in each directory. Both must use the same MongoDB replica set or Atlas database. The backend owns the seed and uses the existing Better Auth Admin. Configure `ADMIN_EMAIL`, `ADMIN_PASSWORD`, the MongoDB connection and the trusted `BETTER_AUTH_URL` in the backend's ignored `.env`. Set two different random passwords of 16 to 128 characters in the backend's ignored `.env.demo` or `.env`.

@@ -2,7 +2,10 @@ import type { Metadata } from "next"
 import { ForgotPasswordForm } from "@/components/auth/forgot-password-form"
 import { isAuthEmailConfigured } from "@/lib/auth-email"
 
-export const metadata: Metadata = { title: "Reset password | EcoCycle" }
+export const metadata: Metadata = {
+  title: "Reset password | EcoCycle",
+  robots: { index: false, follow: false, noarchive: true },
+}
 
 export default function ForgotPasswordPage() {
   return (

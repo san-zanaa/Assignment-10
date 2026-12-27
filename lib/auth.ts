@@ -1,5 +1,6 @@
 import { betterAuth } from "better-auth"
 import { MongoClient, ObjectId } from "mongodb"
+import { randomUUID } from "node:crypto"
 import { mongodbAdapter } from "@better-auth/mongo-adapter"
 import { jwt } from "better-auth/plugins"
 import { admin } from "better-auth/plugins/admin"
@@ -12,10 +13,13 @@ import {
 } from "better-auth/api"
 import { readRole } from "@/lib/roles"
 import {
+  MAX_PASSWORD_LENGTH,
+  MIN_PASSWORD_LENGTH,
   PASSWORD_POLICY_MESSAGE,
-  isStrongPassword,
+  isValidPassword,
 } from "@/lib/password-policy"
 import { sendAuthEmail } from "@/lib/auth-email"
+import { authRequestContext } from "@/lib/auth-request-context"
 
 const mongoUri = [process.env.MONGODB_URI, process.env.MONGODB_URL]
   .map((value) => value?.trim())
@@ -23,7 +27,12 @@ const mongoUri = [process.env.MONGODB_URI, process.env.MONGODB_URL]
 if (!mongoUri)
   throw new Error("Configure MONGODB_URI or MONGODB_URL for Better Auth.")
 
-type AuthMongoClientState = { uri: string; client: MongoClient }
+type AuthMongoClientState = {
+  uri: string
+  client: MongoClient
+  connectionState: "connecting" | "connected" | "recovering" | "disconnected"
+  connectionPromise?: Promise<void>
+}
 type AuthMongoGlobal = typeof globalThis & {
   __ecocycleAuthMongo?: AuthMongoClientState
 }
@@ -36,18 +45,97 @@ if (cachedMongo && cachedMongo.uri !== mongoUri) {
   )
 }
 
-const client =
-  cachedMongo?.client ??
-  new MongoClient(mongoUri, {
-    maxPoolSize: 10,
-    minPoolSize: 0,
-  })
-if (!cachedMongo) {
-  globalForAuthMongo.__ecocycleAuthMongo = { uri: mongoUri, client }
-}
+const authMongo =
+  cachedMongo ??
+  (() => {
+    const client = new MongoClient(mongoUri, {
+      maxPoolSize: 10,
+      minPoolSize: 0,
+      serverSelectionTimeoutMS: 10_000,
+      connectTimeoutMS: 10_000,
+      waitQueueTimeoutMS: 10_000,
+    })
+    const state: AuthMongoClientState = {
+      uri: mongoUri,
+      client,
+      connectionState: "disconnected",
+    }
+    client.on("topologyDescriptionChanged", ({ newDescription }) => {
+      state.connectionState =
+        newDescription.type === "Unknown" ||
+        newDescription.type === "ReplicaSetNoPrimary"
+          ? "disconnected"
+          : "connected"
+    })
+    client.on("connectionPoolCleared", () => {
+      state.connectionState = "recovering"
+    })
+    client.on("connectionPoolReady", () => {
+      state.connectionState = "connected"
+    })
+    client.on("close", () => {
+      state.connectionState = "disconnected"
+      state.connectionPromise = undefined
+    })
+    globalForAuthMongo.__ecocycleAuthMongo = state
+    return state
+  })()
+
+const { client } = authMongo
 const db = client.db()
+const expectedDatabase = process.env.DEMO_DATABASE_NAME?.trim()
+if (expectedDatabase && db.databaseName !== expectedDatabase) {
+  throw new Error("Authentication database does not match DEMO_DATABASE_NAME.")
+}
+const isLocalDemoDatabase =
+  process.env.DEMO_DATABASE_NAME === "ecocycle_local_demo"
+
+export function ensureAuthDatabaseConnection() {
+  if (!authMongo.connectionPromise) {
+    authMongo.connectionState = "connecting"
+    const connection = client
+      .connect()
+      .then(() => {
+        authMongo.connectionState = "connected"
+      })
+      .catch((error: unknown) => {
+        authMongo.connectionState = "disconnected"
+        if (authMongo.connectionPromise === connection)
+          authMongo.connectionPromise = undefined
+        throw error
+      })
+    authMongo.connectionPromise = connection
+  }
+  return authMongo.connectionPromise
+}
+
+function authErrorCategory(error: unknown) {
+  if (error instanceof APIError) {
+    const status =
+      typeof error.status === "string"
+        ? error.status.toLowerCase().replaceAll("_", "-")
+        : String(error.statusCode)
+    return `better-auth-${status}`
+  }
+  const name = error instanceof Error ? error.name : ""
+  if (name === "MongoServerSelectionError") return "mongo-server-selection"
+  if (name === "MongoNetworkError") return "mongo-network"
+  if (name === "MongoWaitQueueTimeoutError") return "mongo-pool-wait-timeout"
+  if (name === "MongoClientClosedError") return "mongo-client-closed"
+  if (name === "MongoPoolClearedError") return "mongo-pool-cleared"
+  return error instanceof Error ? "unexpected-auth-error" : "unknown-auth-error"
+}
+
+export function getAuthDatabaseStatus() {
+  return authMongo.connectionState
+}
+
+export function getAuthErrorCategory(error: unknown) {
+  return authErrorCategory(error)
+}
 
 export async function getAccountRole(id: string) {
+  await ensureAuthDatabaseConnection()
   const ids = ObjectId.isValid(id) ? [id, new ObjectId(id)] : [id]
   const account = await db
     .collection<{
@@ -61,7 +149,8 @@ export async function getAccountRole(id: string) {
       { _id: { $in: ids } },
       { projection: { role: 1, emailVerified: 1, active: 1, banned: 1 } }
     )
-  return account?.emailVerified !== true ||
+  return !account ||
+    (!isLocalDemoDatabase && account.emailVerified !== true) ||
     account.active === false ||
     account.banned === true
     ? null
@@ -73,11 +162,27 @@ export const auth = betterAuth({
   database: mongodbAdapter(db, {
     client,
   }),
+  rateLimit: {
+    enabled: true,
+    storage: "database",
+    window: 60,
+    max: 600,
+    customRules: {
+      "/sign-in/email": { window: 60, max: 10 },
+      "/sign-up/email": { window: 3600, max: 5 },
+      "/request-password-reset": { window: 3600, max: 5 },
+      "/reset-password": { window: 60, max: 10 },
+      "/change-password": { window: 60, max: 5 },
+      "/change-email": { window: 3600, max: 3 },
+      "/admin/create-user": { window: 60, max: 5 },
+    },
+  },
   emailAndPassword: {
     enabled: true,
-    requireEmailVerification: true,
-    minPasswordLength: 12,
-    maxPasswordLength: 128,
+    requireEmailVerification: !isLocalDemoDatabase,
+    autoSignIn: true,
+    minPasswordLength: MIN_PASSWORD_LENGTH,
+    maxPasswordLength: MAX_PASSWORD_LENGTH,
     resetPasswordTokenExpiresIn: 60 * 60,
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }) => {
@@ -90,6 +195,21 @@ export const auth = betterAuth({
       )
     },
   },
+  onAPIError: {
+    onError: (error) => {
+      const context = authRequestContext.getStore()
+      const status = error instanceof APIError ? error.statusCode : 500
+      if (status < 500) return
+      if (context) context.errorLogged = true
+      console.error("Better Auth request failed", {
+        requestId: context?.requestId ?? randomUUID(),
+        stage: context?.stage ?? "untracked-auth-request",
+        errorCategory: authErrorCategory(error),
+        httpStatus: status,
+        databaseStatus: authMongo.connectionState,
+      })
+    },
+  },
   ...(process.env.GOOGLE_CLIENT_ID?.trim() &&
   process.env.GOOGLE_CLIENT_SECRET?.trim()
     ? {
@@ -97,7 +217,7 @@ export const auth = betterAuth({
           google: {
             clientId: process.env.GOOGLE_CLIENT_ID.trim(),
             clientSecret: process.env.GOOGLE_CLIENT_SECRET.trim(),
-            requireEmailVerification: true,
+            requireEmailVerification: !isLocalDemoDatabase,
           },
         },
       }
@@ -108,8 +228,8 @@ export const auth = betterAuth({
     },
   },
   emailVerification: {
-    sendOnSignUp: true,
-    sendOnSignIn: true,
+    sendOnSignUp: !isLocalDemoDatabase,
+    sendOnSignIn: !isLocalDemoDatabase,
     autoSignInAfterVerification: false,
     expiresIn: 60 * 60,
     sendVerificationEmail: async ({ user, url }) => {
@@ -181,6 +301,32 @@ export const auth = betterAuth({
     },
   },
   databaseHooks: {
+    session: {
+      create: {
+        before: async (session) => {
+          const userId = String(session.userId)
+          const ids = ObjectId.isValid(userId)
+            ? [userId, new ObjectId(userId)]
+            : [userId]
+          const account = await db
+            .collection<{
+              _id: string | ObjectId
+              active?: boolean
+              banned?: boolean
+            }>("user")
+            .findOne(
+              { _id: { $in: ids } },
+              { projection: { active: 1, banned: 1 } }
+            )
+          if (!account || account.active === false || account.banned === true) {
+            throw APIError.fromStatus("UNAUTHORIZED", {
+              code: "INVALID_EMAIL_OR_PASSWORD",
+              message: "Invalid email or password.",
+            })
+          }
+        },
+      },
+    },
     user: {
       create: {
         after: async (user) => {
@@ -233,7 +379,7 @@ export const auth = betterAuth({
             : undefined
       if (
         password !== undefined &&
-        (typeof password !== "string" || !isStrongPassword(password))
+        (typeof password !== "string" || !isValidPassword(password))
       ) {
         throw APIError.fromStatus("BAD_REQUEST", {
           code: "PASSWORD_POLICY",

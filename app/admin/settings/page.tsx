@@ -6,6 +6,7 @@ import { RoleGate } from "@/components/auth/role-gate"
 import { DashboardShell } from "@/components/layout/dashboard-shell"
 import { buttonVariants } from "@/components/ui/button"
 import { AdminSettings } from "@/components/admin/admin-settings"
+import { isAuthEmailConfigured } from "@/lib/auth-email"
 import { auth } from "@/lib/auth"
 
 export const metadata: Metadata = { title: "Admin settings | EcoCycle" }
@@ -17,7 +18,7 @@ export default function AdminSettingsPage() {
   </DashboardShell>}</RoleGate>
 }
 
-async function AdminSettingsData({ user }: { user: { name: string; email: string; image?: string | null; createdAt: Date } }) {
+async function AdminSettingsData({ user }: { user: { name: string; email: string; emailVerified?: boolean; image?: string | null; createdAt: Date } }) {
   let sessionId: string | null = null
   let sessionsAvailable = false
   let sessionsIssue = "Your session could not be verified. Please sign in again."
@@ -35,5 +36,5 @@ async function AdminSettingsData({ user }: { user: { name: string; email: string
   } catch {
     sessions = []
   }
-  return <AdminSettings profile={{ name: user.name, email: user.email, image: user.image ?? null, createdAt: user.createdAt.toISOString() }} sessions={sessions} sessionsAvailable={sessionsAvailable} sessionsIssue={sessionsIssue} />
+  return <AdminSettings profile={{ name: user.name, email: user.email, emailVerified: user.emailVerified === true, image: user.image ?? null, createdAt: user.createdAt.toISOString() }} emailDeliveryConfigured={isAuthEmailConfigured()} sessions={sessions} sessionsAvailable={sessionsAvailable} sessionsIssue={sessionsIssue} />
 }

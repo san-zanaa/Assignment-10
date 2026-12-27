@@ -4,13 +4,15 @@ import { useEffect, useRef, useState, type FormEvent } from "react"
 import Link from "next/link"
 import { Eye, EyeOff, Leaf, Loader2, UserPlus } from "lucide-react"
 import { authClient } from "@/lib/auth-client"
+import { getAuthenticatedRole } from "@/app/actions/auth"
+import { ROLE_DASHBOARD } from "@/lib/roles"
 import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Field } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button"
 import {
-  isStrongPassword,
+  isValidPassword,
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
   PASSWORD_POLICY_MESSAGE,
@@ -60,12 +62,10 @@ export function SignUpForm({
   returnTo,
   googleEnabled = false,
   googleError = false,
-  emailDeliveryConfigured = false,
 }: {
   returnTo?: string
   googleEnabled?: boolean
   googleError?: boolean
-  emailDeliveryConfigured?: boolean
 }) {
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
@@ -96,7 +96,7 @@ export function SignUpForm({
     else if (!EMAIL_PATTERN.test(trimmedEmail))
       next.email = "Enter a valid email address."
     if (!password) next.password = "Enter a password."
-    else if (!isStrongPassword(password))
+    else if (!isValidPassword(password))
       next.password = PASSWORD_POLICY_MESSAGE
     if (!confirmPassword) next.confirmPassword = "Confirm your password."
     else if (confirmPassword !== password)
@@ -119,10 +119,27 @@ export function SignUpForm({
         name: name.trim(),
         email: email.trim(),
         password,
-        callbackURL: buildVerificationCallback(returnTo),
       })
       if (error) {
         setFormError(mapSignUpError(error as SignUpError))
+        return
+      }
+      let destination: string | null = null
+      try {
+        const session = await authClient.getSession()
+        if (!session.error && session.data?.session && session.data.user) {
+          const role = await getAuthenticatedRole()
+          if (role)
+            destination =
+              role === "customer" && returnTo
+                ? returnTo
+                : ROLE_DASHBOARD[role]
+        }
+      } catch {
+        // Account creation succeeded; the login link below is the safe fallback.
+      }
+      if (destination) {
+        window.location.replace(destination)
         return
       }
       setSubmitted(true)
@@ -135,30 +152,19 @@ export function SignUpForm({
     }
   }
 
-  function buildVerificationCallback(path?: string) {
-    const callback = new URL("/verify-email", window.location.origin)
-    callback.searchParams.set("verified", "1")
-    if (path) callback.searchParams.set("returnTo", path)
-    return callback.toString()
-  }
-
   if (submitted) {
     return (
       <div className="w-full rounded-2xl border bg-card p-6 shadow-[0_24px_60px_-40px_rgba(23,59,42,0.45)] sm:p-8">
-        <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-          Check your email
-        </h1>
+        <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Account created</h1>
         <Alert variant="success" className="mt-5">
-          <AlertTitle>Verification request received</AlertTitle>
-          {emailDeliveryConfigured
-            ? "If this address can be registered, a verification email request was accepted. Check your inbox and spam folder; delivery depends on the configured email provider."
-            : "Email delivery is not configured in this environment, so a verification link cannot be sent yet."}
+          <AlertTitle>Your account is ready</AlertTitle>
+          Email verification is optional. You can sign in now and verify your address later from Profile &amp; account settings.
         </Alert>
         <Link
-          href="/verify-email"
+          href={returnTo ? `/login?returnTo=${encodeURIComponent(returnTo)}` : "/login"}
           className="mt-5 inline-flex min-h-11 items-center font-bold text-primary underline-offset-4 hover:underline"
         >
-          Resend verification email
+          Go to sign in
         </Link>
       </div>
     )
@@ -232,7 +238,7 @@ export function SignUpForm({
             id="password"
             label="Password"
             required
-            hint={`${MIN_PASSWORD_LENGTH}–${MAX_PASSWORD_LENGTH} characters, including a letter and a number.`}
+            hint={`${MIN_PASSWORD_LENGTH}–${MAX_PASSWORD_LENGTH} characters.`}
             error={errors.password}
           >
             {(control) => (

@@ -123,10 +123,6 @@ export function SignInForm({
         email: email.trim().toLowerCase(),
         password,
         rememberMe,
-        callbackURL: new URL(
-          "/verify-email?verified=1",
-          window.location.origin
-        ).toString(),
       })
       if (error) {
         setFormError(mapSignInError(error))

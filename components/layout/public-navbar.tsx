@@ -30,10 +30,9 @@ export function PublicNavbar({
 }) {
   const [open, setOpen] = useState(false)
   const { data, isPending, error, refetch } = authClient.useSession()
-  const user = data?.user
-  const expiresAt = data?.session?.expiresAt
-  const unavailable = error && error.status !== 401
-  const showGuestLinks = !isPending && !user && !unavailable
+  const user = error ? null : data?.user
+  const expiresAt = error ? undefined : data?.session?.expiresAt
+  const showGuestLinks = !isPending && !user
 
   useEffect(() => {
     if (!expiresAt) return
@@ -73,14 +72,6 @@ export function PublicNavbar({
                   className="hidden h-4 w-20 animate-pulse rounded bg-secondary motion-reduce:animate-none sm:block"
                 />
               </span>
-            ) : unavailable ? (
-              <button
-                type="button"
-                onClick={() => void refetch()}
-                className={buttonVariants({ variant: "ghost", size: "sm" })}
-              >
-                Retry account
-              </button>
             ) : user ? (
               <>
                 {readRole(user) && <NotificationBell role={readRole(user)!} />}

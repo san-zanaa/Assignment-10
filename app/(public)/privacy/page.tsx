@@ -1,7 +1,11 @@
 import type { Metadata } from "next"
 import { PageIntro } from "@/components/marketing/section-heading"
 
-export const metadata: Metadata = { title: "Privacy | Smart Waste" }
+export const metadata: Metadata = {
+  title: "Privacy information | EcoCycle",
+  description: "Read EcoCycle's current public website privacy information.",
+  alternates: { canonical: "/privacy" },
+}
 
 export default function PrivacyPage() {
   return (

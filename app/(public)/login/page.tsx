@@ -7,7 +7,10 @@ import { ROLE_DASHBOARD } from "@/lib/roles"
 import { getSessionRole } from "@/lib/session"
 import { safePostAuthPath } from "@/lib/auth-return"
 
-export const metadata: Metadata = { title: "Sign in | EcoCycle" }
+export const metadata: Metadata = {
+  title: "Sign in | EcoCycle",
+  robots: { index: false, follow: false, noarchive: true },
+}
 
 export default async function LoginPage({
   searchParams,

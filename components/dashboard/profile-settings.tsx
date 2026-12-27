@@ -17,17 +17,23 @@ import {
   UserRound,
 } from "lucide-react"
 import { SignOutButton } from "@/components/auth/sign-out-button"
+import { EmailVerificationSettings } from "@/components/auth/email-verification-settings"
 import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { authClient } from "@/lib/auth-client"
+import {
+  MAX_PASSWORD_LENGTH,
+  MIN_PASSWORD_LENGTH,
+} from "@/lib/password-policy"
 import { DemoBadge } from "@/components/ui/demo-badge"
 
 type Profile = {
   isDemo?: boolean
   name: string
   email: string
+  emailVerified: boolean
   image: string | null
   createdAt: string
 }
@@ -129,7 +135,13 @@ function PasswordField({
   )
 }
 
-export function ProfileSettings({ profile }: { profile: Profile }) {
+export function ProfileSettings({
+  profile,
+  emailDeliveryConfigured,
+}: {
+  profile: Profile
+  emailDeliveryConfigured: boolean
+}) {
   const router = useRouter()
   const [name, setName] = useState(profile.name)
   const [savedName, setSavedName] = useState(profile.name)
@@ -203,8 +215,11 @@ export function ProfileSettings({ profile }: { profile: Profile }) {
     if (!currentPassword) {
       fieldErrors.current = "Enter your current password."
     }
-    if (newPassword.length < 8 || newPassword.length > 128) {
-      fieldErrors.next = "Use a new password between 8 and 128 characters."
+    if (
+      newPassword.length < MIN_PASSWORD_LENGTH ||
+      newPassword.length > MAX_PASSWORD_LENGTH
+    ) {
+      fieldErrors.next = `Use a new password between ${MIN_PASSWORD_LENGTH} and ${MAX_PASSWORD_LENGTH} characters.`
     } else if (newPassword === currentPassword) {
       fieldErrors.next = "Choose a password different from your current one."
     }
@@ -370,6 +385,8 @@ export function ProfileSettings({ profile }: { profile: Profile }) {
         </Card>
 
         <div className="space-y-5">
+          <EmailVerificationSettings email={profile.email} emailVerified={profile.emailVerified} emailDeliveryConfigured={emailDeliveryConfigured} />
+
           <Card className="p-5 sm:p-6">
             <div className="flex items-center gap-3">
               <span className="grid size-10 place-items-center rounded-lg bg-secondary text-primary">

@@ -9,8 +9,9 @@ import { Button } from "@/components/ui/button"
 import { Field } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import {
-  isStrongPassword,
+  isValidPassword,
   MAX_PASSWORD_LENGTH,
+  MIN_PASSWORD_LENGTH,
   PASSWORD_POLICY_MESSAGE,
 } from "@/lib/password-policy"
 
@@ -34,7 +35,7 @@ export function ResetPasswordForm({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (pending || !token) return
-    if (!isStrongPassword(password)) {
+    if (!isValidPassword(password)) {
       setError(PASSWORD_POLICY_MESSAGE)
       return
     }
@@ -74,8 +75,7 @@ export function ResetPasswordForm({
         Choose a new password
       </h1>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-        Use 12 to {MAX_PASSWORD_LENGTH} characters, including at least one
-        letter and one number.
+        Use {MIN_PASSWORD_LENGTH} to {MAX_PASSWORD_LENGTH} characters.
       </p>
       {complete ? (
         <>
@@ -121,7 +121,7 @@ export function ResetPasswordForm({
               id="new-password"
               label="New password"
               required
-              hint="Include at least one letter and one number."
+              hint={`${MIN_PASSWORD_LENGTH}–${MAX_PASSWORD_LENGTH} characters.`}
             >
               {(control) => (
                 <Input

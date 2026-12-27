@@ -17,7 +17,20 @@ const manrope = localFont({
 
 export const metadata: Metadata = {
   title: "EcoCycle | Smart Waste Collection & Recycling",
-  description: "Waste collection and recycling platform",
+  description:
+    "Request reliable waste collection, track pickups, and support responsible recycling with EcoCycle.",
+  ...(process.env.PUBLIC_SITE_URL
+    ? {
+        metadataBase: new URL(process.env.PUBLIC_SITE_URL),
+        openGraph: {
+          type: "website",
+          siteName: "EcoCycle",
+          title: "EcoCycle | Smart Waste Collection & Recycling",
+          description:
+            "Request reliable waste collection, track pickups, and support responsible recycling with EcoCycle.",
+        },
+      }
+    : {}),
 }
 
 export default async function RootLayout({

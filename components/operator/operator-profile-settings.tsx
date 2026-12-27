@@ -1,6 +1,7 @@
 "use client"
 
 import { DemoBadge } from "@/components/ui/demo-badge"
+import { EmailVerificationSettings } from "@/components/auth/email-verification-settings"
 import { useRef, useState, type FormEvent, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { CalendarDays, Mail, MapPin, Phone, UserRound } from "lucide-react"
@@ -30,9 +31,15 @@ function dateText(value: string | null) {
 export function OperatorProfileSettings({
   profile,
   avatar,
+  email,
+  emailVerified,
+  emailDeliveryConfigured,
 }: {
   profile: OperatorProfile
   avatar: ReactNode
+  email: string
+  emailVerified: boolean
+  emailDeliveryConfigured: boolean
 }) {
   const router = useRouter()
   const [savedName, setSavedName] = useState(profile.name)
@@ -124,6 +131,7 @@ export function OperatorProfileSettings({
               : "Inactive"}
         </Badge>
       </section>
+      <EmailVerificationSettings email={email} emailVerified={emailVerified} emailDeliveryConfigured={emailDeliveryConfigured} />
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
         <Card className="min-w-0 p-5 sm:p-6">
           <div className="flex items-center gap-3">

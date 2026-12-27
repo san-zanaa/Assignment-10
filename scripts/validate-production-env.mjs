@@ -1,4 +1,5 @@
 import { validateDistDir } from "./dist-dir-validation.mjs"
+import { parseMongoDatabaseName } from "./mongo-uri-validation.mjs"
 
 try {
   validateDistDir(process.env.NEXT_DIST_DIR || ".next")
@@ -105,13 +106,12 @@ try {
     throw new Error("MONGODB_URI and MONGODB_URL must match when both are configured.")
   }
   const mongoUri = process.env.MONGODB_URI?.trim() || process.env.MONGODB_URL.trim()
-  let databaseName
-  try {
-    databaseName = new URL(mongoUri).pathname.replace(/^\//, "")
-  } catch {
-    throw new Error("MongoDB connection URI is invalid.")
+  const databaseName = parseMongoDatabaseName(mongoUri)
+  const normalizedDatabaseName = databaseName?.toLowerCase()
+  if (!normalizedDatabaseName) {
+    throw new Error("MongoDB URI must use mongodb:// or mongodb+srv:// and include one database path segment.")
   }
-  if (!databaseName || ["test", "ecocycle_local_demo"].includes(databaseName) || databaseName.startsWith("ecocycle_demo_")) {
+  if (["test", "ecocycle_local_demo"].includes(normalizedDatabaseName) || normalizedDatabaseName.startsWith("ecocycle_demo_")) {
     throw new Error("MONGODB_URI must select a dedicated production database, not a test or demo database.")
   }
   const stripeKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim()

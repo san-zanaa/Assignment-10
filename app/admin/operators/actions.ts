@@ -8,13 +8,17 @@ import { auth } from "@/lib/auth"
 import { apiErrorMessage, assertApiSuccess, customerApi } from "@/lib/customer-api"
 import { getSessionUser } from "@/lib/session"
 import { readRole } from "@/lib/roles"
+import {
+  MAX_PASSWORD_LENGTH,
+  MIN_PASSWORD_LENGTH,
+} from "@/lib/password-policy"
 
 type ActionResult = { success: boolean; message: string }
 const operatorIdSchema = z.string().trim().min(1).max(128).regex(/^[A-Za-z0-9_-]+$/)
 const operatorCreateSchema = z.object({
   name: z.string().trim().min(2).max(100),
   email: z.email().trim().toLowerCase(),
-  password: z.string().min(8).max(128),
+  password: z.string().min(MIN_PASSWORD_LENGTH).max(MAX_PASSWORD_LENGTH),
 }).strict()
 
 export async function createOperatorAccount(input: { name: string; email: string; password: string }): Promise<ActionResult> {
@@ -24,7 +28,7 @@ export async function createOperatorAccount(input: { name: string; email: string
     return { success: false, message: "Return to live data to create an operator account." }
   }
   const parsed = operatorCreateSchema.safeParse(input)
-  if (!parsed.success) return { success: false, message: "Enter a valid name, email and password of at least 8 characters." }
+  if (!parsed.success) return { success: false, message: `Enter a valid name, email and password of at least ${MIN_PASSWORD_LENGTH} characters.` }
   try {
     const result = await auth.api.createUser({
       headers: await headers(),

@@ -7,6 +7,10 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import type { AdminOperator } from "@/lib/admin-operators"
+import {
+  MAX_PASSWORD_LENGTH,
+  MIN_PASSWORD_LENGTH,
+} from "@/lib/password-policy"
 import { createOperatorAccount, setOperatorActive, updateOperatorName } from "@/app/admin/operators/actions"
 
 export function CreateOperatorForm() {
@@ -34,7 +38,7 @@ export function CreateOperatorForm() {
   return <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_1.2fr_1fr_auto] xl:items-end">
     <label className="grid gap-1.5 text-sm font-semibold">Full name<Input name="name" required minLength={2} maxLength={100} autoComplete="name" /></label>
     <label className="grid gap-1.5 text-sm font-semibold">Email address<Input name="email" type="email" required maxLength={254} autoComplete="email" /></label>
-    <label className="grid gap-1.5 text-sm font-semibold">Initial password<Input name="password" type="password" required minLength={8} maxLength={128} autoComplete="new-password" /><span className="text-xs font-normal text-muted-foreground">Password is hashed by Better Auth and never returned. No invitation email is configured.</span></label>
+    <label className="grid gap-1.5 text-sm font-semibold">Initial password<Input name="password" type="password" required minLength={MIN_PASSWORD_LENGTH} maxLength={MAX_PASSWORD_LENGTH} autoComplete="new-password" /><span className="text-xs font-normal text-muted-foreground">Password is hashed by Better Auth and never returned. No invitation email is configured.</span></label>
     <Button type="submit" disabled={pending}>{pending ? "Creating…" : <><UserPlus aria-hidden="true" /> Create operator</>}</Button>
     {message && <p role="status" className={`text-sm ${success ? "text-primary" : "text-destructive"} sm:col-span-2 xl:col-span-4`}>{message}</p>}
   </form>

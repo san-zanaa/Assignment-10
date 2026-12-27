@@ -2,7 +2,11 @@ import type { Metadata } from "next"
 import { PageIntro } from "@/components/marketing/section-heading"
 import { CategorySection } from "@/components/marketing/category-section"
 
-export const metadata: Metadata = { title: "Waste categories | Smart Waste" }
+export const metadata: Metadata = {
+  title: "Waste categories | EcoCycle",
+  description: "Explore materials and learn how to prepare them for responsible waste collection.",
+  alternates: { canonical: "/waste-categories" },
+}
 
 export default function WasteCategoriesPage() {
   return (

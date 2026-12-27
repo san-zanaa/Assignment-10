@@ -10,7 +10,11 @@ import { ServiceAreas } from "@/components/marketing/story-sections"
 import { FAQ } from "@/components/marketing/faq"
 import { UniversalPickupRequestTrigger } from "@/components/pickup/universal-pickup-request"
 
-export const metadata: Metadata = { title: "Services | Smart Waste" }
+export const metadata: Metadata = {
+  title: "Collection services | EcoCycle",
+  description: "Explore EcoCycle's doorstep pickup and responsible recycling process.",
+  alternates: { canonical: "/services" },
+}
 
 export default function ServicesPage() {
   return (

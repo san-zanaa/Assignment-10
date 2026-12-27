@@ -1,7 +1,10 @@
 import type { Metadata } from "next"
 import { ResetPasswordForm } from "@/components/auth/reset-password-form"
 
-export const metadata: Metadata = { title: "Choose a new password | EcoCycle" }
+export const metadata: Metadata = {
+  title: "Choose a new password | EcoCycle",
+  robots: { index: false, follow: false, noarchive: true },
+}
 
 export default async function ResetPasswordPage({
   searchParams,

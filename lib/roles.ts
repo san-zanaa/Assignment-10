@@ -14,7 +14,15 @@ export const ROLE_LABEL: Record<AppRole, string> = {
 
 export function readRole(user: unknown): AppRole | null {
   const role = (user as { role?: unknown } | null | undefined)?.role
-  return role === "customer" || role === "operator" || role === "admin"
-    ? role
+  if (typeof role !== "string") return null
+
+  // Better Auth stores roles as strings, and records created by earlier app
+  // versions may use the product-facing uppercase spellings. Normalize only
+  // the three known platform roles; unknown values still fail closed.
+  const normalized = role.trim().toLowerCase()
+  return normalized === "customer" ||
+    normalized === "operator" ||
+    normalized === "admin"
+    ? normalized
     : null
 }

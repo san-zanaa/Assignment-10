@@ -15,8 +15,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const category = await getPublicCategory(slug)
   return {
     title: category
-      ? category.name + " | Smart Waste"
-      : "Waste category | Smart Waste",
+      ? category.name + " | EcoCycle"
+      : "Waste category | EcoCycle",
+    ...(category
+      ? {
+          description: category.summary,
+          alternates: { canonical: `/waste-categories/${slug}` },
+        }
+      : {}),
   }
 }
 

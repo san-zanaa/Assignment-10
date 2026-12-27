@@ -9,7 +9,11 @@ import {
 } from "@/components/marketing/section-heading"
 import { UsersRound, Recycle, ClipboardCheck } from "lucide-react"
 
-export const metadata: Metadata = { title: "About | Smart Waste" }
+export const metadata: Metadata = {
+  title: "About EcoCycle",
+  description: "Learn how EcoCycle connects customers, collection operators, and recycling workflows.",
+  alternates: { canonical: "/about" },
+}
 
 export default function AboutPage() {
   return (

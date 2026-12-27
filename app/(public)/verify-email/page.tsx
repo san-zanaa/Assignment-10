@@ -3,7 +3,10 @@ import { VerifyEmailForm } from "@/components/auth/verify-email-form"
 import { isAuthEmailConfigured } from "@/lib/auth-email"
 import { safePostAuthPath } from "@/lib/auth-return"
 
-export const metadata: Metadata = { title: "Verify email | EcoCycle" }
+export const metadata: Metadata = {
+  title: "Verify email | EcoCycle",
+  robots: { index: false, follow: false, noarchive: true },
+}
 
 export default async function VerifyEmailPage({
   searchParams,
