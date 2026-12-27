@@ -27,8 +27,12 @@ export function proxy(request: NextRequest) {
   const hasSession =
     request.cookies.has(SESSION_COOKIE) ||
     request.cookies.has(SECURE_SESSION_COOKIE)
+  const pathname = request.nextUrl.pathname
+  const isProtectedPath = ["/dashboard", "/operator", "/admin"].some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  )
 
-  if (!hasSession) {
+  if (isProtectedPath && !hasSession) {
     response = NextResponse.redirect(new URL("/login", request.url))
   } else {
     response = NextResponse.next({ request: { headers: requestHeaders } })
