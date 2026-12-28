@@ -63,7 +63,7 @@ async function signIn(email) {
     if (!session?.user) {
       const rawToken = cookie.split(';').find(p => p.startsWith('better-auth.session_token='))?.slice('better-auth.session_token='.length) || '';
       const firstPart = decodeURIComponent(rawToken.split('.')[0]);
-      const doc = await mongo.db().collection('session').findOne({ $or: [{ token: firstPart }, { token: decodeURIComponent(rawToken) }] });
+      await mongo.db().collection('session').findOne({ $or: [{ token: firstPart }, { token: decodeURIComponent(rawToken) }] });
       const userCount = await mongo.db().collection('user').countDocuments();
       const sessionCount = await mongo.db().collection('session').countDocuments();
       const samples = await mongo.db().collection('session').find({}, { projection: { token: 1, userId: 1, expiresAt: 1 } }).limit(5).toArray();

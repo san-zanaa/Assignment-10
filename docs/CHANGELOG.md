@@ -1,5 +1,15 @@
 # Changelog
 
+## Deployment readiness fixes
+
+- Exported the Express app from `index.js` as the default export so Vercel's Express runtime has an explicit function entry point, while `app.listen()` stays the local and long-running host entry.
+- Separated startup index creation from the database connection loop. A payment or email index failure is now reported once with its error type instead of being logged as a connection failure and retried every five seconds until the next restart.
+- Changed the backend `npm test` script from a seven-file list to `node --test`, so the documented pre-deploy gate runs all 27 test files and all 100 tests.
+- Added `vercel.json` so the frontend project runs `npm run build:production` and therefore the production environment validator before every deploy, instead of a bare `next build`.
+- Added a frontend `npm test` script for the CSP, dist directory and MongoDB URI validation unit tests, which previously had no npm entry point.
+- Stopped `.gitignore` from ignoring `.env.example`, and removed two unused-variable ESLint warnings so `npm run lint` reports zero problems.
+- Verified with `validate:production`, `next build`, lint, typecheck, 7 frontend unit tests, backend `check`, all 100 backend tests, `npm ci --dry-run` in both repositories, and a production `next start` smoke test in which every public page returned 200 and `/dashboard` redirected correctly.
+
 ## Role-based notification system
 
 - Added recipient-scoped MongoDB notification history, unread-count, read-one, read-all, and delete APIs for Customer, Operator, and Admin accounts.

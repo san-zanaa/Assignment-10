@@ -1,6 +1,5 @@
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import assert from 'node:assert/strict';
 import { MongoClient } from 'mongodb';
 
 const suffix = randomBytes(6).toString('hex'), database = `ecocycle_auth_dbg_${suffix}`;
