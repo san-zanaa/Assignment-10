@@ -1,5 +1,5 @@
 import { validateDistDir } from "./dist-dir-validation.mjs"
-import { parseMongoDatabaseName } from "./mongo-uri-validation.mjs"
+import { resolveMongoUri } from "./mongo-uri-validation.mjs"
 
 try {
   validateDistDir(process.env.NEXT_DIST_DIR || ".next")
@@ -28,6 +28,7 @@ const localDemoVariables = [
   "DEMO_DATABASE_NAME",
   "DEMO_CUSTOMER_PASSWORD",
   "DEMO_OPERATOR_PASSWORD",
+  "ADMIN_DEFAULT_DATASET",
 ]
 const localDemoConfigured = localDemoVariables.filter((key) => process.env[key]?.trim())
 if (localDemoConfigured.length) {
@@ -98,22 +99,7 @@ try {
   if (process.env.JWT_AUDIENCE.trim() !== "ecocycle-api") {
     throw new Error("JWT_AUDIENCE must match the Express API configuration.")
   }
-  if (
-    process.env.MONGODB_URI?.trim() &&
-    process.env.MONGODB_URL?.trim() &&
-    process.env.MONGODB_URI.trim() !== process.env.MONGODB_URL.trim()
-  ) {
-    throw new Error("MONGODB_URI and MONGODB_URL must match when both are configured.")
-  }
-  const mongoUri = process.env.MONGODB_URI?.trim() || process.env.MONGODB_URL.trim()
-  const databaseName = parseMongoDatabaseName(mongoUri)
-  const normalizedDatabaseName = databaseName?.toLowerCase()
-  if (!normalizedDatabaseName) {
-    throw new Error("MongoDB URI must use mongodb:// or mongodb+srv:// and include one database path segment.")
-  }
-  if (["test", "ecocycle_local_demo"].includes(normalizedDatabaseName) || normalizedDatabaseName.startsWith("ecocycle_demo_")) {
-    throw new Error("MONGODB_URI must select a dedicated production database, not a test or demo database.")
-  }
+  resolveMongoUri(process.env, "production")
   const stripeKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim()
   if (stripeKey && !stripeKey.startsWith("pk_test_")) {
     throw new Error("Production preparation only permits a Stripe test publishable key.")

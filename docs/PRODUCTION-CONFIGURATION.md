@@ -6,11 +6,57 @@ across services, and where each value belongs in a hosting provider. It also
 records the MongoDB URI validation rules, the Resend email requirements, and the
 manual actions that remain before deployment.
 
-**No real production values are recorded in this file.** Unknown values use
-clearly marked placeholders such as `https://<your-production-domain>`. Placeholders
-document format only; they are never evidence that a production configuration
-works. Secrets belong in the hosting provider's secret/config store, never in
-Git and never in this repository's `.env*` files.
+**Confirmed production origins are recorded below** (supplied by the owner on
+2026-12-27). Values that are still not supplied — MongoDB URI, Resend keys,
+`BETTER_AUTH_SECRET`, Stripe and Google credentials — keep clearly marked
+placeholders. Placeholders document format only; they are never evidence that a
+production configuration works. Secrets belong in the hosting provider's secret
+store, never in Git and never in this repository's `.env*` files.
+
+## Confirmed deployment origins (2026-12-27)
+
+| Role | Origin | Vercel project |
+| --- | --- | --- |
+| Frontend (site) | `https://assignment-10-sa-c382.vercel.app` | `assignment-10-sa-c382` |
+| Backend API | `https://assignment-10-server-xi-indol.vercel.app` | `assignment-10-server-xi-indol` |
+
+**Frontend Vercel project (`assignment-10-sa-c382`) — required mappings:**
+
+| Variable | Value |
+| --- | --- |
+| `PUBLIC_SITE_URL` | `https://assignment-10-sa-c382.vercel.app` |
+| `BETTER_AUTH_URL` | `https://assignment-10-sa-c382.vercel.app` |
+| `JWT_ISSUER` | `https://assignment-10-sa-c382.vercel.app` |
+| `JWT_AUDIENCE` | `ecocycle-api` |
+| `API_URL` | `https://assignment-10-server-xi-indol.vercel.app` |
+| `NEXT_PUBLIC_API_URL` | `https://assignment-10-server-xi-indol.vercel.app` |
+
+**Backend Vercel project (`assignment-10-server-xi-indol`) — required mappings:**
+
+| Variable | Value | Why the backend needs it |
+| --- | --- | --- |
+| `JWT_ISSUER` | `https://assignment-10-sa-c382.vercel.app` | Expected `iss` claim of tokens issued by the frontend |
+| `JWT_AUDIENCE` | `ecocycle-api` | Expected `aud` claim |
+| `CLIENT_URL` | `https://assignment-10-sa-c382.vercel.app` | Exact CORS origin; **required** in production (`security-config.js`) |
+| `FRONTEND_URL` | `https://assignment-10-sa-c382.vercel.app` | Email links and Stripe success/cancel return URLs |
+| `BETTER_AUTH_URL` | `https://assignment-10-sa-c382.vercel.app` | Base for `<frontend>/api/auth/jwks`, used to verify every token |
+| `BACKEND_URL` | `https://assignment-10-server-xi-indol.vercel.app` | Stripe return URLs; falls back to `http://localhost:<PORT>` if unset |
+
+These six backend variables are the **additional origin-related variables**
+beyond the two the owner specified; without them, CORS rejects the frontend,
+token verification cannot fetch the JWKS, and email/Stripe links point at
+localhost.
+
+**Verification performed with these exact origins (2026-12-27):**
+
+- Frontend `npm run validate:production` (format run) → passed, no credentials or database contacted.
+- Full frontend `npm run build:production` (validator + `next.config.ts` guard + `next build`) → passed.
+- Backend `resolveClientOrigin("https://assignment-10-sa-c382.vercel.app", "production")` → accepted.
+
+In those runs, still-pending values (`BETTER_AUTH_SECRET`, `MONGODB_URI`,
+`RESEND_API_KEY`, `AUTH_EMAIL_FROM`) were clearly marked placeholders — they
+prove format only and must be replaced with real owner-supplied values in the
+host secret stores.
 
 Related documents:
 
@@ -51,9 +97,10 @@ below with its exact format and matching rules.
 | --- | --- |
 | **Service** | Next.js frontend only. The Express backend never reads it. |
 | **Read by** | `app/layout.tsx` (`metadataBase`), `app/sitemap.ts`, `app/robots.ts`, `next.config.ts` (production guard), `scripts/validate-production-env.mjs` |
-| **Exact format** | Absolute public HTTPS origin: `https://<your-production-domain>` — scheme `https:`, host that is not `localhost` / `*.localhost` / `127.0.0.1` / `[::1]` / `::1` / `0.0.0.0`, no path other than `/`, no query, no fragment, no embedded credentials. A trailing slash is allowed (`https://<your-production-domain>/`). |
+| **Exact format** | Absolute public HTTPS origin — confirmed value `https://assignment-10-sa-c382.vercel.app` illustrates the rule: scheme `https:`, host that is not `localhost` / `*.localhost` / `127.0.0.1` / `[::1]` / `::1` / `0.0.0.0`, no path other than `/`, no query, no fragment, no embedded credentials. A trailing slash is allowed. |
 | **Must match** | Exactly the same origin as `BETTER_AUTH_URL`. The validator fails if they differ. |
-| **Where to configure** | Frontend hosting provider env/config store. Must be present **at build time** because sitemap, robots, and metadata are generated during `next build`, and `npm run build:production` runs the validator first. |
+| **Confirmed value** | `https://assignment-10-sa-c382.vercel.app` |
+| **Where to configure** | Vercel project `assignment-10-sa-c382` → Settings → Environment Variables. Must be present **at build time** because sitemap, robots, and metadata are generated during `next build`, and `npm run build:production` runs the validator first. |
 
 #### `JWT_ISSUER`
 
@@ -64,7 +111,8 @@ below with its exact format and matching rules.
 | **Read by (backend)** | `customer-dashboard.js` — `issuer = process.env.JWT_ISSUER || authUrl`, passed to `jwtVerify()` in the `requireRole` middleware used by every `/api/customer/*`, `/api/operator/*`, and `/api/admin/*` route. |
 | **Exact format** | Same public HTTPS origin rules as `PUBLIC_SITE_URL` (the validator runs the identical check). |
 | **Must match** | `JWT_ISSUER` (frontend) = `JWT_ISSUER` (backend) = origin of `BETTER_AUTH_URL` = origin of `PUBLIC_SITE_URL`. A mismatch makes every API call fail with `401 Invalid or expired token`. |
-| **Where to configure** | Frontend **and** backend hosting provider env stores, with the same value. |
+| **Confirmed value** | `https://assignment-10-sa-c382.vercel.app` (both projects) |
+| **Where to configure** | Vercel projects `assignment-10-sa-c382` **and** `assignment-10-server-xi-indol`, with the same value. |
 
 #### `JWT_AUDIENCE`
 
@@ -75,7 +123,8 @@ below with its exact format and matching rules.
 | **Read by (backend)** | `customer-dashboard.js` — `audience = process.env.JWT_AUDIENCE \|\| 'ecocycle-api'`, enforced by `jwtVerify()`. |
 | **Exact format** | The literal string `ecocycle-api`. The validator rejects any other value: `JWT_AUDIENCE must match the Express API configuration.` |
 | **Must match** | Identical on both services. Do not invent a different audience; the backend contract and the validator both expect `ecocycle-api`. |
-| **Where to configure** | Frontend **and** backend hosting provider env stores. |
+| **Confirmed value** | `ecocycle-api` (both projects) |
+| **Where to configure** | Vercel projects `assignment-10-sa-c382` **and** `assignment-10-server-xi-indol`. |
 
 #### `API_URL`
 
@@ -83,15 +132,17 @@ below with its exact format and matching rules.
 | --- | --- |
 | **Service** | Next.js frontend only (server side). The backend never reads it. |
 | **Read by** | `lib/api-base.ts` `apiBaseUrl()` — used by server components and server code to call Express directly. In production, a missing or invalid value throws a safe configuration error at request time. |
-| **Exact format** | Same public HTTPS origin rules as `PUBLIC_SITE_URL` (validator enforces). No path, query, fragment, or credentials. Example placeholder: `https://<your-api-domain>`. |
+| **Exact format** | Same public HTTPS origin rules as `PUBLIC_SITE_URL` (validator enforces). No path, query, fragment, or credentials. |
 | **Must match** | Exactly the same origin as `NEXT_PUBLIC_API_URL`. The validator fails if they differ. |
-| **Where to configure** | Frontend hosting provider env store. Must be present **at build time** (`build:production` validates it). |
+| **Confirmed value** | `https://assignment-10-server-xi-indol.vercel.app` |
+| **Where to configure** | Vercel project `assignment-10-sa-c382` → Settings → Environment Variables. Must be present **at build time** (`build:production` validates it). |
 
 `NEXT_PUBLIC_API_URL` (the companion variable) is used by `proxy.ts` to rewrite
 `/api/backend/*` → `<API origin>/api/*`, by browser-side fetches, and it is
 **inlined into the client JavaScript bundle at build time**. Changing it later
 requires a rebuild, not just a restart. Both values must be the deployed Express
-HTTPS origin: `https://<your-api-domain>`.
+HTTPS origin: `https://assignment-10-server-xi-indol.vercel.app` (confirmed
+2026-12-27).
 
 ### 2.2 Full frontend variable list
 
@@ -99,16 +150,16 @@ Required by `npm run validate:production` (all must be non-empty):
 
 | Variable | Format / rule |
 | --- | --- |
-| `BETTER_AUTH_SECRET` | At least 32 characters; random, unique to production. |
-| `BETTER_AUTH_URL` | Public HTTPS origin; must equal `PUBLIC_SITE_URL` and `JWT_ISSUER`. |
-| `PUBLIC_SITE_URL` | Public HTTPS origin (see above). |
-| `JWT_ISSUER` | Public HTTPS origin (see above). |
-| `JWT_AUDIENCE` | Exactly `ecocycle-api`. |
-| `API_URL` | Public HTTPS origin; must equal `NEXT_PUBLIC_API_URL`. |
-| `NEXT_PUBLIC_API_URL` | Public HTTPS origin; inlined at build time. |
-| `MONGODB_URI` **or** `MONGODB_URL` | Valid MongoDB URI with an explicit production database path (Section 4). If both are set, they must be byte-identical. |
-| `RESEND_API_KEY` | Server-side Resend key (Section 6). Never under `NEXT_PUBLIC_*`. |
-| `AUTH_EMAIL_FROM` | Verified sender, e.g. `EcoCycle <no-reply@<your-verified-domain>>`. |
+| `BETTER_AUTH_SECRET` | At least 32 characters; random, unique to production. **PENDING — owner generates; never paste into chat or Git.** |
+| `BETTER_AUTH_URL` | Confirmed: `https://assignment-10-sa-c382.vercel.app` (must equal `PUBLIC_SITE_URL` and `JWT_ISSUER`). |
+| `PUBLIC_SITE_URL` | Confirmed: `https://assignment-10-sa-c382.vercel.app` (see above). |
+| `JWT_ISSUER` | Confirmed: `https://assignment-10-sa-c382.vercel.app` (see above). |
+| `JWT_AUDIENCE` | Confirmed: `ecocycle-api`. |
+| `API_URL` | Confirmed: `https://assignment-10-server-xi-indol.vercel.app` (must equal `NEXT_PUBLIC_API_URL`). |
+| `NEXT_PUBLIC_API_URL` | Confirmed: `https://assignment-10-server-xi-indol.vercel.app`; inlined at build time. |
+| `MONGODB_URI` | Server-only connection URI for the existing `/waste` database (Section 4). Use the same value in both projects. |
+| `RESEND_API_KEY` | Server-side Resend key (Section 6). Never under `NEXT_PUBLIC_*`. **PENDING — rotation not yet done.** |
+| `AUTH_EMAIL_FROM` | Verified sender, e.g. `EcoCycle <no-reply@<your-verified-domain>>`. **PENDING — sender domain not yet supplied.** |
 
 Conditional / optional:
 
@@ -116,13 +167,13 @@ Conditional / optional:
 | --- | --- |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | If set, must start with `pk_test_` during preparation. |
 | `STRIPE_MODE` | If set, must be `test`. |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional; register `https://<your-production-domain>/api/auth/callback/google` in Google Cloud first. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional; register `https://assignment-10-sa-c382.vercel.app/api/auth/callback/google` in Google Cloud first. |
 | `CLOUDINARY_*`, `GEMINI_API_KEY` | Optional integrations; server-side only. |
 | `PUBLIC_CONTACT_*`, `PUBLIC_FACEBOOK_URL`, … | Optional verified contact/social values only; never invent them. |
 
 Rejected in production by the validator:
 
-- `DEMO_DATABASE_NAME`, `DEMO_CUSTOMER_PASSWORD`, `DEMO_OPERATOR_PASSWORD` — local demo variables must be absent.
+- `DEMO_DATABASE_NAME`, `DEMO_CUSTOMER_PASSWORD`, `DEMO_OPERATOR_PASSWORD`, `ADMIN_DEFAULT_DATASET` — local demo variables must be absent.
 - Any `NEXT_PUBLIC_*` name matching `SECRET|TOKEN|PASSWORD|MONGODB|RESEND|PRIVATE_KEY|CLIENT_SECRET`.
 - `NEXT_DIST_DIR` that is absolute, contains `..`, or overlaps `public` / `static`.
 
@@ -133,19 +184,19 @@ Rejected in production by the validator:
 | Variable | Format / rule | Purpose |
 | --- | --- | --- |
 | `NODE_ENV` | `production` | Activates the production database guard and HTTPS `CLIENT_URL` checks. |
-| `PORT` | Port provided by the host (default `5000`) | HTTP listen port. |
-| `CLIENT_URL` | Public HTTPS origin in production (enforced by `security-config.js`) | Exact frontend origin for CORS; required in production. |
-| `FRONTEND_URL` | Same frontend origin | Email links and Stripe return URLs (falls back to `CLIENT_URL`). |
-| `BACKEND_URL` | `https://<your-api-domain>` | Stripe success/cancel return URLs (falls back to `http://localhost:<PORT>`). |
-| `BETTER_AUTH_URL` | Frontend origin | Base for the JWKS URL `<frontend>/api/auth/jwks` used to verify tokens. |
-| `JWT_ISSUER` | Same value as the frontend's `JWT_ISSUER` | Expected `iss` claim. |
-| `JWT_AUDIENCE` | Exactly `ecocycle-api` | Expected `aud` claim. |
-| `MONGODB_URI` or `MONGODB_URL` | **The same URI and database as the frontend** (Section 4) | Application database. |
-| `RESEND_API_KEY` | Server-side Resend key (Section 6) | Transactional notification email. |
-| `EMAIL_FROM` | Verified sender address | From header for backend email. |
+| `PORT` | Platform-provided (default `5000`) | HTTP listen port. On Vercel the platform manages the listener; `app.listen()` entries are supported and the configured port is ignored. |
+| `CLIENT_URL` | **Confirmed: `https://assignment-10-sa-c382.vercel.app`** (enforced by `security-config.js`) | Exact frontend origin for CORS; required in production. |
+| `FRONTEND_URL` | **Confirmed: `https://assignment-10-sa-c382.vercel.app`** | Email links and Stripe return URLs (falls back to `CLIENT_URL`). |
+| `BACKEND_URL` | **Confirmed: `https://assignment-10-server-xi-indol.vercel.app`** | Stripe success/cancel return URLs (falls back to `http://localhost:<PORT>` if unset — always set it in production). |
+| `BETTER_AUTH_URL` | **Confirmed: `https://assignment-10-sa-c382.vercel.app`** | Base for the JWKS URL `<frontend>/api/auth/jwks` used to verify tokens. |
+| `JWT_ISSUER` | **Confirmed: `https://assignment-10-sa-c382.vercel.app`** (same as frontend) | Expected `iss` claim. |
+| `JWT_AUDIENCE` | **Confirmed: `ecocycle-api`** | Expected `aud` claim. |
+| `MONGODB_URI` | **The same URI ending in `/waste` before any query string** as the frontend (Section 4). | Application database. |
+| `RESEND_API_KEY` | Server-side Resend key (Section 6). **PENDING — rotation not yet done.** | Transactional notification email. |
+| `EMAIL_FROM` | Verified sender address. **PENDING — sender domain not yet supplied.** | From header for backend email. |
 | `STRIPE_MODE` | `test` | Test-only payments during preparation. |
-| `STRIPE_SECRET_KEY` | `sk_test_…` only | Stripe Checkout. |
-| `STRIPE_WEBHOOK_SECRET` | `whsec_…` test signing secret | Webhook signature verification. |
+| `STRIPE_SECRET_KEY` | `sk_test_…` only. **PENDING when payments are enabled.** | Stripe Checkout. |
+| `STRIPE_WEBHOOK_SECRET` | `whsec_…` test signing secret. **PENDING when payments are enabled.** | Webhook signature verification. |
 
 `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`, `ADMIN_ROLE` are only for the
 one-time admin provisioning command. They must never be part of the long-running
@@ -153,7 +204,7 @@ service environment.
 
 Startup behavior worth knowing:
 
-- `index.js` runs `assertProductionDatabaseConfiguration()` **before** connecting; in production a missing, `test`, `ecocycle_local_demo`, or `ecocycle_demo_*` database name throws a generic error and the process exits without contacting MongoDB.
+- `index.js` calls `resolveMongoUri()` before connecting. The production guard rejects missing, malformed and reserved database paths (Section 4.2) before MongoDB access.
 - Missing `RESEND_API_KEY`/`EMAIL_FROM` only logs which variable names are missing — never their values.
 - Database connection failures log `errorType` only; the URI is never logged.
 
@@ -163,8 +214,11 @@ Startup behavior worth knowing:
 
 ### 4.1 Required URI format
 
-Both services accept `MONGODB_URI` (preferred) or `MONGODB_URL`. The validator
-(`scripts/mongo-uri-validation.mjs`) and the backend guard
+Set `MONGODB_URI` in the **Production** scope of both Vercel projects. Leave
+`MONGODB_URL` unset. Both services accept it as a fallback when `MONGODB_URI`
+is blank. If both are populated, production requires identical values after
+trimming. The validator, Better Auth and Express check the URI before use.
+The frontend parser (`scripts/mongo-uri-validation.mjs`) and the backend guard
 (`production-database-guard.js`) apply identical fail-closed parsing:
 
 1. Scheme must be `mongodb://` or `mongodb+srv://`.
@@ -176,7 +230,7 @@ Both services accept `MONGODB_URI` (preferred) or `MONGODB_URL`. The validator
 3. Hosts are `host[:port]` entries separated by commas; no empty host entries.
    `mongodb+srv://` must contain exactly one host (no commas).
 4. **Exactly one non-empty database path segment is required**:
-   `…/<production-database-name>`. The segment must not contain `/`, `\`, or
+   `…/waste`. The segment must not contain `/`, `\`, or
    whitespace after decoding. An optional `?query` string is allowed; a `#`
    fragment is not.
 5. The whole string must contain no whitespace.
@@ -184,7 +238,8 @@ Both services accept `MONGODB_URI` (preferred) or `MONGODB_URL`. The validator
 Template (placeholders only):
 
 ```
-<mongodb+srv-or-mongodb>://<username>:<password>@<cluster-host>/<production-database-name>?<options>
+mongodb+srv://<username>:<encoded-password>@<cluster-host>/waste?retryWrites=true&w=majority
+mongodb://<username>:<encoded-password>@<host>:27017/waste?tls=true&authSource=admin
 ```
 
 ### 4.2 Production database name rules
@@ -193,11 +248,12 @@ The parsed database name (case-insensitive) must **not** be:
 
 - `test` — also the implicit default when no path is given, which is why an
   explicit path is mandatory.
-- `ecocycle_local_demo`
-- any name starting with `ecocycle_demo_`
+- `ecocycle_local_demo`, `ecocycle_demo`, `ecocycle_e2e`, `ecocycle_requests_test`
+  or any of those names followed by an underscore and a suffix.
 
-Production must use a dedicated database with a least-privilege user, TLS, and
-provider backups.
+Use the existing `waste` database with a least-privilege user, TLS and provider
+backups. Keep the provider's required query options. `authSource` selects the
+authentication database. The path selects the application database.
 
 ### 4.3 Enforcement points
 
@@ -207,11 +263,11 @@ provider backups.
 | `production-database-guard.js` in `index.js` | Backend process start with `NODE_ENV=production` | Throws `Production MongoDB configuration must select a dedicated production database.` before `mongoose.connect`. |
 | Local development / demo | Not applied | The guard returns `null` unless `NODE_ENV === 'production'`, so localhost work is unaffected. |
 
-### 4.4 Root cause of the current local rejection
+### 4.4 Diagnosing the production guard error
 
-The `MONGODB_URL` currently in the local `.env` has an **empty database path**
-(authority followed directly by `/?<options>`), so no database name is selected.
-The parser therefore rejects it with:
+Both local `.env` files have an empty path in `MONGODB_URL` and no
+`MONGODB_URI`. With production checks enabled, this reproduces the backend
+error. The frontend validator reports:
 
 ```
 Production configuration is invalid: MongoDB URI must use mongodb:// or mongodb+srv:// and include one database path segment.
@@ -221,11 +277,10 @@ This fails closed deliberately: with no path, a MongoDB driver would silently
 default to the `test` database, which production rules forbid. The rejection is
 therefore correct even though the rest of the URI may be valid.
 
-**No value in `.env` was read into this report, printed, copied, or modified,
-and no database connection was made.** The fix is an owner action: supply a
-production URI that includes an explicit, dedicated database path (Section 4.1).
-Local development continues to work unchanged because neither the validator nor
-the backend guard runs outside production.
+Inspect the effective Production variable in the backend project first. The
+same error covers malformed URLs and reserved names, so the error alone
+cannot establish the deployed value. Replace the empty path with `/waste`
+before the query in both projects. Leave local files and databases alone.
 
 ### 4.5 Credential-safety verification
 
@@ -237,25 +292,26 @@ the backend guard runs outside production.
 - URL-encoded credentials, malformed escapes, multiple `@` signs, comma hosts
   under `mongodb+srv://`, missing paths, and extra path segments are covered by
   `scripts/mongo-uri-validation.test.mjs` and
-  `production-database-guard.test.mjs` (all passing).
+  `production-database-guard.test.js`.
 
 ---
 
 ## 5. Public site and API URLs
 
-| Variable | Service | Value placeholder | Constraint |
+| Variable | Service | Confirmed value | Constraint |
 | --- | --- | --- | --- |
-| `PUBLIC_SITE_URL` | Frontend | `https://<your-production-domain>` | = `BETTER_AUTH_URL` |
-| `BETTER_AUTH_URL` | Frontend + backend | `https://<your-production-domain>` | = `PUBLIC_SITE_URL` = `JWT_ISSUER` |
-| `JWT_ISSUER` | Frontend + backend | `https://<your-production-domain>` | = `BETTER_AUTH_URL` |
-| `API_URL` | Frontend (server) | `https://<your-api-domain>` | = `NEXT_PUBLIC_API_URL` |
-| `NEXT_PUBLIC_API_URL` | Frontend (browser + proxy) | `https://<your-api-domain>` | = `API_URL` |
-| `CLIENT_URL` / `FRONTEND_URL` | Backend | `https://<your-production-domain>` | CORS origin; exact frontend origin |
-| `BACKEND_URL` | Backend | `https://<your-api-domain>` | Stripe return URLs |
+| `PUBLIC_SITE_URL` | Frontend | `https://assignment-10-sa-c382.vercel.app` | = `BETTER_AUTH_URL` |
+| `BETTER_AUTH_URL` | Frontend + backend | `https://assignment-10-sa-c382.vercel.app` | = `PUBLIC_SITE_URL` = `JWT_ISSUER` |
+| `JWT_ISSUER` | Frontend + backend | `https://assignment-10-sa-c382.vercel.app` | = `BETTER_AUTH_URL` |
+| `API_URL` | Frontend (server) | `https://assignment-10-server-xi-indol.vercel.app` | = `NEXT_PUBLIC_API_URL` |
+| `NEXT_PUBLIC_API_URL` | Frontend (browser + proxy) | `https://assignment-10-server-xi-indol.vercel.app` | = `API_URL` |
+| `CLIENT_URL` / `FRONTEND_URL` | Backend | `https://assignment-10-sa-c382.vercel.app` | CORS origin; exact frontend origin |
+| `BACKEND_URL` | Backend | `https://assignment-10-server-xi-indol.vercel.app` | Stripe return URLs |
 
-Only two distinct origins normally exist: the frontend origin and the API
-origin. If both services are served under one domain, both placeholders collapse
-to that single origin — the equality rules above still apply.
+Exactly two distinct origins exist in this deployment: the frontend origin
+(`assignment-10-sa-c382.vercel.app`) and the API origin
+(`assignment-10-server-xi-indol.vercel.app`). The equality rules above are all
+satisfied by the confirmed values.
 
 The backend also fetches `<BETTER_AUTH_URL>/api/auth/jwks` to verify tokens, so
 the backend must be able to reach the frontend origin over HTTPS at runtime.
@@ -302,12 +358,64 @@ here. Completion must be confirmed manually by the owner in the Resend account.
 
 ## 7. Hosting provider configuration instructions
 
-Provider-agnostic steps (placeholders only):
+### 7.1 Vercel project mapping (confirmed 2026-12-27)
+
+| Vercel project | Repository role | Origin | Where variables go |
+| --- | --- | --- | --- |
+| `assignment-10-sa-c382` | Next.js frontend | `https://assignment-10-sa-c382.vercel.app` | Project → Settings → Environment Variables (Production scope) |
+| `assignment-10-server-xi-indol` | Express backend | `https://assignment-10-server-xi-indol.vercel.app` | Project → Settings → Environment Variables (Production scope) |
+
+Frontend project (`assignment-10-sa-c382`) — set all of these:
+
+```
+PUBLIC_SITE_URL=https://assignment-10-sa-c382.vercel.app
+BETTER_AUTH_URL=https://assignment-10-sa-c382.vercel.app
+JWT_ISSUER=https://assignment-10-sa-c382.vercel.app
+JWT_AUDIENCE=ecocycle-api
+API_URL=https://assignment-10-server-xi-indol.vercel.app
+NEXT_PUBLIC_API_URL=https://assignment-10-server-xi-indol.vercel.app
+BETTER_AUTH_SECRET=<PENDING — owner-generated, ≥32 chars, never paste into chat>
+MONGODB_URI=<PENDING — server-only URI with /waste before the query>
+RESEND_API_KEY=<PENDING — post-rotation key>
+AUTH_EMAIL_FROM=<PENDING — verified Resend sender>
+```
+
+Backend project (`assignment-10-server-xi-indol`) — set all of these:
+
+```
+JWT_ISSUER=https://assignment-10-sa-c382.vercel.app
+JWT_AUDIENCE=ecocycle-api
+CLIENT_URL=https://assignment-10-sa-c382.vercel.app
+FRONTEND_URL=https://assignment-10-sa-c382.vercel.app
+BETTER_AUTH_URL=https://assignment-10-sa-c382.vercel.app
+BACKEND_URL=https://assignment-10-server-xi-indol.vercel.app
+MONGODB_URI=<PENDING — same URI as the frontend project>
+RESEND_API_KEY=<PENDING — post-rotation key>
+EMAIL_FROM=<PENDING — verified Resend sender>
+STRIPE_MODE=test
+STRIPE_SECRET_KEY=<PENDING sk_test_ key when payments are enabled>
+STRIPE_WEBHOOK_SECRET=<PENDING whsec_ test signing secret>
+```
+
+`PORT` is managed by Vercel; the backend's `app.listen()` entry is supported by
+Vercel's Express runtime (the listener is captured per function instance).
+Because Vercel runs stateless function instances:
+
+- `express-rate-limit` counters are per instance — pickup-request limiting
+  remains enabled but is best-effort across cold starts; move to an external
+  store only if stricter global limits are required later.
+- `/api/ready` reports readiness per instance and returns 503 until that
+  instance has connected to MongoDB.
+- `NEXT_PUBLIC_API_URL` is inlined at **build** time — changing it requires a
+  new deployment, not just a variable update.
+
+### 7.2 Provider-agnostic steps (placeholders only)
 
 1. **Create two services**: one for the Next.js frontend, one for the Express
    backend. Record each service's public HTTPS origin.
 2. **Frontend env store** — set every variable in Section 2.2 using
-   `https://<your-production-domain>` and `https://<your-api-domain>`. Values
+   `https://assignment-10-sa-c382.vercel.app` and
+   `https://assignment-10-server-xi-indol.vercel.app` (Section 7.1). Values
    marked build-time (`NEXT_PUBLIC_*`, `PUBLIC_SITE_URL`, `JWT_ISSUER`,
    `BETTER_AUTH_URL`, plus everything the validator requires) must be present in
    the build environment, because `npm run build:production` fails otherwise and
@@ -319,14 +427,14 @@ Provider-agnostic steps (placeholders only):
    and the backend `.env` out of build artifacts and repositories.
 5. **Build command (frontend)**: `npm ci && npm run build:production`, then
    `npm start` or the host's Next.js runtime.
-6. **Start command (backend)**: `npm ci && npm start` with `PORT` provided by
-   the host.
+6. **Review startup writes**. Express attempts to create payment, webhook and
+   email indexes. Hold startup while database changes are prohibited.
+   After authorization the backend start command is `npm ci && npm start`
+   with `PORT` provided by the host.
 7. **Order**: deploy Express first, verify `GET /api/health` and
    `GET /api/ready` (HTTP 200), then deploy the frontend and verify the
    `/api/backend/*` rewrite from the deployed site.
-8. **One-time admin provisioning**: run the backend `seed:admin` command as a
-   temporary operator job with `ADMIN_*` values, then remove the job and its
-   secrets. Never keep admin credentials in the service environment.
+8. **Existing database**. Skip all seed and provisioning scripts.
 9. **Post-configuration checks**: run the production validator in the build
    environment, exercise a login on the deployed HTTPS origin, confirm the
    backend can fetch `<frontend>/api/auth/jwks`, send one test verification
@@ -358,7 +466,7 @@ npm audit --audit-level=high
 **Format-only placeholder check.** The validator's format rules can be
 exercised with clearly marked placeholders (for example
 `https://example.org`, `https://api.example.org`, and a placeholder MongoDB URI
-naming `ecocycle_prod`). A passing placeholder run proves only that the format
+naming `waste`). A passing placeholder run proves only that the format
 and cross-variable matching rules behave as documented. It proves **nothing**
 about real credentials, DNS, databases, email delivery, or hosting. The real
 check must be run in the production build environment with owner-supplied
@@ -368,6 +476,21 @@ Plain `npm run build` runs with `NODE_ENV=production` and therefore fails the
 `next.config.ts` origin guard unless the four origins are public HTTPS values —
 this is intentional. On the host, use `npm run build:production`, which runs the
 validator first.
+
+**Startup paths verified on 2026-12-27 (format-only, placeholders, no real
+database contacted):**
+
+- Backend: `NODE_ENV=production node index.js` with placeholder HTTPS origins
+  and a placeholder URI pointing at a dead local port — the production database
+  guard accepted the dedicated database name, `GET /api/health` returned 200,
+  `GET /api/ready` returned 503 (correct with no reachable database), and the
+  startup log contained only variable names, never values.
+- Frontend: `next start` from the `build:production` artifact with placeholder
+  HTTPS origins and MongoDB variables overridden to a dead placeholder —
+  `/`, `/robots.txt`, and `/login` all returned 200.
+- Validator hardening: `ADMIN_DEFAULT_DATASET` was added to the forbidden
+  production variables (rejected with `Local demo variables cannot be present in
+  production: ADMIN_DEFAULT_DATASET`), and a clean placeholder run still passes.
 
 Current state of the local environment (after the 2026-12-27 configuration
 pass): the local `.env` now carries localhost development values for all
@@ -387,21 +510,22 @@ locally, which they previously omitted).
 
 ## 9. Manual actions still required
 
-1. Supply the production frontend origin (`https://<your-production-domain>`)
-   and API origin (`https://<your-api-domain>`); configure them in both hosts'
-   env stores.
-2. Supply a production MongoDB URI with a dedicated database path that is not
-   `test`, `ecocycle_local_demo`, or `ecocycle_demo_*`.
-3. Revoke the exposed Resend API key in the Resend account and configure the
-   replacement in the backend (and frontend) secret stores; restart/redeploy the
-   affected services; confirm delivery manually.
+1. **Configure the confirmed origins in both Vercel projects** (Section 7.1).
+   The values are confirmed and recorded, but entering them in each project's
+   Environment Variables is a manual owner action. — **origins confirmed
+   2026-12-27; Vercel entry still manual.**
+2. **PENDING:** Set the same production `MONGODB_URI` with `/waste` in both projects.
+3. **PENDING:** Revoke the exposed Resend API key in the Resend account and
+   configure the replacement in the backend (and frontend) secret stores;
+   restart/redeploy the affected services; confirm delivery manually.
 4. Replace the Privacy and Terms pages with owner-approved legal text.
 5. Configure the Stripe test webhook and signing secret, then exercise
    success/failure/cancellation/duplicate deliveries.
-6. Run the one-time admin provisioning job, then remove it.
+6. Review automatic index creation before starting Express against existing data.
 7. Register the Google OAuth callback URI if Google login is enabled in
    production.
 
-Until items 1–3 are completed with real values, **production deployment remains
-blocked**. No value in this document should be treated as a real production
-setting.
+Deployment origins are no longer a blocker. **Production deployment remains
+blocked until items 1–3 are completed with real values** (item 1 is now only
+dashboard data entry), together with the legal text in item 4 before public
+launch.

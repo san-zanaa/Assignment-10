@@ -20,10 +20,9 @@ import {
 } from "@/lib/password-policy"
 import { sendAuthEmail } from "@/lib/auth-email"
 import { authRequestContext } from "@/lib/auth-request-context"
+import { resolveMongoUri } from "@/scripts/mongo-uri-validation.mjs"
 
-const mongoUri = [process.env.MONGODB_URI, process.env.MONGODB_URL]
-  .map((value) => value?.trim())
-  .find((value): value is string => Boolean(value))
+const mongoUri = resolveMongoUri(process.env)
 if (!mongoUri)
   throw new Error("Configure MONGODB_URI or MONGODB_URL for Better Auth.")
 
