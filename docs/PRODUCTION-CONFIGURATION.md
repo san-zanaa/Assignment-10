@@ -131,16 +131,16 @@ below with its exact format and matching rules.
 | Aspect | Detail |
 | --- | --- |
 | **Service** | Next.js frontend only (server side). The backend never reads it. |
-| **Read by** | `lib/api-base.ts` `apiBaseUrl()` — used by server components and server code to call Express directly. In production, a missing or invalid value throws a safe configuration error at request time. |
+| **Read by** | `lib/api-base.ts` `apiBaseUrl()` — used by server components and server code to call Express directly. If unset or empty, the server falls back to `NEXT_PUBLIC_API_URL`. |
 | **Exact format** | Same public HTTPS origin rules as `PUBLIC_SITE_URL` (validator enforces). No path, query, fragment, or credentials. |
-| **Must match** | Exactly the same origin as `NEXT_PUBLIC_API_URL`. The validator fails if they differ. |
+| **Must match** | If set, exactly the same origin as `NEXT_PUBLIC_API_URL`. The validator fails if they differ. |
 | **Confirmed value** | `https://assignment-10-server-xi-indol.vercel.app` |
-| **Where to configure** | Vercel project `assignment-10-sa-c382` → Settings → Environment Variables. Must be present **at build time** (`build:production` validates it). |
+| **Where to configure** | Optional frontend project override. The production build validates it when set; otherwise it uses `NEXT_PUBLIC_API_URL`. |
 
 `NEXT_PUBLIC_API_URL` (the companion variable) is used by `proxy.ts` to rewrite
 `/api/backend/*` → `<API origin>/api/*`, by browser-side fetches, and it is
 **inlined into the client JavaScript bundle at build time**. Changing it later
-requires a rebuild, not just a restart. Both values must be the deployed Express
+requires a rebuild, not just a restart. The public value, and the optional server override if supplied, must be the deployed Express
 HTTPS origin: `https://assignment-10-server-xi-indol.vercel.app` (confirmed
 2026-12-27).
 
@@ -155,7 +155,6 @@ Required by `npm run validate:production` (all must be non-empty):
 | `PUBLIC_SITE_URL` | Confirmed: `https://assignment-10-sa-c382.vercel.app` (see above). |
 | `JWT_ISSUER` | Confirmed: `https://assignment-10-sa-c382.vercel.app` (see above). |
 | `JWT_AUDIENCE` | Confirmed: `ecocycle-api`. |
-| `API_URL` | Confirmed: `https://assignment-10-server-xi-indol.vercel.app` (must equal `NEXT_PUBLIC_API_URL`). |
 | `NEXT_PUBLIC_API_URL` | Confirmed: `https://assignment-10-server-xi-indol.vercel.app`; inlined at build time. |
 | `MONGODB_URI` | Server-only connection URI for the existing `/waste` database (Section 4). Use the same value in both projects. |
 | `RESEND_API_KEY` | Server-side Resend key (Section 6). Never under `NEXT_PUBLIC_*`. **PENDING — rotation not yet done.** |

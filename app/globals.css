@@ -149,6 +149,13 @@
   body {
     @apply bg-background text-base leading-relaxed text-foreground;
   }
+  button:not(:disabled),
+  input[type="button"]:not(:disabled),
+  input[type="submit"]:not(:disabled),
+  input[type="reset"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]):not(:disabled) {
+    cursor: pointer;
+  }
   h1,
   h2,
   h3,

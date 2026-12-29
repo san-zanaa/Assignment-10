@@ -34,7 +34,7 @@ Frontend service (Vercel project `assignment-10-sa-c382`):
 - `MONGODB_URI` for the existing `waste` database. Leave `MONGODB_URL` unset.
 - `JWT_ISSUER`: `https://assignment-10-sa-c382.vercel.app` (confirmed).
 - `JWT_AUDIENCE`: `ecocycle-api` (confirmed).
-- `API_URL` and `NEXT_PUBLIC_API_URL`: `https://assignment-10-server-xi-indol.vercel.app` (confirmed); both must agree.
+- `NEXT_PUBLIC_API_URL`: `https://assignment-10-server-xi-indol.vercel.app` (confirm in Vercel). `API_URL` is optional; if set, it must match the same origin.
 - `RESEND_API_KEY` and `AUTH_EMAIL_FROM`: required for verification and account recovery mail. **Pending.**
 - `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`: optional `pk_test_` value during preparation.
 - Google OAuth values are optional; if used, register `https://assignment-10-sa-c382.vercel.app/api/auth/callback/google` with Google.

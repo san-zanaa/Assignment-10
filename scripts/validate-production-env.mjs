@@ -13,7 +13,6 @@ const required = [
   "BETTER_AUTH_URL",
   "JWT_ISSUER",
   "JWT_AUDIENCE",
-  "API_URL",
   "NEXT_PUBLIC_API_URL",
   "PUBLIC_SITE_URL",
   "RESEND_API_KEY",
@@ -88,7 +87,11 @@ try {
   const siteOrigin = requirePublicHttpsOrigin("PUBLIC_SITE_URL")
   const authOrigin = requirePublicHttpsOrigin("BETTER_AUTH_URL")
   const apiOrigin = requirePublicHttpsOrigin("NEXT_PUBLIC_API_URL")
-  const serverApiOrigin = requirePublicHttpsOrigin("API_URL")
+  // apiBaseUrl() falls back to NEXT_PUBLIC_API_URL when API_URL is unset or empty.
+  // A non-empty override must still be a valid origin matching the public URL.
+  const serverApiOrigin = process.env.API_URL
+    ? requirePublicHttpsOrigin("API_URL")
+    : apiOrigin
   const jwtIssuer = requirePublicHttpsOrigin("JWT_ISSUER")
   if (siteOrigin !== authOrigin) {
     throw new Error("PUBLIC_SITE_URL and BETTER_AUTH_URL must use the same origin.")

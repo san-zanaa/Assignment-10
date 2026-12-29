@@ -11,7 +11,7 @@ export function Brand({ className }: { className?: string }) {
         className
       )}
     >
-      <picture className="grid h-12 w-14 shrink-0 place-items-center overflow-hidden">
+      <picture className="flex h-12 w-14 shrink-0 items-center justify-center overflow-hidden">
         <source
           media="(prefers-reduced-motion: reduce)"
           srcSet="/assets/logo-still.png"
@@ -23,7 +23,7 @@ export function Brand({ className }: { className?: string }) {
           height={339}
           unoptimized
           loading="eager"
-          className="h-12 w-auto max-w-none object-contain"
+          className="h-full w-full object-contain object-center"
         />
       </picture>
       <span className="text-xl leading-tight sm:text-2xl">EcoCycle</span>

@@ -18,8 +18,8 @@ In the tables, P means production, V means an isolated preview, and D means deve
 | `MONGODB_URI` | Required; secret | `<ENVIRONMENT_MONGODB_URI>` from the database provider; selects the application database. `MONGODB_URL` is a legacy fallback; separate P/V/D credentials and databases. |
 | `JWT_ISSUER` | Required by build; public | Same origin as `BETTER_AUTH_URL`, and equal on both services; runtime fallback is the auth origin; P/V/D. |
 | `JWT_AUDIENCE` | Required by build; public | `ecocycle-api`, equal on both services; runtime default is `ecocycle-api`; P/V/D. |
-| `API_URL` | Required by build; public | `<BACKEND_HTTPS_ORIGIN>` for server-side calls; no production default; P/V/D. |
-| `NEXT_PUBLIC_API_URL` | Required by build; public | Same backend origin as `API_URL`; embedded in browser builds; no production default; P/V/D. |
+| `API_URL` | Optional server-side override; public | `<BACKEND_HTTPS_ORIGIN>` for server-side calls; falls back to `NEXT_PUBLIC_API_URL`. If set in production it must be the same HTTPS origin; P/V/D. |
+| `NEXT_PUBLIC_API_URL` | Required by build; public | Backend origin; embedded in browser builds and used server-side if `API_URL` is unset. No production default; P/V/D. |
 | `RESEND_API_KEY` | Required by build; secret | Replacement auth-email provider key after rotation; no default; separate P/V/D values. |
 | `AUTH_EMAIL_FROM` | Required by build; public sender | Verified auth-email sender from the email provider; no default; P/V/D. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional pair; secret is private | Google OAuth credentials with environment-specific callbacks; no default; P/V/D only if Google login is enabled. |
