@@ -57,6 +57,9 @@ async function CategoryList({ compact }: { compact: boolean }) {
         description="Check back when collection categories are published."
       />
     )
+  const visibleCategories = compact
+    ? catalog.categories.slice(0, 6)
+    : catalog.categories
   return (
     <>
       <div
@@ -65,7 +68,7 @@ async function CategoryList({ compact }: { compact: boolean }) {
           compact ? "min-[480px]:grid-cols-2" : "sm:grid-cols-2"
         )}
       >
-        {catalog.categories.map((category) => (
+        {visibleCategories.map((category) => (
           <Card
             key={category.slug}
             data-reveal=""
@@ -117,7 +120,7 @@ async function CategoryList({ compact }: { compact: boolean }) {
           </Card>
         ))}
       </div>
-      {catalog.categories.some((category) => category.isDemo) && (
+      {visibleCategories.some((category) => category.isDemo) && (
         <p className="mt-5 max-w-3xl text-caption sm:mt-6">
           Demo prices illustrate sample pickups. Your booking form shows the
           categories and rates available to your account.
