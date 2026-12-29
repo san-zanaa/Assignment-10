@@ -54,7 +54,16 @@ export function NotificationBell({ role }: { role: AppRole }) {
   const refreshCount = useCallback(async () => {
     try {
       const result = await loadUnreadNotificationCount()
-      setUnread(result.unreadCount)
+      if ("error" in result) {
+        setUnread(0)
+        setItems([])
+        setError(result.error === "unauthenticated"
+          ? "Your session expired. Sign in again to view notifications."
+          : "Your account cannot view these notifications.")
+        return
+      }
+      setError("")
+      setUnread(result.data.unreadCount)
     } catch {
       // Keep the last known count during a transient request failure.
     }
@@ -65,8 +74,16 @@ export function NotificationBell({ role }: { role: AppRole }) {
     setError("")
     try {
       const result = await loadNotifications(1, 5)
-      setItems(result.notifications)
-      setUnread(result.unreadCount)
+      if ("error" in result) {
+        setItems([])
+        setUnread(0)
+        setError(result.error === "unauthenticated"
+          ? "Your session expired. Sign in again to view notifications."
+          : "Your account cannot view these notifications.")
+        return
+      }
+      setItems(result.data.notifications)
+      setUnread(result.data.unreadCount)
     } catch {
       setError("Notifications are temporarily unavailable.")
     } finally {

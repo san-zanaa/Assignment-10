@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils"
 
 /**
  * Premium EcoCycle route-loading experience.
- * Used by app/loading.tsx (full screen, dashboard/admin/operator segments)
+ * Used by the dashboard, admin and operator loading boundaries (full screen)
  * and app/(public)/loading.tsx (embedded, keeps the public navbar stable).
  */
 export function EcoLoadingScreen({ embedded = false }: { embedded?: boolean }) {

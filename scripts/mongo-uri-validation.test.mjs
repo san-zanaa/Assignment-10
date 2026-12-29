@@ -1,6 +1,35 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { parseMongoDatabaseName, resolveMongoUri } from "./mongo-uri-validation.mjs"
+import { parseMongoDatabaseName, resolveAuthMongoUri, resolveMongoUri } from "./mongo-uri-validation.mjs"
+
+test("local auth requires an explicit database and only permits an opted-in demo", () => {
+  const env = { NODE_ENV: "development", MONGODB_URI: "mongodb://db.example/waste-collect" }
+  assert.equal(resolveAuthMongoUri(env), env.MONGODB_URI)
+  assert.throws(() => resolveAuthMongoUri({ ...env, MONGODB_URI: "" }), /server-only MONGODB_URI/)
+  for (const path of ["", "test", "ecocycle_local_demo", "other"]) {
+    assert.throws(() => resolveAuthMongoUri({ ...env, MONGODB_URI: "mongodb://db.example/" + path }))
+  }
+  const demo = { ...env, MONGODB_URI: "mongodb://db.example/ecocycle_local_demo", DEMO_DATABASE_NAME: "ecocycle_local_demo" }
+  assert.equal(resolveAuthMongoUri(demo), demo.MONGODB_URI)
+  assert.throws(() => resolveAuthMongoUri({ ...demo, MONGODB_URI: env.MONGODB_URI }), /DEMO_DATABASE_NAME/)
+})
+
+test("test is available exclusively to the local development origins", () => {
+  const local = {
+    NODE_ENV: "development",
+    MONGODB_URI: "mongodb://db.example/test",
+    BETTER_AUTH_URL: "http://localhost:3000",
+    NEXT_PUBLIC_API_URL: "http://localhost:5000",
+  }
+  assert.equal(resolveAuthMongoUri(local), local.MONGODB_URI)
+  for (const override of [
+    { NODE_ENV: "production" }, { NODE_ENV: "test" }, { NODE_ENV: undefined },
+    { VERCEL: "1" }, { DEMO_DATABASE_NAME: "test" },
+    { BETTER_AUTH_URL: "https://example.org" }, { API_URL: "https://api.example.org" },
+  ]) {
+    assert.throws(() => resolveAuthMongoUri({ ...local, ...override }))
+  }
+})
 
 test("production selects /waste with either variable and rejects conflicting values", () => {
   const uri = "mongodb+srv://user:p%40ss@cluster.example/waste?retryWrites=true&w=majority"

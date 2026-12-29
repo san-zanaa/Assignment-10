@@ -13,6 +13,7 @@ if (!database.startsWith("ecocycle_demo_")) {
 
 const env = {
   ...process.env,
+  DEMO_DATABASE_NAME: database,
   BETTER_AUTH_URL: "http://localhost:3001",
   CLIENT_URL: "http://localhost:3001",
   NEXT_PUBLIC_API_URL: "http://localhost:5001",

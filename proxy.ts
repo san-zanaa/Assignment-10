@@ -18,7 +18,11 @@ export function proxy(request: NextRequest) {
   const productionHttps =
     process.env.NODE_ENV === "production" &&
     process.env.BETTER_AUTH_URL?.startsWith("https://") === true
-  const contentSecurityPolicy = createContentSecurityPolicy({ nonce, apiOrigin, productionHttps })
+  // React's development stack reconstruction and Webpack source maps require eval.
+  const localDevelopment =
+    process.env.NODE_ENV === "development" &&
+    ["localhost", "127.0.0.1", "[::1]"].includes(request.nextUrl.hostname)
+  const contentSecurityPolicy = createContentSecurityPolicy({ nonce, apiOrigin, productionHttps, localDevelopment })
   const requestHeaders = new Headers(request.headers)
   requestHeaders.set("Content-Security-Policy", contentSecurityPolicy)
   requestHeaders.set("x-nonce", nonce)

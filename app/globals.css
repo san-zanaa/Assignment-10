@@ -491,6 +491,12 @@
     transition-duration: 0.01ms !important;
   }
 
+  /* Base UI detects motion from the computed durations, including the global 0.01ms rule. */
+  [data-faq-panel] {
+    animation: none !important;
+    transition: none !important;
+  }
+
   /* Keep a static, visible progress segment instead of the animated sweep */
   .eco-progress-fill {
     animation: none !important;

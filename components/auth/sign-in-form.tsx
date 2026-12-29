@@ -42,8 +42,6 @@ function mapSignInError(error: unknown): string {
       return "Enter a valid email address."
     case "EMAIL_PASSWORD_DISABLED":
       return "Email and password sign-in is not enabled on the server."
-    case "EMAIL_NOT_VERIFIED":
-      return "Verify your email address before signing in. You can request another verification email below."
     case "TOO_MANY_ATTEMPTS":
     case "RATE_LIMIT":
       return "Too many attempts. Please wait a moment and try again."
@@ -84,7 +82,6 @@ export function SignInForm({
       ? "Google sign-in did not complete. Please try again or use your email and password."
       : null
   )
-  const [verificationRequired, setVerificationRequired] = useState(false)
   const [pending, setPending] = useState(false)
   const errorRef = useRef<HTMLDivElement>(null)
 
@@ -109,7 +106,6 @@ export function SignInForm({
     const next = validate()
     setErrors(next)
     setFormError(null)
-    setVerificationRequired(false)
     if (next.email || next.password) {
       event.currentTarget
         .querySelector<HTMLInputElement>(next.email ? "#email" : "#password")
@@ -126,7 +122,6 @@ export function SignInForm({
       })
       if (error) {
         setFormError(mapSignInError(error))
-        setVerificationRequired(error.code === "EMAIL_NOT_VERIFIED")
         return
       }
       const session = await authClient.getSession()
@@ -188,16 +183,6 @@ export function SignInForm({
           <Alert variant="danger">
             <AlertTitle>Sign-in failed</AlertTitle>
             {formError}
-            {verificationRequired && (
-              <p className="mt-2">
-                <Link
-                  href="/verify-email"
-                  className="font-bold underline underline-offset-4"
-                >
-                  Resend verification email
-                </Link>
-              </p>
-            )}
           </Alert>
         </div>
       )}

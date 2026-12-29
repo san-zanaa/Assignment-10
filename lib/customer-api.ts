@@ -1,15 +1,32 @@
 import { headers } from "next/headers"
-import { auth } from "@/lib/auth"
+import { getAuth } from "@/lib/auth"
 import { ApiRequestError, apiBaseUrl } from "@/lib/api-base"
 import { isAdminDemo } from "@/lib/admin-data"
+import { parseMongoDatabaseName } from "@/scripts/mongo-uri-validation.mjs"
 
 export { ApiRequestError, apiErrorMessage } from "@/lib/api-base"
 
+function backendApiUrl() {
+  const url = new URL(apiBaseUrl())
+  const mongoUri = process.env.MONGODB_URI?.trim() || process.env.MONGODB_URL?.trim()
+  if (
+    process.env.NODE_ENV === "development" &&
+    parseMongoDatabaseName(mongoUri) === "test" &&
+    url.hostname === "localhost" &&
+    url.port === "5000"
+  ) {
+    // The test backend binds to IPv4 loopback. Pin server-side calls to that
+    // listener so `localhost` cannot select a different wildcard listener.
+    url.hostname = "127.0.0.1"
+  }
+  return url.href.replace(/\/+$/, "")
+}
+
 export async function customerApi(path: string, init?: RequestInit) {
-  const apiUrl = apiBaseUrl()
+  const apiUrl = backendApiUrl()
   let token: string
   try {
-    const result = await auth.api.getToken({ headers: await headers() })
+    const result = await getAuth().api.getToken({ headers: await headers() })
     if (!result?.token)
       throw new ApiRequestError(
         "Your session has expired. Please sign in again.",

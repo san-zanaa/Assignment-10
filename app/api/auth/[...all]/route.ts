@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto"
-import { auth, ensureAuthDatabaseConnection, getAuthDatabaseStatus, getAuthErrorCategory } from "@/lib/auth"
+import { getAuth, ensureAuthDatabaseConnection, getAuthDatabaseStatus, getAuthErrorCategory, isReadOnlyAuthDatabase } from "@/lib/auth"
 import { authRequestContext } from "@/lib/auth-request-context"
+import { logAuthFailure } from "@/scripts/auth-error-log.mjs"
 import { toNextJsHandler } from "better-auth/next-js"
 
 export const runtime = "nodejs"
 
-const handlers = toNextJsHandler(auth)
+const handlers = toNextJsHandler((request: Request) => getAuth().handler(request))
 
 type AuthHandler = (request: Request) => Promise<Response>
 
@@ -16,10 +17,26 @@ async function handleAuthRequest(request: Request, handler: AuthHandler) {
 
   return authRequestContext.run(context, async () => {
     try {
+      const allowed = new Set([
+        "POST /api/auth/sign-in/email",
+        "POST /api/auth/sign-up/email",
+        "POST /api/auth/sign-out",
+        "POST /api/auth/send-verification-email",
+        "GET /api/auth/verify-email",
+        "GET /api/auth/get-session",
+        "GET /api/auth/token",
+        "GET /api/auth/jwks",
+      ])
+      if (isReadOnlyAuthDatabase() && !allowed.has(stage)) {
+        return Response.json(
+          { code: "FORBIDDEN", message: "This authentication operation is unavailable in local development." },
+          { status: 403, headers: { "x-request-id": requestId } }
+        )
+      }
       await ensureAuthDatabaseConnection()
       const response = await handler(request)
       if (response.status >= 500 && !context.errorLogged) {
-        console.error("Better Auth request failed", {
+        logAuthFailure({
           requestId,
           stage,
           errorCategory: "auth-handler-server-response",
@@ -38,7 +55,7 @@ async function handleAuthRequest(request: Request, handler: AuthHandler) {
       const databaseStatus = getAuthDatabaseStatus()
       const httpStatus = databaseStatus === "disconnected" ? 503 : 500
       if (!context.errorLogged) {
-        console.error("Better Auth request failed", {
+        logAuthFailure({
           requestId,
           stage,
           errorCategory: getAuthErrorCategory(error),

@@ -95,6 +95,7 @@ export function FAQ() {
                 </Accordion.Trigger>
               </Accordion.Header>
               <Accordion.Panel
+                data-faq-panel=""
                 id={`${panelIdPrefix}-${index}`}
                 className="h-[var(--accordion-panel-height)] overflow-hidden data-[ending-style]:h-0 data-[ending-style]:opacity-0 data-[starting-style]:h-0 data-[starting-style]:opacity-0 motion-safe:transition-[height,opacity] motion-safe:duration-300 motion-safe:ease-in-out"
               >

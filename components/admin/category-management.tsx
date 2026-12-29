@@ -37,7 +37,7 @@ export async function CategoryManagementContent({ filters }: { filters: Category
   try { list = await getAdminCategories(filters) } catch (error) { return <Card><ErrorState title="Waste categories could not be loaded" description={apiErrorMessage(error)} action={<Link href="/admin/categories" className={buttonVariants({ variant: "outline" })}>Retry</Link>} /></Card> }
   const demo = await isAdminDemo()
   const needsSetup = !demo && !list.feeCatalog?.some(category =>
-    category.fees.some(fee => fee.active && list.feeAreas.some(area => area.id === fee.serviceAreaId))
+    category.active && category.fees.some(fee => fee.active && list.feeAreas.some(area => area.id === fee.serviceAreaId))
   )
   const rates = demo ? [] : await customerApi("/api/admin/buyback-rates")
     .then((response) => readApiData<BuybackRate[]>(response))

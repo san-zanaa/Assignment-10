@@ -81,10 +81,19 @@ export function SignUpForm({
   const [pending, setPending] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const errorRef = useRef<HTMLDivElement>(null)
+  const formRef = useRef<HTMLFormElement>(null)
+  const focusInvalidField = useRef(false)
 
   useEffect(() => {
     if (formError) errorRef.current?.focus()
   }, [formError])
+
+  useEffect(() => {
+    if (!focusInvalidField.current) return
+    focusInvalidField.current = false
+    // Wait until Field has rendered the error and linked it with aria-describedby.
+    formRef.current?.querySelector<HTMLInputElement>('input[aria-invalid="true"]')?.focus()
+  }, [errors])
 
   function validate(): FieldErrors {
     const next: FieldErrors = {}
@@ -109,9 +118,10 @@ export function SignUpForm({
     if (pending) return
 
     const next = validate()
+    focusInvalidField.current = Object.keys(next).length > 0
     setErrors(next)
     setFormError(null)
-    if (Object.keys(next).length > 0) return
+    if (focusInvalidField.current) return
 
     setPending(true)
     try {
@@ -155,10 +165,10 @@ export function SignUpForm({
   if (submitted) {
     return (
       <div className="w-full rounded-2xl border bg-card p-6 shadow-[0_24px_60px_-40px_rgba(23,59,42,0.45)] sm:p-8">
-        <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Account created</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Registration received</h1>
         <Alert variant="success" className="mt-5">
-          <AlertTitle>Your account is ready</AlertTitle>
-          Email verification is optional. You can sign in now and verify your address later from Profile &amp; account settings.
+          <AlertTitle>Continue to sign in</AlertTitle>
+          If your details can be registered, you can sign in now. Email verification is optional and can be completed later in account settings.
         </Alert>
         <Link
           href={returnTo ? `/login?returnTo=${encodeURIComponent(returnTo)}` : "/login"}
@@ -186,6 +196,9 @@ export function SignUpForm({
           Join to request pickups, follow your collections and review your
           recycling results.
         </p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Email verification is optional. You can verify your email later in account settings.
+        </p>
 
         {formError && (
           <div ref={errorRef} tabIndex={-1} className="mt-5 outline-none">
@@ -196,7 +209,7 @@ export function SignUpForm({
           </div>
         )}
 
-        <form onSubmit={handleSubmit} noValidate className="mt-6 grid gap-4">
+        <form ref={formRef} onSubmit={handleSubmit} noValidate className="mt-6 grid gap-4">
           <Field id="name" label="Full name" required error={errors.name}>
             {(control) => (
               <Input

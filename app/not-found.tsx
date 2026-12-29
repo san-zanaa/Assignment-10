@@ -8,6 +8,7 @@ import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 export const metadata: Metadata = {
+  robots: { index: false },
   title: "404 | Page Not Found — EcoCycle",
   description:
     "Looks like you've wandered off the recycling route. Let's help you find your way back to a greener place.",

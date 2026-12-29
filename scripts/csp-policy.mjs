@@ -1,4 +1,4 @@
-export function createContentSecurityPolicy({ nonce, apiOrigin, productionHttps }) {
+export function createContentSecurityPolicy({ nonce, apiOrigin, productionHttps, localDevelopment = false }) {
   if (!/^[A-Za-z0-9+/]+={0,2}$/.test(nonce)) {
     throw new Error("CSP nonce must be a base64 value.")
   }
@@ -15,7 +15,7 @@ export function createContentSecurityPolicy({ nonce, apiOrigin, productionHttps 
     "frame-ancestors 'none'",
     "form-action 'self' https://checkout.stripe.com",
     "frame-src https://checkout.stripe.com",
-    `script-src 'self' 'nonce-${nonce}'`,
+    `script-src 'self' 'nonce-${nonce}'${localDevelopment && !productionHttps ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",

@@ -7,6 +7,7 @@ import { getPublicCategory } from "@/lib/public-categories"
 import { DemoBadge } from "@/components/ui/demo-badge"
 import { buttonVariants } from "@/components/ui/button"
 import { UniversalPickupRequestTrigger } from "@/components/pickup/universal-pickup-request"
+import { PublicShell } from "@/components/layout/public-shell"
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -27,11 +28,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function CategoryDetailPage({ params }: Props) {
+  // Resolve the slug before any loading boundary streams a successful response.
   const { slug } = await params
   const category = await getPublicCategory(slug)
   if (!category) notFound()
   return (
-    <>
+    <PublicShell>
       <section className="section-spacing">
         <div className="page-container">
           <Link
@@ -94,6 +96,6 @@ export default async function CategoryDetailPage({ params }: Props) {
           </div>
         </div>
       </section>
-    </>
+    </PublicShell>
   )
 }

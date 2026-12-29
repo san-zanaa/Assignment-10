@@ -20,6 +20,7 @@ export type AdminCategoryList = {
     id: string
     name: string
     description: string
+    serviceAreaId?: string
     active: boolean
     fees: { serviceAreaId: string; pricePerKg: number; active: boolean; status: "DRAFT" | "PENDING" | "APPROVED" | "DEACTIVATED" }[]
   }[]

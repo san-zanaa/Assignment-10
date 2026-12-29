@@ -7,7 +7,7 @@ import { DashboardShell } from "@/components/layout/dashboard-shell"
 import { buttonVariants } from "@/components/ui/button"
 import { AdminSettings } from "@/components/admin/admin-settings"
 import { isAuthEmailConfigured } from "@/lib/auth-email"
-import { auth } from "@/lib/auth"
+import { getAuth } from "@/lib/auth"
 
 export const metadata: Metadata = { title: "Admin settings | EcoCycle" }
 
@@ -25,11 +25,11 @@ async function AdminSettingsData({ user }: { user: { name: string; email: string
   let sessions: { id: string; createdAt: string; expiresAt: string; userAgent: string; current: boolean }[] = []
   try {
     const requestHeaders = await headers()
-    const current = await auth.api.getSession({ headers: requestHeaders })
+    const current = await getAuth().api.getSession({ headers: requestHeaders })
     sessionId = current?.session.id ?? null
     if (sessionId) {
       sessionsIssue = "Better Auth could not load the active sessions. Please retry."
-      const active = await auth.api.listSessions({ headers: requestHeaders })
+      const active = await getAuth().api.listSessions({ headers: requestHeaders })
       sessions = active.map((session) => ({ id: session.id, createdAt: session.createdAt.toISOString(), expiresAt: session.expiresAt.toISOString(), userAgent: session.userAgent || "Device details unavailable", current: session.id === sessionId }))
       sessionsAvailable = true
     }

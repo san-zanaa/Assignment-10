@@ -48,3 +48,29 @@ export function resolveMongoUri(env, nodeEnv = env.NODE_ENV) {
   }
   return uri
 }
+
+export function resolveAuthMongoUri(env) {
+  const uri = resolveMongoUri(env)
+  if (!uri) {
+    throw new Error("Set server-only MONGODB_URI in the frontend environment for Better Auth. Check for empty overrides in the shell and .env.local.")
+  }
+  const name = parseMongoDatabaseName(uri)
+  if (!name) {
+    throw new Error("Better Auth requires an explicit MongoDB database name in MONGODB_URI.")
+  }
+  const demo = env.DEMO_DATABASE_NAME?.trim()
+  if (demo && name !== demo) {
+    throw new Error("Authentication database does not match DEMO_DATABASE_NAME.")
+  }
+  if (name.toLowerCase() === "test") {
+    if (name !== "test" || env.NODE_ENV !== "development" || demo || env.VERCEL ||
+      env.BETTER_AUTH_URL !== "http://localhost:3000" ||
+      env.NEXT_PUBLIC_API_URL !== "http://localhost:5000" ||
+      (env.API_URL && env.API_URL !== "http://localhost:5000")) {
+      throw new Error("The test database is restricted to local development.")
+    }
+  } else if (env.NODE_ENV === "development" && !demo && name !== "waste-collect") {
+    throw new Error("Local Better Auth requires an approved development database.")
+  }
+  return uri
+}

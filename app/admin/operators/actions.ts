@@ -4,7 +4,7 @@ import { headers } from "next/headers"
 import { isAdminDemo } from "@/lib/admin-data"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
-import { auth } from "@/lib/auth"
+import { getAuth } from "@/lib/auth"
 import { apiErrorMessage, assertApiSuccess, customerApi } from "@/lib/customer-api"
 import { getSessionUser } from "@/lib/session"
 import { readRole } from "@/lib/roles"
@@ -30,7 +30,7 @@ export async function createOperatorAccount(input: { name: string; email: string
   const parsed = operatorCreateSchema.safeParse(input)
   if (!parsed.success) return { success: false, message: `Enter a valid name, email and password of at least ${MIN_PASSWORD_LENGTH} characters.` }
   try {
-    const result = await auth.api.createUser({
+    const result = await getAuth().api.createUser({
       headers: await headers(),
       body: { ...parsed.data, role: "operator" },
     })

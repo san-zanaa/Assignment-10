@@ -35,7 +35,7 @@ export function CreateCategoryForm({ needsSetup, templates }: {
     const pricePerKg = Number(form.get("pricePerKg"))
     startTransition(async () => {
       const result = await createWasteCategory({ name: String(form.get("name") || ""), description: String(form.get("description") || ""), pricePerKg, active: false })
-      setMessage(result.success ? "Category saved. Select it under Collection fees by service area to set a fee." : result.message)
+      setMessage(result.success ? "Category saved. Under Collection pricing coverage, choose an active area, save a draft fee, then approve and publish it." : result.message)
       setSuccess(result.success)
       if (result.success) { formElement.reset(); router.refresh() }
     })
@@ -46,7 +46,7 @@ export function CreateCategoryForm({ needsSetup, templates }: {
       {needsSetup && (
         <Alert variant="warning" className="mt-3">
           <AlertTitle>Live pickups need an active waste category</AlertTitle>
-          <p>Choose a material and an active area under Collection fees by service area. Review the saved rate before publishing.</p>
+          <p>Choose a material and an active area under Collection pricing coverage. Save the fee, then approve and publish it to activate the category.</p>
         </Alert>
       )}
       <form onSubmit={submit} className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4 xl:items-end">
@@ -96,7 +96,10 @@ export function CategoryStatusAction({ category }: { category: AdminWasteCategor
   const [pending, startTransition] = useTransition()
   const [message, setMessage] = useState("")
   const nextActive = !category.active
-  if (!category.isDemo && !category.serviceAreaId) return null
+  // Live categories without a dedicated area are published through their reviewed area fee.
+  if (!category.isDemo && !category.serviceAreaId && nextActive) {
+    return <a className={buttonVariants({ variant: "outline", size: "sm" })} href="#collection-pricing">Set fee & publish</a>
+  }
   const approve = nextActive && category.pricePerKg !== null && !category.isDemo
   const approvedPrice = approve ? category.pricePerKg ?? undefined : undefined
   return (

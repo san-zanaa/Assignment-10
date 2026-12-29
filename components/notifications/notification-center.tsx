@@ -46,7 +46,15 @@ export function NotificationCenter({ role }: { role: AppRole }) {
     setLoading(true)
     setError("")
     try {
-      setData(await loadNotifications(nextPage, 20))
+      const result = await loadNotifications(nextPage, 20)
+      if ("error" in result) {
+        setData(null)
+        setError(result.error === "unauthenticated"
+          ? "Your session expired. Sign in again to view notifications."
+          : "Your account cannot view these notifications.")
+        return
+      }
+      setData(result.data)
     } catch {
       setError("Notifications are temporarily unavailable. Check your connection and retry.")
     } finally {
