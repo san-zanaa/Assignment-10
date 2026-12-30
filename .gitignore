@@ -15,6 +15,7 @@
 /.next/
 /.next-demo/
 /.next-local-demo/
+/.next-e2e-*/
 /.next-qa/
 /out/
 

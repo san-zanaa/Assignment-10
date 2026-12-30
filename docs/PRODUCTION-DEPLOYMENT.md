@@ -8,14 +8,16 @@ Variable-by-variable formats, cross-service matching rules, MongoDB validation, 
 
 | Vercel project | Role | Origin |
 | --- | --- | --- |
-| `assignment-10-sa-c382` | Next.js frontend | `https://assignment-10-sa-c382.vercel.app` |
-| `assignment-10-server-xi-indol` | Express backend | `https://assignment-10-server-xi-indol.vercel.app` |
+| `assignment-10` | Next.js frontend | `https://assignment-10-sa-c382.vercel.app` |
+| `assignment-10-server` | Express backend | `https://assignment-10-server-xi-indol.vercel.app` |
 
-Exact per-project variable mappings: [`PRODUCTION-CONFIGURATION.md` → Confirmed deployment origins and Section 7.1](PRODUCTION-CONFIGURATION.md). The origins were verified against the frontend validator, the full `build:production` path, and the backend `CLIENT_URL` production check. **Still pending owner-supplied values:** production MongoDB URI, rotated Resend keys, `BETTER_AUTH_SECRET`, Stripe test credentials, verified email sender, and Google OAuth credentials.
+Exact per-project variable mappings: [`PRODUCTION-CONFIGURATION.md` → Confirmed deployment origins and Section 7.1](PRODUCTION-CONFIGURATION.md). The origins were verified against the frontend validator, the full `build:production` path, and the backend `CLIENT_URL` production check.
 
 ## Readiness status
 
-**Redeployment is pending configuration.** Verify the Production variables in both Vercel projects, including the URI for the existing `waste` database and rotated email credentials. Review startup index creation before starting the API. Public launch also requires approved Privacy and Terms content and verified production connectivity and browser flows.
+**Verified 2026-12-30.** Both projects were promoted from staged CLI deployments. Both frontend aliases are attached to the same project. Browser GET navigation from the alternate alias uses the canonical Better Auth origin. The live API returned six eligible categories, and database and test payment readiness passed. Check the next Git deployment includes the repair before replacing the CLI deployments.
+
+The Atlas project currently allows all IPv4 sources according to the owner. Plan a separate migration to restricted egress or private connectivity for both services. Verify all runtime regions, maintenance clients and any database-dependent builds before narrowing access. No paid networking feature was enabled during recovery.
 
 Environment templates now carry the confirmed origins; secrets remain placeholders:
 
@@ -26,27 +28,27 @@ Never put real secret values in these files. Add secrets to each Vercel project'
 
 ## Required configuration
 
-Frontend service (Vercel project `assignment-10-sa-c382`):
+Frontend service (Vercel project `assignment-10`):
 
 - `PUBLIC_SITE_URL`: `https://assignment-10-sa-c382.vercel.app` (confirmed).
 - `BETTER_AUTH_URL`: `https://assignment-10-sa-c382.vercel.app` (confirmed).
-- `BETTER_AUTH_SECRET`: random secret of at least 32 characters. **Pending.**
+- `BETTER_AUTH_SECRET`: random secret of at least 32 characters. Validated at build time.
 - `MONGODB_URI` for the existing `waste` database. Leave `MONGODB_URL` unset.
 - `JWT_ISSUER`: `https://assignment-10-sa-c382.vercel.app` (confirmed).
 - `JWT_AUDIENCE`: `ecocycle-api` (confirmed).
 - `NEXT_PUBLIC_API_URL`: `https://assignment-10-server-xi-indol.vercel.app` (confirm in Vercel). `API_URL` is optional; if set, it must match the same origin.
-- `RESEND_API_KEY` and `AUTH_EMAIL_FROM`: required for verification and account recovery mail. **Pending.**
+- `RESEND_API_KEY` and `AUTH_EMAIL_FROM`: required for verification and account recovery mail. Delivery remains unverified.
 - `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`: optional `pk_test_` value during preparation.
 - Google OAuth values are optional; if used, register `https://assignment-10-sa-c382.vercel.app/api/auth/callback/google` with Google.
 
-Express service (Vercel project `assignment-10-server-xi-indol`):
+Express service (Vercel project `assignment-10-server`):
 
 - `MONGODB_URI` with the identical value used by the frontend. Leave `MONGODB_URL` unset.
 - `CLIENT_URL` and `FRONTEND_URL`: `https://assignment-10-sa-c382.vercel.app` (confirmed).
 - `BETTER_AUTH_URL` and `JWT_ISSUER`: `https://assignment-10-sa-c382.vercel.app` (confirmed).
 - `JWT_AUDIENCE`: `ecocycle-api` (confirmed).
-- `BACKEND_URL`: `https://assignment-10-server-xi-indol.vercel.app` (confirmed) — Stripe return URLs.
-- `STRIPE_MODE=test`, `STRIPE_SECRET_KEY=sk_test_…`, and the test webhook secret when payment testing is enabled. **Pending.**
+- `BACKEND_URL` should match the public Express origin if used. The current Stripe return path uses the frontend origin.
+- `STRIPE_MODE=test`, `STRIPE_SECRET_KEY=sk_test_…`, and the test webhook secret when payment testing is enabled. Readiness passed.
 - `RESEND_API_KEY` and `EMAIL_FROM` for backend transactional mail. **Pending.**
 - `PORT` as provided by the host (Vercel manages it).
 
@@ -54,7 +56,7 @@ Do not set `DEMO_DATABASE_NAME`, demo passwords, or local-demo settings in produ
 
 ## Deployment order
 
-1. **Providers and domains are confirmed.** Vercel projects `assignment-10-sa-c382` (frontend) and `assignment-10-server-xi-indol` (API) serve the two origins above with platform-managed HTTPS. Keep HTTP→HTTPS redirect behavior at the platform default; do not enable HSTS manually until the origins are confirmed stable in use.
+1. **Providers and domains are confirmed.** Vercel projects `assignment-10` (frontend) and `assignment-10-server` (API) serve the two origins above with platform-managed HTTPS. Keep HTTP→HTTPS redirect behavior at the platform default; do not enable HSTS manually until the origins are confirmed stable in use.
 2. **Select the existing `waste` database.** In each project's Settings → Environment Variables → Production, set the server-only `MONGODB_URI` using the following format. Keep the provider's connection options and percent-encode reserved characters in credentials.
 
    ```text
@@ -80,14 +82,14 @@ Practice restore into a new, isolated scratch database first. Verify users, requ
 
 ## Current integration notes and blockers
 
-- Express already exposes `/api/health` and Mongo-backed `/api/ready`; startup retries an initial Mongo failure, and SIGINT/SIGTERM closes the server and disconnects Mongoose.
+- Express checks database availability on demand in Functions. Local startup also retries automatically. Verify a cold catalog request and another after idle alongside both readiness routes.
 - Express CORS is configured for one `CLIENT_URL`. Set the exact HTTPS frontend origin; do not use `*` with credentials.
 - Better Auth shares MongoDB with Express. HTTPS and the final canonical origin are required for production secure-cookie behavior and OAuth callbacks.
 - The customer-facing Privacy and Terms pages currently say full policies will be published later. Replace them with owner-approved legal content before public launch; this guide does not invent legal terms.
-- Both Vercel projects and their origins are confirmed and validated; the MongoDB account/URI, Resend sender and rotated keys, Google OAuth callback, and uptime/error-monitoring account have not been supplied. No provider deployment has been performed.
+- Backend email requires EMAIL_FROM from a verified Resend domain. AUTH_EMAIL_FROM is used by frontend authentication. Google OAuth credentials were absent from the frontend production scope.
 - Index creation is partly handled by feature workflows and startup integration code. Verify all production indexes against a non-production clone and establish an explicit index migration/review process before load testing; this audit did not create production indexes.
 - Payment test flows have automated backend coverage, but no production-domain Stripe webhook test was run.
-- No real email delivery, production MongoDB connection, browser test against deployed HTTPS, backup restore, or uptime test was performed.
+- Real email delivery, authenticated production business operations, backup restore and uptime monitoring remain unverified.
 
 ## Preparation commands
 
@@ -107,4 +109,4 @@ npm test
 npm run check
 ```
 
-Use only platform-injected production settings for these commands. With the confirmed origins the validator passes its origin checks; it still fails until the pending values (`BETTER_AUTH_SECRET`, production `MONGODB_URI`, `RESEND_API_KEY`, `AUTH_EMAIL_FROM`) are supplied. Never run backend seed scripts as part of deploy or rollback.
+Use only platform-injected production settings for these commands. Never run backend seed scripts as part of deploy or rollback.

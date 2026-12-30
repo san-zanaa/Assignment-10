@@ -1,7 +1,8 @@
 import assert from "node:assert/strict"
 import { spawn, execFile } from "node:child_process"
 import { checkBrowser } from "./browser-workflows.mjs"
-import { promisify } from "node:util"
+import { inspect, promisify } from "node:util"
+import { readFile, rm, writeFile } from "node:fs/promises"
 import { randomBytes, randomUUID } from "node:crypto"
 import { join } from "node:path"
 import { setTimeout as wait } from "node:timers/promises"
@@ -12,9 +13,11 @@ import { MongoClient, ObjectId } from "mongodb"
 const source = process.env.E2E_MONGODB_URI
 const serviceAreasOnly = process.argv.includes("--service-areas")
 const categoryFlow = process.argv.includes("--category-flow")
+const demoOnly = process.argv.includes("--demo-only")
 if (!source)
   throw new Error("Set E2E_MONGODB_URI to a test replica set connection.")
 const database = "ecocycle_e2e_" + randomBytes(8).toString("hex")
+const testDistDir = ".next-e2e-" + database.slice("ecocycle_e2e_".length)
 const uri = source.replace(
   /^(mongodb(?:\+srv)?:\/\/[^/?]+)(?:\/[^?]*)?/,
   "$1/" + database
@@ -31,6 +34,8 @@ const env = {
   // The isolated workflow database must never bypass production database guards.
   NODE_ENV: "development",
   DEMO_DATABASE_NAME: database,
+  NEXT_DIST_DIR: testDistDir,
+  ADMIN_DEFAULT_DATASET: "live",
   MONGODB_URI: uri,
   MONGODB_URL: uri,
   PORT: String(port + 1),
@@ -49,9 +54,11 @@ const env = {
 }
 const server = join(process.cwd(), "../assignment-10-server")
 const processes = []
+const startupLogs = []
 const sessions = []
 let failureMode = ""
 let stage = "startup"
+let step = "prepare isolated test database"
 const proxy = createServer(async (req, res) => {
   if (req.url.split("?")[0] === "/api/customer/pickup-options" && failureMode === "invalid-options") {
     res.setHeader("Content-Type", "application/json")
@@ -86,9 +93,14 @@ function start(cwd, args) {
   const child = spawn(process.execPath, args, {
     cwd,
     env,
-    stdio: "ignore",
+    stdio: ["ignore", "pipe", "pipe"],
     windowsHide: true,
   })
+  for (const stream of [child.stdout, child.stderr]) {
+    stream.on("data", (chunk) => {
+      if (startupLogs.join("").length < 40000) startupLogs.push(String(chunk))
+    })
+  }
   processes.push(child)
   return child
 }
@@ -104,10 +116,16 @@ async function ready(url) {
   throw new Error("Service unavailable: " + url)
 }
 async function authRequest(path, body, cookie = "") {
+  step = "POST /api/auth/" + path
   const send = () =>
     fetch(origin + "/api/auth/" + path, {
       method: body ? "POST" : "GET",
-      headers: { origin, cookie, "content-type": "application/json" },
+      headers: {
+        origin, cookie, "content-type": "application/json",
+        // Model role-tampering attempts as a separate client on the local test server.
+        // Bootstrap and ordinary registrations share the five-signups/hour limit.
+        ...(path === "sign-up/email" && body?.role && { "x-forwarded-for": "192.0.2.10" }),
+      },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(30000),
     })
@@ -155,6 +173,7 @@ async function call(
   body,
   method = body ? "POST" : "GET"
 ) {
+  step = method + " " + path
   const response = await fetch(api + path, {
     method,
     headers: {
@@ -177,10 +196,11 @@ async function call(
 const patch = (actor, path, body, status = 200) =>
   call(actor, path, status, body, "PATCH")
 const page = async (account, path, ...expected) => {
+  step = "GET " + path
   const response = await fetch(origin + path, {
     headers: {
       cookie:
-        account.cookie + (account.demo ? "; ecocycle-admin-data=demo" : ""),
+        account.cookie + (account.demo ? "; ecocycle-admin-data-v2=demo" : ""),
     },
     signal: AbortSignal.timeout(45000),
     redirect: "manual",
@@ -221,6 +241,7 @@ const notifications = db.collection("notifications")
 
 async function checkAccounts() {
   stage = "accounts"
+  step = "seed Admin and exercise account roles"
   await promisify(execFile)(process.execPath, ["seed-admin.js"], {
     cwd: server,
     env,
@@ -352,6 +373,7 @@ async function checkAccounts() {
 }
 async function checkPickup({ admin, customer, other, op, otherOp }) {
   stage = "catalog and booking"
+  step = "configure categories, service areas, and pickup pricing"
   const locations = db.collection("serviceAreas")
   const mirpur = await locations.insertOne({ name: "Mirpur", active: true, isDemo: false })
   const seedRates = () => promisify(execFile)(process.execPath, ["seed-buyback-rates.js"], {
@@ -378,6 +400,7 @@ async function checkPickup({ admin, customer, other, op, otherOp }) {
   assert.deepEqual(await call({ ...admin, demo: true }, "/admin/buyback-rates"), [])
   const emptyOptions = await call(customer, "/customer/pickup-options")
   assert.deepEqual(emptyOptions.categories, [])
+  await page(admin, "/admin/categories", "Live pickups need an active waste category")
   const seedFees = async () => {
     try {
       await promisify(execFile)(process.execPath, ["seed-mirpur-fees.js"], {
@@ -431,14 +454,14 @@ async function checkPickup({ admin, customer, other, op, otherOp }) {
   }
   await patch(admin, feePath + "/status", { active: false })
   console.log("PASS Mirpur fee approval, area restrictions, and separation from buyback rates")
-  await page(admin, "/admin/categories", "Live pickups need an active waste category", "Buyback market references", "Collection pricing coverage")
+  await page(admin, "/admin/categories", "Buyback market references", "Collection pricing coverage")
   await patch(admin, "/admin/service-areas/" + mirpur.insertedId + "/status", { active: false })
   console.log("PASS buyback proposals, Admin approval, revision history and collection fee isolation")
   const category = {
     name: "Paper",
     description: "Clean paper and flattened cardboard.",
     pricePerKg: 12.5,
-    active: true,
+    active: false,
   }
   const paper = await call(admin, "/admin/categories", 201, category)
   const glass = await call(admin, "/admin/categories", 201, {
@@ -524,20 +547,22 @@ async function checkPickup({ admin, customer, other, op, otherOp }) {
   }
   const submit = (body, status = 201) =>
     call(customer, "/customer/requests", status, body)
-  await submit({ ...booking, finalFee: 1 }, 400)
-  await submit({ ...booking, operatorId: op.id }, 400)
-  await submit({ ...booking, customerId: other.id }, 400)
-  await submit({ ...booking, isDemo: true }, 400)
-  await submit({ ...booking, preferredDate: "2020-01-01" }, 400)
+  // Keep invalid submissions separate from the customer's booking quota.
+  const invalidBooking = (body, status = 400) => call(other, "/customer/requests", status, body)
+  await invalidBooking({ ...booking, finalFee: 1 })
+  await invalidBooking({ ...booking, operatorId: op.id })
+  await invalidBooking({ ...booking, customerId: customer.id })
+  await invalidBooking({ ...booking, isDemo: true })
+  await invalidBooking({ ...booking, preferredDate: "2020-01-01" })
   await patch(admin, areaPath + "/status", { active: false })
-  await submit(booking, 422)
+  await invalidBooking(booking, 422)
   await patch(admin, areaPath + "/status", activate)
   await patch(admin, statusPath(zone), { active: false })
   assert.deepEqual((await call(customer, "/customer/pickup-options")).serviceAreas, [])
-  await submit(booking, 422)
+  await invalidBooking(booking, 422)
   await patch(admin, statusPath(zone), activate)
   await patch(admin, categoryPath + "/status", { serviceAreaId: selectedArea, active: false })
-  await submit(booking, 422)
+  await invalidBooking(booking, 422)
   await patch(admin, categoryPath + "/status", { serviceAreaId: selectedArea, active: true, approvedPricePerKg: category.pricePerKg })
   const options = await call(
     { ...customer, demo: true },
@@ -570,7 +595,7 @@ async function checkPickup({ admin, customer, other, op, otherOp }) {
   )
   assert.equal(
     (await call(admin, "/admin/analytics")).overview.totalPickupRequests,
-    1
+    2 // Uttara and the current booking. The idempotent retry creates no record.
   )
   await page(customer, "/dashboard/my-requests", number)
   await page(admin, "/admin/requests", number)
@@ -797,7 +822,7 @@ async function checkPickup({ admin, customer, other, op, otherOp }) {
     )
   }
   const analytics = await call(admin, "/admin/analytics")
-  assert.equal(analytics.overview.totalPickupRequests, 5)
+  assert.equal(analytics.overview.totalPickupRequests, 6)
   assert.equal(analytics.requests.outcomes.rejected, 1)
   assert.equal(analytics.requests.outcomes.cancelled, 3)
   assert.equal(analytics.overview.totalVerifiedRevenue, 0)
@@ -808,12 +833,21 @@ async function checkPickup({ admin, customer, other, op, otherOp }) {
 }
 async function checkDemo({ admin, customer, op }, { booking, number }) {
   stage = "demo seed"
+  step = "seed demo fixtures"
   console.log("Starting demo verification")
-  await promisify(execFile)(process.execPath, ["seed-demo.js"], {
-    cwd: server,
-    env,
-    timeout: 120000,
-  })
+  // Fifteen demo accounts share the Admin's five-creation/minute quota.
+  // The seed reuses existing profiles, so resume after a full rate window.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await promisify(execFile)(process.execPath, ["seed-demo.js"], {
+        cwd: server, env, timeout: 120000,
+      })
+      break
+    } catch (error) {
+      if (attempt >= 3 || !error.stderr?.includes("admin/create-user failed (HTTP 429)")) throw error
+      await wait(61000)
+    }
+  }
   const demo = { ...admin, demo: true }
   const owner = await login(
     "demo.customer.01@ecocycle.test",
@@ -825,12 +859,21 @@ async function checkDemo({ admin, customer, op }, { booking, number }) {
     env.DEMO_OPERATOR_PASSWORD,
     "operator"
   )
-  const demoCustomerNotices = await call(owner, "/customer/notifications?page=1&pageSize=50")
-  const demoOperatorNotices = await call(worker, "/operator/notifications?page=1&pageSize=50")
-  const demoAdminNotices = await call(demo, "/admin/notifications?page=1&pageSize=50")
-  assert.ok(demoCustomerNotices.notifications.some((item) => item.isDemo && item.relatedRequestNumber === "ECO-DEMO-33"))
-  assert.ok(demoOperatorNotices.notifications.some((item) => item.isDemo && item.relatedRequestNumber === "ECO-DEMO-33"))
-  assert.ok(demoAdminNotices.notifications.some((item) => item.isDemo && item.relatedRequestNumber === "ECO-DEMO-33"))
+  const hasNotice = async (actor, path, type) => {
+    for (let page = 1; page <= 20; page++) {
+      const result = await call(actor, path + "?page=" + page + "&pageSize=50")
+      if (result.notifications.some((item) => item.isDemo && item.type === type && item.relatedRequestNumber === "ECO-DEMO-33")) return true
+      if (page >= result.totalPages) return false
+    }
+    return false
+  }
+  step = "verify customer demo notification across pages"
+  assert.equal(await hasNotice(owner, "/customer/notifications", "REQUEST_SUBMITTED"), true)
+  step = "verify operator demo notification across pages"
+  assert.equal(await hasNotice(worker, "/operator/notifications", "OPERATOR_ASSIGNED"), true)
+  step = "verify admin demo notification across pages"
+  assert.equal(await hasNotice(demo, "/admin/notifications", "REQUEST_SUBMITTED"), true)
+  step = "verify demo seed is idempotent"
   const demoNotificationCount = await notifications.countDocuments({ isDemo: true })
   await promisify(execFile)(process.execPath, ["seed-demo.js"], { cwd: server, env, timeout: 120000 })
   assert.equal(await notifications.countDocuments({ isDemo: true }), demoNotificationCount)
@@ -838,13 +881,14 @@ async function checkDemo({ admin, customer, op }, { booking, number }) {
   const request = "/operator/requests/" + paid
   const payment = await payments.findOne({ requestNumber: paid })
   const saved = await requests.findOne({ requestNumber: paid })
+  step = "verify demo fixture keeps the payment pending"
   assert.equal(String(payment.requestId), String(saved._id))
   assert.equal(String(payment.customerId), owner.id)
   assert.equal(payment.amount, saved.finalFee)
-  assert.equal(saved.paymentStatus, "PAID")
-  assert.equal(saved.status, "PAID")
-  assert.equal(saved.categories[0].processingStatus, "PROCESSED")
-  assert.equal(saved.categories[1].processingStatus, "PENDING")
+  assert.equal(payment.status, "PENDING")
+  assert.equal(saved.paymentStatus, "PENDING")
+  assert.equal(saved.status, "AWAITING_PAYMENT")
+  assert.ok(saved.categories.every((line) => line.processingStatus === "PENDING"))
   const customerPayment = (
     await call(owner, "/customer/payments?search=" + paid)
   ).records[0]
@@ -875,18 +919,22 @@ async function checkDemo({ admin, customer, op }, { booking, number }) {
     idempotencyKey: randomUUID(),
   })
   const demoAreas = await call(owner, "/customer/pickup-options")
+  step = "verify demo service areas are selectable"
+  assert.equal(demoAreas.serviceAreas.length, 4)
   const options = await call(owner, "/customer/pickup-options?serviceAreaId=" + demoAreas.serviceAreas[0].id)
   await call(customer, "/customer/requests", 422, {
     ...booking,
     idempotencyKey: randomUUID(),
     serviceAreaId: options.serviceAreas[0].id,
   })
-  await call(owner, "/customer/payments/checkout", 404, { requestNumber: paid })
+  step = "block real payment checkout for demo account"
+  await call(owner, "/customer/payments/checkout", 403, { requestNumber: paid })
+  step = "verify demo data is read-only and totals stay isolated"
   assert.equal(
     (await call(admin, "/admin/analytics")).overview.totalVerifiedRevenue,
     0
   )
-  assert.equal((await call(admin, "/admin/requests")).total, 5)
+  assert.equal((await call(admin, "/admin/requests")).total, 6)
   assert.equal((await call(demo, "/admin/requests")).total, 35)
   assert.equal((await call(demo, "/admin/payments")).total, 28)
   assert.equal((await call(demo, "/admin/customers")).total, 10)
@@ -905,68 +953,32 @@ async function checkDemo({ admin, customer, op }, { booking, number }) {
     recyclableWeight: amount - 0.5,
     nonRecyclableWeight: 0.5,
   }
-  await call(worker, request + "/recycling", 400, {
-    ...split,
-    nonRecyclableWeight: 0.49,
-  })
-  await call(worker, request + "/recycling", 409, {
-    ...split,
-    categoryIndex: 0,
-  })
-  assert.equal((await call(worker, request)).status, "PAID")
+  step = "reject recycling for an unpaid demo request"
+  await call(worker, request + "/recycling", 409, split)
+  assert.equal((await call(worker, request)).status, "AWAITING_PAYMENT")
   const details = await page(worker, request, "DEMO", "Recycling")
   assert.ok(!details.includes('href="tel:'), "Demo phone link")
-  const result = await call(worker, request + "/recycling", 200, split)
-  assert.equal(result.status, "COMPLETED")
-  await call(worker, request + "/recycling", 409, split)
-  const after = await call(owner, "/customer/recycling-impact")
-  assert.equal(
-    after.summary.completedCollections,
-    before.summary.completedCollections + 1
-  )
-  assert.equal(
-    after.summary.totalCollectedWeight,
-    before.summary.totalCollectedWeight +
-      saved.categories.reduce((a, c) => a + c.actualWeight, 0)
-  )
-  const finalOverview = (await call(owner, "/customer/dashboard")).impact
-  assert.equal(finalOverview.recyclableWeight, after.summary.recyclableWeight)
-  assert.equal(
-    finalOverview.nonRecyclableWeight,
-    after.summary.nonRecyclableWeight
-  )
-  assert.equal(finalOverview.processedCategories, after.processedCategories)
-  const completed = await requests.findOne({ requestNumber: paid })
-  assert.equal(completed.status, "COMPLETED")
-  assert.equal(
-    completed.statusHistory.filter((e) => e.status === "COMPLETED").length,
-    1
-  )
-  for (const line of completed.categories) {
-    assert.equal(line.processingStatus, "PROCESSED")
-    assert.equal(
-      Math.round(line.actualWeight * 100),
-      Math.round(line.recyclableWeight * 100) +
-        Math.round(line.nonRecyclableWeight * 100)
-    )
-  }
+  const unchanged = await requests.findOne({ requestNumber: paid })
+  assert.equal(unchanged.paymentStatus, "PENDING")
+  assert.equal(unchanged.status, "AWAITING_PAYMENT")
+  assert.ok(unchanged.categories.every((line) => line.processingStatus === "PENDING"))
   const customerDetail = await call(owner, "/customer/requests/" + paid)
   const adminDetail = await call(demo, "/admin/requests/" + paid)
   const recycling = await call(demo, "/admin/recycling/" + paid + "/1")
   assert.equal(recycling.breakdownBalanced, true)
-  assert.equal(recycling.recyclableWeight, split.recyclableWeight)
+  assert.equal(recycling.recyclableWeight, saved.categories[1].recyclableWeight)
   assert.equal(
     customerDetail.categories[1].recyclableWeight,
-    split.recyclableWeight
+    saved.categories[1].recyclableWeight
   )
   assert.equal(
     adminDetail.categories[1].nonRecyclableWeight,
-    split.nonRecyclableWeight
+    saved.categories[1].nonRecyclableWeight
   )
   assert.equal(customerDetail.payments[0].amount, saved.finalFee)
   assert.equal(
     (await call(worker, "/operator/history?search=" + paid)).records[0].status,
-    "COMPLETED"
+    "AWAITING_PAYMENT"
   )
   const analytics = await call(
     demo,
@@ -978,26 +990,30 @@ async function checkDemo({ admin, customer, op }, { booking, number }) {
       .toArray()
   ).reduce((s, p) => s + p.amount, 0)
   assert.equal(analytics.overview.totalVerifiedRevenue, total)
-  assert.equal(analytics.collections.categoriesProcessed, 50)
-  assert.equal(analytics.overview.completedPickupRequests, 25)
-  assert.ok(analytics.collections.monthly.length >= 5)
+  assert.equal(analytics.collections.categoriesProcessed, 0)
+  assert.equal(analytics.overview.completedPickupRequests, 0)
+  assert.ok(analytics.collections.monthly.length >= 1)
   assert.equal(
     analytics.collections.totalActualWeight,
     (await call(demo, "/admin/recycling")).stats.totalCollectedWeight
   )
   await page(owner, "/dashboard/payment-history", "DEMO", paid)
-  await page(owner, "/dashboard/recycling-impact", "DEMO", paid)
-  await page(worker, "/operator/recycling?status=COMPLETED", "DEMO", paid)
+  const impactPage = await page(owner, "/dashboard/recycling-impact", "Recycling impact")
+  assert.ok(!impactPage.includes(paid), "Pending demo request is absent from processed recycling impact")
+  const operatorRecyclingPage = await page(worker, "/operator/recycling", "Paid requests awaiting processing")
+  assert.ok(!operatorRecyclingPage.includes(paid), "Pending demo request is absent from operator recycling queue")
   await page(demo, "/admin/payments/" + payment._id, paid)
   await page(demo, "/admin/recycling/" + paid + "/1", "DEMO", paid)
   await page(demo, "/admin/analytics", "Demo report")
   console.log(
-    "PASS demo isolation, payment links, partial and balanced recycling, completion, history, impact and revenue"
+    "PASS demo isolation, pending payment, blocked unpaid recycling, history, impact and revenue"
   )
 }
 
 async function checkFailures({ customer, other }) {
   stage = "failures"
+  step = "verify loading failure, recovery, logout, and expired session"
+  failureMode = "disconnect"
   await page(
     customer,
     "/dashboard/my-requests",
@@ -1037,7 +1053,9 @@ try {
   await new Promise((resolve, reject) =>
     proxy.once("error", reject).listen(port + 2, "127.0.0.1", resolve)
   )
+  step = "start API server"
   start(server, ["index.js"])
+  step = "start frontend server"
   start(process.cwd(), [
     "node_modules/next/dist/bin/next",
     "dev",
@@ -1047,6 +1065,7 @@ try {
     String(port),
   ])
   await ready(api + "/ready")
+  step = "load frontend login page"
   await ready(origin + "/login")
   if (categoryFlow) {
     stage = "category browser"
@@ -1064,7 +1083,7 @@ try {
     const booking = await checkPickup(actors)
     if (!serviceAreasOnly) {
       await checkDemo(actors, booking)
-      await checkFailures(actors)
+      if (!demoOnly) await checkFailures(actors)
     }
     if (process.env.E2E_BROWSER) {
       stage = "browser"
@@ -1080,20 +1099,21 @@ try {
     }
   }
 } catch (error) {
-  console.error(
-    "FAILED",
+  console.error("FAILED isolated E2E test", inspect({
+    test: "isolated customer/operator/admin workflow",
     stage,
-    error.name,
-    error.code || "",
-    error.name === "AssertionError" ||
-      stage.includes("browser") ||
-      error.message?.startsWith("Service unavailable")
-      ? error.message
-      : "",
-    error.stack
-      ?.split("\n")
-      .find((line) => line.includes("verify-workflows.mjs"))
-  )
+    step,
+    name: error?.name,
+    code: error?.code,
+    message: error?.message ?? String(error),
+    expected: error && "expected" in Object(error) ? error.expected : undefined,
+    actual: error && "actual" in Object(error) ? error.actual : undefined,
+    operator: error?.operator,
+    stack: error?.stack,
+    startupLogs: startupLogs.join("").slice(-12000)
+      .replace(/mongodb(?:\+srv)?:\/\/[^\s"']+/gi, "[redacted MongoDB URI]")
+      .replace(/(?:\d{1,3}\.){3}\d{1,3}/g, "[redacted IP]"),
+  }, { depth: 8, colors: false, maxArrayLength: 100 }))
   process.exitCode = 1
 } finally {
   await Promise.allSettled(
@@ -1102,4 +1122,17 @@ try {
   proxy.close()
   for (const child of processes) child.kill()
   await client.close()
+  await rm(join(process.cwd(), testDistDir), { recursive: true, force: true })
+  const tsconfigPath = join(process.cwd(), "tsconfig.json")
+  const tsconfig = await readFile(tsconfigPath, "utf8")
+  const generatedIncludes = [
+    `"${testDistDir}/types/**/*.ts"`,
+    `"${testDistDir}/dev/types/**/*.ts"`,
+  ]
+  const cleanedTsconfig = tsconfig
+    .split(/(?<=\n)/)
+    .filter((line) => !generatedIncludes.some((entry) => line.includes(entry)))
+    .join("")
+  if (cleanedTsconfig !== tsconfig)
+    await writeFile(tsconfigPath, cleanedTsconfig, "utf8")
 }

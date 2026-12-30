@@ -12,6 +12,23 @@ const SECURE_SESSION_COOKIE = "__Secure-better-auth.session_token"
  * cookie alone.
  */
 export function proxy(request: NextRequest) {
+  // Keep browser sessions on the origin used by Better Auth and Express.
+  const site = process.env.PUBLIC_SITE_URL
+  const authOrigin = process.env.BETTER_AUTH_URL
+  if (
+    process.env.VERCEL_ENV === "production" &&
+    request.method === "GET" &&
+    request.nextUrl.hostname === "assignment-10-seven-eta.vercel.app" &&
+    !request.nextUrl.pathname.startsWith("/api/") &&
+    site && authOrigin &&
+    new URL(site).origin === new URL(authOrigin).origin &&
+    new URL(site).hostname !== request.nextUrl.hostname
+  ) {
+    const destination = new URL(site)
+    destination.pathname = request.nextUrl.pathname
+    destination.search = request.nextUrl.search
+    return NextResponse.redirect(destination)
+  }
   const nonce = Buffer.from(randomUUID()).toString("base64")
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
   const apiOrigin = new URL(apiUrl).origin
