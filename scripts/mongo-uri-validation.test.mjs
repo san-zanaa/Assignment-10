@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { parseMongoDatabaseName, resolveAuthMongoUri, resolveMongoUri } from "./mongo-uri-validation.mjs"
+import { diagnoseMongoUri, parseMongoDatabaseName, resolveAuthMongoUri, resolveMongoUri } from "./mongo-uri-validation.mjs"
 
 test("local auth requires an explicit database and only permits an opted-in demo", () => {
   const env = { NODE_ENV: "development", MONGODB_URI: "mongodb://db.example/waste-collect" }
@@ -106,5 +106,43 @@ test("rejects missing paths, malformed escapes, ambiguous hosts, and unsafe name
     "mongodb://db.example/%2F",
   ]) {
     assert.equal(parseMongoDatabaseName(uri), null, "invalid Mongo URI must fail closed")
+  }
+})
+
+test("safe URI diagnostics report parser checks without including URI content", () => {
+  const markers = ["diagnostic-user-marker", "diagnostic-password-marker", "diagnostic-host-marker", "diagnostic-path-marker"]
+  const uri = `mongodb+srv://${markers[0]}:${markers[1]}@${markers[2]}/${markers[3]}?retryWrites=true`
+  const diagnostic = diagnoseMongoUri(uri)
+  const serialized = JSON.stringify(diagnostic)
+
+  assert.equal(diagnostic.schemeValid, true)
+  assert.equal(diagnostic.hostnamePresent, true)
+  assert.equal(diagnostic.credentialsStructureValid, true)
+  assert.equal(diagnostic.pathnamePresent, true)
+  assert.equal(diagnostic.pathnameSegmentCount, 1)
+  assert.equal(diagnostic.queryPresent, true)
+  assert.equal(diagnostic.fragmentPresent, false)
+  assert.equal(diagnostic.firstFailedCondition, null)
+  for (const marker of markers) assert.equal(serialized.includes(marker), false)
+})
+
+test("safe URI diagnostics identify the first failed parser condition", () => {
+  const cases = [
+    ["", "non-empty-string"],
+    ["unsupported://host.example/waste", "supported-scheme"],
+    ["mongodb://host.example", "pathname-present"],
+    ["mongodb://host.example/waste/extra", "one-path-segment"],
+    ["mongodb://host.example/waste#fragment-marker", "fragment-absent"],
+    ["mongodb://host.example/waste?option=has space", "whitespace-absent"],
+    ["mongodb+srv://host-a.example,host-b.example/waste", "srv-single-host"],
+    ["mongodb://host-a.example,,host-b.example/waste", "nonempty-host-entries"],
+    ["mongodb://user:pass:extra@host.example/waste", "credentials-structure"],
+    ["mongodb://user%ZZ:pass@host.example/waste", "credentials-percent-encoding"],
+    ["mongodb://host.example/%ZZ", "path-percent-encoding"],
+    ["mongodb://host.example/%2F", "decoded-path-safe-characters"],
+  ]
+
+  for (const [uri, firstFailedCondition] of cases) {
+    assert.equal(diagnoseMongoUri(uri).firstFailedCondition, firstFailedCondition)
   }
 })

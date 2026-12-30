@@ -1,5 +1,5 @@
 import { validateDistDir } from "./dist-dir-validation.mjs"
-import { parseMongoDatabaseName, resolveMongoUri } from "./mongo-uri-validation.mjs"
+import { diagnoseMongoUri, parseMongoDatabaseName, resolveMongoUri } from "./mongo-uri-validation.mjs"
 
 try {
   validateDistDir(process.env.NEXT_DIST_DIR || ".next")
@@ -106,6 +106,7 @@ try {
   const fallback = process.env.MONGODB_URL?.trim()
   const selected = primary || fallback
   const database = selected ? parseMongoDatabaseName(selected) : null
+  const mongoUriDiagnostic = diagnoseMongoUri(selected)
 
   console.log(JSON.stringify({
     MONGODB_URI_present: Boolean(primary),
@@ -114,6 +115,7 @@ try {
     parsingSucceeded: database !== null,
     databaseEqualsWaste: database === "waste",
     databasePathLength: database === null ? null : database.length,
+    parserChecks: mongoUriDiagnostic,
   }))
 
   resolveMongoUri(process.env, "production")

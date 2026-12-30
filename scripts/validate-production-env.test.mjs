@@ -70,3 +70,19 @@ test("production command enforces the database guard for every Vercel environmen
     assert.match(conflict.stderr, /must match/)
   }
 })
+
+test("production URI diagnostics expose only safe checks and do not bypass the guard", () => {
+  const uri = "mongodb+srv://diag-user-marker:diag-password-marker@diag-host-marker/waste#diag-fragment-marker"
+  const result = validate({ MONGODB_URI: uri })
+  const output = `${result.stdout}\n${result.stderr}`
+
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /MongoDB URI must use mongodb:\/\/ or mongodb\+srv:\/\//)
+  assert.match(result.stdout, /\"selectedVariable\":\"MONGODB_URI\"/)
+  assert.match(result.stdout, /\"parsingSucceeded\":false/)
+  assert.match(result.stdout, /\"firstFailedCondition\":\"fragment-absent\"/)
+  assert.match(result.stdout, /\"pathnameSegmentCount\":1/)
+  for (const marker of ["diag-user-marker", "diag-password-marker", "diag-host-marker", "diag-fragment-marker"]) {
+    assert.equal(output.includes(marker), false)
+  }
+})
