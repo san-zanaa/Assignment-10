@@ -5,6 +5,7 @@ import Link from "next/link"
 import { Loader2 } from "lucide-react"
 import { authClient } from "@/lib/auth-client"
 import { Alert, AlertTitle } from "@/components/ui/alert"
+import { toast } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 import { Field } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -52,18 +53,20 @@ export function ResetPasswordForm({
         newPassword: password,
       })
       if (result.error) {
-        setError(
+        toast(
           result.error.code === "INVALID_TOKEN"
             ? "This reset link is invalid, expired, or already used. Request a new one to continue."
             : result.error.status === 429
               ? "Too many attempts. Wait a moment and try again."
-              : "We could not update the password. Check the requirements and try again."
+              : "We could not update the password. Check the requirements and try again.",
+          "error"
         )
         return
       }
       setComplete(true)
+      toast("Password updated. You can now sign in.", "success")
     } catch {
-      setError("We could not reach the account service. Please try again.")
+      toast("We could not reach the account service. Please try again.", "error")
     } finally {
       setPending(false)
     }
@@ -106,12 +109,6 @@ export function ResetPasswordForm({
         </>
       ) : (
         <>
-          {error && (
-            <Alert variant="danger" className="mt-5">
-              <AlertTitle>Password not updated</AlertTitle>
-              {error}
-            </Alert>
-          )}
           <form
             onSubmit={submit}
             className="mt-6 grid gap-5"
@@ -121,6 +118,7 @@ export function ResetPasswordForm({
               id="new-password"
               label="New password"
               required
+              error={error === PASSWORD_POLICY_MESSAGE ? error : undefined}
               hint={`${MIN_PASSWORD_LENGTH}–${MAX_PASSWORD_LENGTH} characters.`}
             >
               {(control) => (
@@ -134,7 +132,7 @@ export function ResetPasswordForm({
                 />
               )}
             </Field>
-            <Field id="confirm-password" label="Confirm new password" required>
+            <Field id="confirm-password" label="Confirm new password" required error={error === "The passwords do not match." ? error : undefined}>
               {(control) => (
                 <Input
                   {...control}

@@ -1,5 +1,7 @@
 "use client"
 
+import { toast } from "@/components/ui/toast"
+
 import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { Check, CalendarClock, UserRoundCog, X } from "lucide-react"
@@ -24,7 +26,6 @@ function ActionDialog({
 }: { request: AdminRequest; action: AdminRequestAction; operators?: EligibleOperator[] }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
-  const [message, setMessage] = useState("")
   const [defaults] = useState(() => scheduleDefaults(request))
   const titles = { approve: "Approve request", reject: "Reject request", assign: "Assign operator and schedule pickup", schedule: "Update pickup schedule" }
   function submit(formData: FormData) {
@@ -35,11 +36,14 @@ function ActionDialog({
       payload.scheduledDate = String(formData.get("scheduledDate") || "")
       payload.scheduledTime = String(formData.get("scheduledTime") || "")
     }
-    setMessage("")
     startTransition(async () => {
-      const result = await runAdminRequestAction(request.requestNumber, action, payload)
-      setMessage(result.message)
-      if (result.success) router.refresh()
+      try {
+        const result = await runAdminRequestAction(request.requestNumber, action, payload)
+        toast(result.message, result.success ? "success" : "error")
+        if (result.success) router.refresh()
+      } catch {
+        toast("The request could not be updated. Please try again.", "error")
+      }
     })
   }
   const dateTimeFields = action === "assign" || action === "schedule"
@@ -56,7 +60,7 @@ function ActionDialog({
         {action === "assign" && <label className="grid gap-1.5 text-sm font-semibold">Operator<Select name="operatorId" required defaultValue=""><option value="" disabled>Select an active operator</option>{operators.map((operator) => <option key={operator.id} value={operator.id}>{operator.name}{operator.email ? ` · ${operator.email}` : ""}</option>)}</Select>{!operators.length && <span className="text-xs font-normal text-muted-foreground">No active operators are available.</span>}</label>}
         {dateTimeFields && <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1.5 text-sm font-semibold">Pickup date (Bangladesh)<Input name="scheduledDate" type="date" required defaultValue={defaults.date} /></label><label className="grid gap-1.5 text-sm font-semibold">Pickup time<Input name="scheduledTime" type="time" required defaultValue={defaults.time} /></label></div>}
         {action === "approve" && <p className="rounded-lg bg-secondary p-3 text-sm">This moves the request to Approved. Assign an operator and schedule it as a separate step.</p>}
-        {message && <p role="status" className="text-sm text-destructive">{message}</p>}
+
         <button type="submit" disabled={pending || (action === "assign" && !operators.length)} className={buttonVariants({ size: "lg" })}>{pending ? "Saving…" : titles[action]}</button>
       </form>
     </DialogContent>

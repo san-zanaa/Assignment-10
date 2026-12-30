@@ -22,11 +22,11 @@ export function safeAuthLogStage(stage) {
 }
 
 export function logAuthFailure({ requestId, stage, errorCategory, httpStatus, databaseStatus }, logger = console) {
-  logger.error("Better Auth request failed", {
+  logger.error("Better Auth request failed " + JSON.stringify({
     requestId,
     stage: safeAuthLogStage(stage),
     errorCategory,
     httpStatus,
     databaseStatus,
-  })
+  }))
 }

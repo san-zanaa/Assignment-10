@@ -514,3 +514,15 @@
     opacity: 0;
   }
 }
+@keyframes toast-enter {
+  from { opacity: 0; transform: translateY(-0.5rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes toast-exit {
+  to { opacity: 0; transform: translateY(-0.4rem); }
+}
+.toast-item { animation: toast-enter 180ms ease-out both; }
+.toast-item-exit { animation: toast-exit 180ms ease-in both; }
+@media (prefers-reduced-motion: reduce) {
+  .toast-item, .toast-item-exit { animation: none; }
+}

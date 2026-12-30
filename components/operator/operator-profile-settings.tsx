@@ -6,7 +6,7 @@ import { useRef, useState, type FormEvent, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { CalendarDays, Mail, MapPin, Phone, UserRound } from "lucide-react"
 import { saveOperatorProfile } from "@/app/operator/profile/actions"
-import { Alert } from "@/components/ui/alert"
+import { ActionToast } from "@/components/ui/toast"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -169,11 +169,7 @@ export function OperatorProfileSettings({
                 />
               )}
             </Field>
-            {feedback && (
-              <Alert variant={feedback.success ? "success" : "danger"}>
-                {feedback.message}
-              </Alert>
-            )}
+            <ActionToast message={feedback?.message} kind={feedback?.success ? "success" : "error"} />
             <div className="flex flex-wrap gap-2">
               <Button type="submit" disabled={pending} aria-busy={pending}>
                 {pending ? "Saving profile…" : "Save changes"}

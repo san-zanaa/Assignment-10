@@ -1,10 +1,11 @@
 "use client"
 
 import { useState } from "react"
-import { CheckCircle2, LoaderCircle, Mail } from "lucide-react"
+import { LoaderCircle, Mail } from "lucide-react"
 import { authClient } from "@/lib/auth-client"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { ActionToast } from "@/components/ui/toast"
 
 export function EmailVerificationSettings({
   email,
@@ -87,8 +88,8 @@ export function EmailVerificationSettings({
           </Button>
         </div>
       )}
-      {message && <p role="status" className="mt-3 flex items-center gap-2 text-sm font-semibold text-primary"><CheckCircle2 aria-hidden="true" className="size-4 shrink-0" />{message}</p>}
-      {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
+      <ActionToast message={message} kind="info" />
+      <ActionToast message={error} kind="error" />
     </Card>
   )
 }

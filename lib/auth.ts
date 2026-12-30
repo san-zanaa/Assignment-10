@@ -46,12 +46,19 @@ function getAuthMongo() {
   }
   const cachedMongo = globalForAuthMongo.__ecocycleAuthMongo
   if (cachedMongo && cachedMongo.uri !== mongoUri) {
-    throw new Error(
-      "MongoDB configuration changed while the auth server was running."
-    )
+    if (process.env.NODE_ENV !== "development") {
+      throw new Error(
+        "MongoDB configuration changed while the auth server was running."
+      )
+    }
+    // Next.js reloads local environment files without restarting the process.
+    // Recreate both the client and adapter instead of retaining the old URI.
+    auth = undefined
+    delete globalForAuthMongo.__ecocycleAuthMongo
+    void cachedMongo.client.close().catch(() => {})
+  } else if (cachedMongo) {
+    return cachedMongo
   }
-
-  if (cachedMongo) return cachedMongo
 
   const client = new MongoClient(mongoUri, {
     maxPoolSize: 10,
@@ -120,6 +127,7 @@ function authErrorCategory(error: unknown) {
     return `better-auth-${status}`
   }
   const name = error instanceof Error ? error.name : ""
+  if (error instanceof Error && error.message === "MongoDB configuration changed while the auth server was running.") return "mongo-configuration-changed"
   if (name === "MongoServerSelectionError") return "mongo-server-selection"
   if (name === "MongoNetworkError") return "mongo-network"
   if (name === "MongoWaitQueueTimeoutError") return "mongo-pool-wait-timeout"
@@ -167,6 +175,8 @@ export async function getAccountRole(id: string) {
 let auth: ReturnType<typeof createAuth> | undefined
 
 export function getAuth() {
+  // Refresh the client before returning a cached adapter after a dev env reload.
+  getAuthMongo()
   auth ??= createAuth()
   return auth
 }

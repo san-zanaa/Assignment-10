@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import { Loader2, XCircle } from "lucide-react"
 import { cancelMyRequest } from "@/app/dashboard/my-requests/actions"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { Alert, AlertTitle } from "@/components/ui/alert"
+import { ActionToast } from "@/components/ui/toast"
 import {
   Dialog,
   DialogContent,
@@ -66,11 +66,7 @@ export function CancelRequestButton({
           <XCircle aria-hidden="true" /> Cancel request
         </DialogTrigger>
       )}
-      {result?.success && (
-        <p role="status" className="text-sm font-semibold text-success">
-          Request cancelled
-        </p>
-      )}
+      <ActionToast message={result?.message} kind={result?.success ? "success" : "error"} />
       <DialogContent>
         <DialogTitle>
           {result?.success
@@ -82,19 +78,6 @@ export function CancelRequestButton({
             ? `Request ${requestNumber} has been cancelled.`
             : `Request ${requestNumber} will be cancelled. This action cannot be undone.`}
         </DialogDescription>
-        {result && (
-          <Alert
-            variant={result.success ? "success" : "danger"}
-            className="mt-4"
-          >
-            <AlertTitle>
-              {result.success
-                ? "Cancellation confirmed"
-                : "Cancellation unavailable"}
-            </AlertTitle>
-            {result.message}
-          </Alert>
-        )}
         <div className="mt-6 flex flex-wrap justify-end gap-2">
           <Button
             type="button"

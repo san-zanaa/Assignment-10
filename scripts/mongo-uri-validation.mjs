@@ -1,5 +1,4 @@
 const mongoUriPattern = /^(mongodb(?:\+srv)?:\/\/)([^/?#]+)\/([^/?#]+)(?:\?[^#]*)?$/i
-const nonProductionDatabase = /^ecocycle_(?:local_demo|demo|e2e|requests_test)(?:_|$)/
 
 export function parseMongoDatabaseName(value) {
   if (typeof value !== "string" || !value.trim()) return null
@@ -39,12 +38,12 @@ export function resolveMongoUri(env, nodeEnv = env.NODE_ENV) {
   if (primary && legacy && primary !== legacy) {
     throw new Error("MONGODB_URI and MONGODB_URL must match when both are configured.")
   }
-  const name = parseMongoDatabaseName(uri)?.toLowerCase()
+  const name = parseMongoDatabaseName(uri)
   if (!name) {
     throw new Error("MongoDB URI must use mongodb:// or mongodb+srv:// and include one database path segment.")
   }
-  if (name === "test" || nonProductionDatabase.test(name)) {
-    throw new Error("MONGODB_URI must select a dedicated production database, not a test or demo database.")
+  if (name !== "waste") {
+    throw new Error("Production MongoDB configuration must select the waste database.")
   }
   return uri
 }
@@ -69,7 +68,7 @@ export function resolveAuthMongoUri(env) {
       (env.API_URL && env.API_URL !== "http://localhost:5000")) {
       throw new Error("The test database is restricted to local development.")
     }
-  } else if (env.NODE_ENV === "development" && !demo && name !== "waste-collect") {
+  } else if (env.NODE_ENV === "development" && !demo && !["waste", "waste-collect"].includes(name)) {
     throw new Error("Local Better Auth requires an approved development database.")
   }
   return uri

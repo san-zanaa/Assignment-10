@@ -4,6 +4,7 @@ import { useState } from "react"
 import { Loader2 } from "lucide-react"
 import { authClient } from "@/lib/auth-client"
 import { Button } from "@/components/ui/button"
+import { ActionToast } from "@/components/ui/toast"
 
 export function GoogleSignInButton({
   returnTo,
@@ -57,11 +58,7 @@ export function GoogleSignInButton({
         )}
         Continue with Google
       </Button>
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      <ActionToast message={error} kind="error" />
     </div>
   )
 }

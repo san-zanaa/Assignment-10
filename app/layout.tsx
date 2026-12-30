@@ -4,6 +4,7 @@ import { headers } from "next/headers"
 
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
+import { ToastProvider } from "@/components/ui/toast"
 import { cn } from "@/lib/utils"
 
 export const dynamic = "force-dynamic"
@@ -48,7 +49,7 @@ export default async function RootLayout({
       className={cn("antialiased", manrope.variable, "font-sans")}
     >
       <body>
-        <ThemeProvider nonce={nonce}>{children}</ThemeProvider>
+        <ThemeProvider nonce={nonce}><ToastProvider>{children}</ToastProvider></ThemeProvider>
       </body>
     </html>
   )

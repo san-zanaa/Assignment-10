@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation"
 import { useState, type FormEvent } from "react"
 import {
   CalendarDays,
-  CheckCircle2,
   Eye,
   EyeOff,
   KeyRound,
@@ -18,7 +17,7 @@ import {
 } from "lucide-react"
 import { SignOutButton } from "@/components/auth/sign-out-button"
 import { EmailVerificationSettings } from "@/components/auth/email-verification-settings"
-import { Alert, AlertTitle } from "@/components/ui/alert"
+import { ActionToast, toast } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -190,7 +189,7 @@ export function ProfileSettings({
     try {
       const { error } = await authClient.updateUser({ name: nextName })
       if (error) {
-        setProfileError("We could not save your name. Please try again.")
+        toast("We could not save your name. Please try again.", "error")
         return
       }
       setName(nextName)
@@ -198,9 +197,7 @@ export function ProfileSettings({
       setProfileMessage("Your profile was updated.")
       router.refresh()
     } catch {
-      setProfileError(
-        "We could not reach the account service. Please try again."
-      )
+      toast("We could not reach the account service. Please try again.", "error")
     } finally {
       setProfilePending(false)
     }
@@ -361,15 +358,7 @@ export function ProfileSettings({
                 </p>
               )}
             </div>
-            {profileMessage && (
-              <p
-                role="status"
-                className="flex items-center gap-2 text-sm font-semibold text-primary"
-              >
-                <CheckCircle2 aria-hidden="true" className="size-4" />
-                {profileMessage}
-              </p>
-            )}
+            <ActionToast message={profileMessage} kind="success" />
             <Button type="submit" disabled={profilePending}>
               {profilePending ? (
                 <LoaderCircle
@@ -481,21 +470,8 @@ export function ProfileSettings({
                 autoComplete="new-password"
                 error={passwordFieldErrors.confirm}
               />
-              {passwordErrorMessage && (
-                <Alert variant="danger">
-                  <AlertTitle>Password was not changed</AlertTitle>
-                  <p>{passwordErrorMessage}</p>
-                </Alert>
-              )}
-              {passwordMessage && (
-                <p
-                  role="status"
-                  className="flex items-center gap-2 text-sm font-semibold text-primary"
-                >
-                  <CheckCircle2 aria-hidden="true" className="size-4" />
-                  {passwordMessage}
-                </p>
-              )}
+              <ActionToast message={passwordErrorMessage} kind="error" />
+              <ActionToast message={passwordMessage} kind="success" />
               <Button type="submit" disabled={passwordPending}>
                 {passwordPending ? (
                   <LoaderCircle

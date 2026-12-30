@@ -5,6 +5,7 @@ import Link from "next/link"
 import { Loader2, Mail } from "lucide-react"
 import { authClient } from "@/lib/auth-client"
 import { Alert, AlertTitle } from "@/components/ui/alert"
+import { ActionToast } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 import { Field } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -103,20 +104,10 @@ export function VerifyEmailForm({
           ? "That verification link is invalid or expired. Request a fresh link below."
           : "Enter your account email and we’ll send a verification link if one is needed."}
       </p>
-      {message && (
-        <Alert variant="success" className="mt-5">
-          <AlertTitle>Request received</AlertTitle>
-          {message}
-        </Alert>
-      )}
-      {error && (
-        <Alert variant="danger" className="mt-5">
-          <AlertTitle>Request not completed</AlertTitle>
-          {error}
-        </Alert>
-      )}
+      <ActionToast message={message} kind={emailDeliveryConfigured ? "info" : "warning"} />
+      <ActionToast message={error === "Enter a valid email address." ? null : error} kind="error" />
       <form onSubmit={submit} className="mt-6 grid gap-5" aria-busy={pending}>
-        <Field id="email" label="Email address" required>
+        <Field id="email" label="Email address" required error={error === "Enter a valid email address." ? error : undefined}>
           {(control) => (
             <div className="relative">
               <Mail

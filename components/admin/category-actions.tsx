@@ -1,6 +1,8 @@
 "use client"
 
-import { useState, useTransition } from "react"
+import { actionFailure, toast } from "@/components/ui/toast"
+
+import { useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { Check, Pencil, Plus, Save } from "lucide-react"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -26,17 +28,14 @@ export function CreateCategoryForm({ needsSetup, templates }: {
 }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
-  const [message, setMessage] = useState("")
-  const [success, setSuccess] = useState(false)
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const formElement = event.currentTarget
     const form = new FormData(formElement)
     const pricePerKg = Number(form.get("pricePerKg"))
     startTransition(async () => {
-      const result = await createWasteCategory({ name: String(form.get("name") || ""), description: String(form.get("description") || ""), pricePerKg, active: false })
-      setMessage(result.success ? "Category saved. Under Collection pricing coverage, choose an active area, save a draft fee, then approve and publish it." : result.message)
-      setSuccess(result.success)
+      const result = await createWasteCategory({ name: String(form.get("name") || ""), description: String(form.get("description") || ""), pricePerKg, active: false }).catch(actionFailure)
+      toast(result.success ? "Category saved. Under Collection pricing coverage, choose an active area, save a draft fee, then approve and publish it." : result.message, result.success ? "success" : "error")
       if (result.success) { formElement.reset(); router.refresh() }
     })
   }
@@ -68,7 +67,7 @@ export function CreateCategoryForm({ needsSetup, templates }: {
         )}
         <CategoryFields />
         <Button type="submit" disabled={pending}>{pending ? "Creating…" : <><Plus aria-hidden="true" /> Add category</>}</Button>
-        {message && <p role="status" className={`text-sm ${success ? "text-primary" : "text-destructive"} sm:col-span-2 xl:col-span-4`}>{message}</p>}
+
       </form>
     </Card>
   )
@@ -77,24 +76,22 @@ export function CreateCategoryForm({ needsSetup, templates }: {
 export function EditCategoryDialog({ category }: { category: AdminWasteCategory }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
-  const [message, setMessage] = useState("")
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     const pricePerKg = Number(form.get("pricePerKg"))
     startTransition(async () => {
-      const result = await updateWasteCategory(category.id, { name: String(form.get("name") || ""), description: String(form.get("description") || ""), pricePerKg })
-      setMessage(result.message)
+      const result = await updateWasteCategory(category.id, { name: String(form.get("name") || ""), description: String(form.get("description") || ""), pricePerKg }).catch(actionFailure)
+      toast(result.message, result.success ? "success" : "error")
       if (result.success) router.refresh()
     })
   }
-  return <Dialog><DialogTrigger className={buttonVariants({ variant: "outline", size: "sm" })}><Pencil aria-hidden="true" /> Edit</DialogTrigger><DialogContent><DialogTitle>Edit category & pricing</DialogTitle><DialogDescription>{category.serviceAreaId ? "Changing the name or fee pauses new bookings until an Admin approves the revised fee. Existing pickups keep their original fee." : "Changes apply to new pickup requests. Existing request price snapshots are preserved."}</DialogDescription><form onSubmit={submit} className="mt-4 grid gap-3"><CategoryFields category={category} />{message && <p role="status" className="text-sm text-destructive">{message}</p>}<Button type="submit" disabled={pending}>{pending ? "Saving…" : <><Save aria-hidden="true" /> Save changes</>}</Button></form></DialogContent></Dialog>
+  return <Dialog><DialogTrigger className={buttonVariants({ variant: "outline", size: "sm" })}><Pencil aria-hidden="true" /> Edit</DialogTrigger><DialogContent><DialogTitle>Edit category & pricing</DialogTitle><DialogDescription>{category.serviceAreaId ? "Changing the name or fee pauses new bookings until an Admin approves the revised fee. Existing pickups keep their original fee." : "Changes apply to new pickup requests. Existing request price snapshots are preserved."}</DialogDescription><form onSubmit={submit} className="mt-4 grid gap-3"><CategoryFields category={category} /><Button type="submit" disabled={pending}>{pending ? "Saving…" : <><Save aria-hidden="true" /> Save changes</>}</Button></form></DialogContent></Dialog>
 }
 
 export function CategoryStatusAction({ category }: { category: AdminWasteCategory }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
-  const [message, setMessage] = useState("")
   const nextActive = !category.active
   // Live categories without a dedicated area are published through their reviewed area fee.
   if (!category.isDemo && !category.serviceAreaId && nextActive) {
@@ -103,7 +100,7 @@ export function CategoryStatusAction({ category }: { category: AdminWasteCategor
   const approve = nextActive && category.pricePerKg !== null && !category.isDemo
   const approvedPrice = approve ? category.pricePerKg ?? undefined : undefined
   return (
-    <Dialog onOpenChange={() => setMessage("")}>
+    <Dialog >
       <DialogTrigger className={buttonVariants({ variant: category.active ? "outline" : "secondary", size: "sm" })}>
         {approve ? "Approve fee" : nextActive ? "Activate" : "Deactivate"}
       </DialogTrigger>
@@ -117,10 +114,10 @@ export function CategoryStatusAction({ category }: { category: AdminWasteCategor
               : "New pickups will exclude this category. Existing requests keep their saved prices."}
         </DialogDescription>
         <div className="mt-5 grid gap-3">
-          {message && <p role="alert" className="text-sm text-destructive">{message}</p>}
+
           <Button disabled={pending} onClick={() => startTransition(async () => {
-            const result = await setWasteCategoryActive(category.id, nextActive, approvedPrice)
-            setMessage(result.message)
+            const result = await setWasteCategoryActive(category.id, nextActive, approvedPrice).catch(actionFailure)
+            toast(result.message, result.success ? "success" : "error")
             if (result.success) router.refresh()
           })}>
             <Check aria-hidden="true" />

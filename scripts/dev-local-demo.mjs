@@ -7,11 +7,11 @@ import { fileURLToPath } from "node:url"
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const backendRoot = path.resolve(projectRoot, "..", "assignment-10-server")
 const uri = process.env.MONGODB_URI || process.env.MONGODB_URL
-if (!uri) throw new Error("Run npm run configure:local-demo first.")
+if (!uri) throw new Error("Configure MONGODB_URI in .env.development.local first.")
 
 const database = new MongoClient(uri).db().databaseName
-if (database !== "ecocycle_local_demo" || process.env.DEMO_DATABASE_NAME !== database) {
-  throw new Error("Refusing to start: local demo runtime must target exactly ecocycle_local_demo.")
+if (database !== "waste" || (process.env.DEMO_DATABASE_NAME && process.env.DEMO_DATABASE_NAME !== database)) {
+  throw new Error("Refusing to start: the consolidated local runtime must target exactly waste.")
 }
 
 function portAvailable(port) {
@@ -24,7 +24,7 @@ function portAvailable(port) {
 
 for (const port of [3000, 5000]) {
   if (!(await portAvailable(port))) {
-    throw new Error(`Port ${port} is already in use. Stop the existing EcoCycle process before switching to the isolated local demo database.`)
+    throw new Error(`Port ${port} is already in use. Stop the existing EcoCycle process before starting the consolidated runtime.`)
   }
 }
 
@@ -76,7 +76,7 @@ function start(cwd, args, label) {
   })
 }
 
-console.log("Starting EcoCycle on localhost:3000 and localhost:5000 with ecocycle_local_demo.")
+console.log("Starting EcoCycle on localhost:3000 and localhost:5000 with waste.")
 start(backendRoot, ["--watch", "index.js"], "Backend")
 start(projectRoot, ["node_modules/next/dist/bin/next", "dev", "--webpack", "--port", "3000"], "Frontend")
 

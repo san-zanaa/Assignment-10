@@ -5,6 +5,7 @@ import { parseMongoDatabaseName, resolveAuthMongoUri, resolveMongoUri } from "./
 test("local auth requires an explicit database and only permits an opted-in demo", () => {
   const env = { NODE_ENV: "development", MONGODB_URI: "mongodb://db.example/waste-collect" }
   assert.equal(resolveAuthMongoUri(env), env.MONGODB_URI)
+  assert.equal(resolveAuthMongoUri({ ...env, MONGODB_URI: "mongodb://db.example/waste" }), "mongodb://db.example/waste")
   assert.throws(() => resolveAuthMongoUri({ ...env, MONGODB_URI: "" }), /server-only MONGODB_URI/)
   for (const path of ["", "test", "ecocycle_local_demo", "other"]) {
     assert.throws(() => resolveAuthMongoUri({ ...env, MONGODB_URI: "mongodb://db.example/" + path }))
@@ -12,6 +13,9 @@ test("local auth requires an explicit database and only permits an opted-in demo
   const demo = { ...env, MONGODB_URI: "mongodb://db.example/ecocycle_local_demo", DEMO_DATABASE_NAME: "ecocycle_local_demo" }
   assert.equal(resolveAuthMongoUri(demo), demo.MONGODB_URI)
   assert.throws(() => resolveAuthMongoUri({ ...demo, MONGODB_URI: env.MONGODB_URI }), /DEMO_DATABASE_NAME/)
+  const workflow = { ...env, MONGODB_URI: "mongodb://db.example/ecocycle_e2e_example", DEMO_DATABASE_NAME: "ecocycle_e2e_example" }
+  assert.equal(resolveAuthMongoUri(workflow), workflow.MONGODB_URI)
+  assert.throws(() => resolveAuthMongoUri({ ...workflow, NODE_ENV: "production" }), /must select the waste database/)
 })
 
 test("test is available exclusively to the local development origins", () => {
@@ -35,6 +39,7 @@ test("production selects /waste with either variable and rejects conflicting val
   const uri = "mongodb+srv://user:p%40ss@cluster.example/waste?retryWrites=true&w=majority"
   const env = { NODE_ENV: "production", MONGODB_URI: uri }
   assert.equal(resolveMongoUri(env), uri)
+  assert.equal(resolveAuthMongoUri(env), uri)
   assert.equal(resolveMongoUri({ NODE_ENV: "production", MONGODB_URL: uri }), uri)
   assert.equal(resolveMongoUri({ ...env, MONGODB_URL: uri }), uri)
   assert.throws(
@@ -43,15 +48,19 @@ test("production selects /waste with either variable and rejects conflicting val
   )
 })
 
-test("production rejects default, demo and test databases even when encoded", () => {
+test("production accepts only the exact waste database, including in Better Auth", () => {
   for (const path of ["", "?authSource=waste", "test", "%74est", "ecocycle_local_demo",
-    "ecocycle_demo_qa", "ECOCYCLE_E2E_42", "ecocycle%5Frequests_test_1", "waste/extra"]) {
+    "ecocycle_demo_qa", "ECOCYCLE_E2E_42", "ecocycle%5Frequests_test_1", "waste-collect",
+    "other", "WASTE", "waste/extra"]) {
+    const env = { NODE_ENV: "production", MONGODB_URI: "mongodb://db.example/" + path }
     assert.throws(
-      () => resolveMongoUri({ MONGODB_URI: "mongodb://db.example/" + path }, "production"),
-      /database path segment|dedicated production database/
+      () => resolveMongoUri(env),
+      /database path segment|must select the waste database/
     )
+    assert.throws(() => resolveAuthMongoUri(env), /database path segment|must select the waste database/)
   }
   assert.equal(resolveMongoUri({ MONGODB_URI: "mongodb://db.example/test" }, "development"), "mongodb://db.example/test")
+  assert.equal(resolveMongoUri({ MONGODB_URI: "mongodb://db.example/ecocycle_e2e_example" }, "test"), "mongodb://db.example/ecocycle_e2e_example")
 })
 
 test("accepts standard MongoDB URI forms and URL-encoded credentials without connecting", () => {

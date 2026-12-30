@@ -28,6 +28,9 @@ const api = "http://127.0.0.1:" + (port + 1) + "/api"
 const password = () => randomBytes(32).toString("base64url")
 const env = {
   ...process.env,
+  // The isolated workflow database must never bypass production database guards.
+  NODE_ENV: "development",
+  DEMO_DATABASE_NAME: database,
   MONGODB_URI: uri,
   MONGODB_URL: uri,
   PORT: String(port + 1),
@@ -1037,7 +1040,7 @@ try {
   start(server, ["index.js"])
   start(process.cwd(), [
     "node_modules/next/dist/bin/next",
-    "start",
+    "dev",
     "-H",
     "127.0.0.1",
     "-p",

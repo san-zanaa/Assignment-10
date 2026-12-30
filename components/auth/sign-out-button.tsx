@@ -4,6 +4,7 @@ import { useState } from "react"
 import { Loader2, LogOut } from "lucide-react"
 import { signOutToLogin } from "@/lib/auth-client"
 import { Button } from "@/components/ui/button"
+import { toast } from "@/components/ui/toast"
 
 export function SignOutButton({
   className,
@@ -13,16 +14,14 @@ export function SignOutButton({
   label?: string
 }) {
   const [pending, setPending] = useState(false)
-  const [error, setError] = useState(false)
 
   async function handleSignOut() {
     if (pending) return
     setPending(true)
-    setError(false)
     try {
       await signOutToLogin()
     } catch {
-      setError(true)
+      toast("Sign out failed. Try again.", "error")
     } finally {
       setPending(false)
     }
@@ -48,11 +47,6 @@ export function SignOutButton({
         )}
         {label}
       </Button>
-      {error && (
-        <p role="alert" className="mt-1 text-xs text-destructive">
-          Sign out failed. Try again.
-        </p>
-      )}
     </div>
   )
 }

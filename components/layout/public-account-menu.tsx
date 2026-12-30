@@ -14,6 +14,7 @@ import { signOutToLogin } from "@/lib/auth-client"
 import { ROLE_DASHBOARD, ROLE_LABEL, type AppRole } from "@/lib/roles"
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import { toast } from "@/components/ui/toast"
 
 const profileLinks: Record<AppRole, string> = {
   customer: "/dashboard/profile",
@@ -32,7 +33,6 @@ export function PublicAccountMenu({
   role: AppRole | null
 }) {
   const [pending, setPending] = useState(false)
-  const [error, setError] = useState(false)
   const initials =
     name
       .trim()
@@ -44,11 +44,10 @@ export function PublicAccountMenu({
   async function logout() {
     if (pending) return
     setPending(true)
-    setError(false)
     try {
       await signOutToLogin()
     } catch {
-      setError(true)
+      toast("Sign out failed. Try again.", "error")
       setPending(false)
     }
   }
@@ -122,11 +121,6 @@ export function PublicAccountMenu({
               )}
               {pending ? "Signing out…" : "Logout"}
             </Menu.Item>
-            {error && (
-              <p role="alert" className="px-3 py-2 text-xs text-destructive">
-                Sign out failed. Try again.
-              </p>
-            )}
           </Menu.Popup>
         </Menu.Positioner>
       </Menu.Portal>

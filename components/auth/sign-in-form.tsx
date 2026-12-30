@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState, type FormEvent } from "react"
+import { useState, type FormEvent } from "react"
 import Link from "next/link"
 import {
   ArrowRight,
@@ -13,8 +13,8 @@ import {
 } from "lucide-react"
 import { authClient } from "@/lib/auth-client"
 import { ROLE_DASHBOARD } from "@/lib/roles"
+import { ActionToast, toastAfterNavigation } from "@/components/ui/toast"
 import { getAuthenticatedRole } from "@/app/actions/auth"
-import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Field } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -83,11 +83,6 @@ export function SignInForm({
       : null
   )
   const [pending, setPending] = useState(false)
-  const errorRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (formError) errorRef.current?.focus()
-  }, [formError])
 
   function validate(): FieldErrors {
     const next: FieldErrors = {}
@@ -144,6 +139,7 @@ export function SignInForm({
         )
         return
       }
+      toastAfterNavigation("Welcome back. You are signed in.")
       window.location.replace(
         role === "customer" && returnTo ? returnTo : ROLE_DASHBOARD[role]
       )
@@ -171,21 +167,8 @@ export function SignInForm({
         Sign in to your EcoCycle account to continue.
       </p>
 
-      {passwordResetSuccess && (
-        <Alert variant="success" className="mt-5">
-          <AlertTitle>Password updated</AlertTitle>
-          Sign in with your new password.
-        </Alert>
-      )}
-
-      {formError && (
-        <div ref={errorRef} tabIndex={-1} className="mt-5 outline-none">
-          <Alert variant="danger">
-            <AlertTitle>Sign-in failed</AlertTitle>
-            {formError}
-          </Alert>
-        </div>
-      )}
+      <ActionToast message={passwordResetSuccess ? "Password updated. Sign in with your new password." : null} kind="success" />
+      <ActionToast message={formError} kind="error" />
 
       <form
         onSubmit={handleSubmit}

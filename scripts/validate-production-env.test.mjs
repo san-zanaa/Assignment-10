@@ -12,7 +12,7 @@ function validate(overrides = {}) {
     JWT_ISSUER: "https://frontend.example.test",
     JWT_AUDIENCE: "ecocycle-api",
     NEXT_PUBLIC_API_URL: "https://backend.example.test",
-    MONGODB_URI: ["mongodb:", "", "db.example.test", "production_fixture"].join("/"),
+    MONGODB_URI: ["mongodb:", "", "db.example.test", "waste"].join("/"),
     RESEND_API_KEY: "fixture-value",
     AUTH_EMAIL_FROM: "fixture@example.test",
     ...overrides,

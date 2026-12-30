@@ -12,6 +12,7 @@ import {
 import type { NotificationList, NotificationRecord } from "@/lib/notifications"
 import type { AppRole } from "@/lib/roles"
 import { Alert } from "@/components/ui/alert"
+import { toast } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
@@ -78,13 +79,14 @@ export function NotificationCenter({ role }: { role: AppRole }) {
     setError("")
     try {
       await markOneNotificationRead(item.id)
+      toast("Notification marked as read.", "success")
       setData((current) => current ? {
         ...current,
         unreadCount: Math.max(0, current.unreadCount - (item.isRead ? 0 : 1)),
         notifications: current.notifications.map((row) => row.id === item.id ? { ...row, isRead: true } : row),
       } : current)
     } catch {
-      setError("Could not update this notification. Try again.")
+      toast("Could not update this notification. Try again.", "error")
     } finally {
       setPending(null)
     }
@@ -95,9 +97,10 @@ export function NotificationCenter({ role }: { role: AppRole }) {
     setError("")
     try {
       await markEveryNotificationRead()
+      toast("Notifications marked as read.", "success")
       setData((current) => current ? { ...current, unreadCount: 0, notifications: current.notifications.map((item) => ({ ...item, isRead: true })) } : current)
     } catch {
-      setError("Could not update notifications. Try again.")
+      toast("Could not update notifications. Try again.", "error")
     } finally {
       setPending(null)
     }
@@ -108,6 +111,7 @@ export function NotificationCenter({ role }: { role: AppRole }) {
     setError("")
     try {
       await removeNotification(item.id)
+      toast("Notification deleted.", "success")
       setData((current) => current ? {
         ...current,
         total: Math.max(0, current.total - 1),
@@ -115,7 +119,7 @@ export function NotificationCenter({ role }: { role: AppRole }) {
         notifications: current.notifications.filter((row) => row.id !== item.id),
       } : current)
     } catch {
-      setError("Could not delete this notification. Try again.")
+      toast("Could not delete this notification. Try again.", "error")
     } finally {
       setPending(null)
     }

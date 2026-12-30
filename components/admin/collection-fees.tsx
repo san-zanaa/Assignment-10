@@ -10,13 +10,13 @@ import { Select } from "@/components/ui/select"
 import { Badge } from "@/components/ui/badge"
 import type { AdminCategoryList } from "@/lib/admin-categories"
 import { Alert } from "@/components/ui/alert"
+import { actionFailure, toast } from "@/components/ui/toast"
 
 const statusLabel = { DRAFT: "Draft", PENDING: "Pending review", APPROVED: "Approved", DEACTIVATED: "Deactivated" } as const
 
 export function CollectionFees({ feeCatalog, feeAreas }: Pick<AdminCategoryList, "feeCatalog" | "feeAreas">) {
   const router = useRouter()
   const [serviceAreaId, setServiceAreaId] = useState(feeAreas[0]?.id ?? "")
-  const [message, setMessage] = useState("")
   const [pending, startTransition] = useTransition()
   const area = feeAreas.find(item => item.id === serviceAreaId)
   const categories = feeCatalog
@@ -24,14 +24,13 @@ export function CollectionFees({ feeCatalog, feeAreas }: Pick<AdminCategoryList,
     .sort((a, b) => a.name.localeCompare(b.name))
 
   function change(categoryId: string, action: "save" | "approve" | "deactivate", pricePerKg: number) {
-    setMessage("")
     startTransition(async () => {
-      const result = await manageCollectionFee({ categoryId, serviceAreaId, action, pricePerKg })
+      const result = await manageCollectionFee({ categoryId, serviceAreaId, action, pricePerKg }).catch(actionFailure)
       if (!result.success) {
-        setMessage(result.message)
+        toast(result.message, "error")
         return
       }
-      setMessage(`${action === "save" ? "Draft saved" : action === "approve" ? "Fee approved and published" : "Fee deactivated"}.`)
+      toast(`${action === "save" ? "Draft saved" : action === "approve" ? "Fee approved and published" : "Fee deactivated"}.`, "success")
       router.refresh()
     })
   }
@@ -59,7 +58,7 @@ export function CollectionFees({ feeCatalog, feeAreas }: Pick<AdminCategoryList,
     <Card className="space-y-4 p-4 sm:p-5">
       <div id="collection-pricing" tabIndex={-1} className="scroll-mt-24"><h2 className="text-lg font-bold">Collection pricing coverage</h2><p className="mt-1 text-sm text-muted-foreground">Save a fee for the selected area, then approve and publish it to activate the material.</p></div>
       <label className="grid max-w-xl gap-1.5 text-sm font-semibold">Service area
-          <Select name="feeArea" value={serviceAreaId} disabled={pending} onChange={event => { setServiceAreaId(event.target.value); setMessage("") }}>
+          <Select name="feeArea" value={serviceAreaId} disabled={pending} onChange={event => setServiceAreaId(event.target.value)}>
             <option value="">Choose an active area</option>
             {feeAreas.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
           </Select>
@@ -68,7 +67,6 @@ export function CollectionFees({ feeCatalog, feeAreas }: Pick<AdminCategoryList,
       {area && !categories.length && <Alert variant="warning">There are no waste categories to price for this area.</Alert>}
       {categories.length > 0 && <div className="overflow-x-auto rounded-lg border"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-muted"><tr>{["Service area", "Category", "Price/kg (BDT)", "Status", "Actions"].map(label => <th key={label} scope="col" className="px-3 py-3 font-bold">{label}</th>)}</tr></thead><tbody>{categories.map(category => <FeeRow key={`${category.id}-${serviceAreaId}`} category={category} />)}</tbody></table></div>}
       <p className="text-xs text-muted-foreground">Drafts are private. Only an explicitly approved rate is available to customers. No price is copied between areas.</p>
-      {message && <p role="status" className="text-sm">{message}</p>}
     </Card>
   )
 }

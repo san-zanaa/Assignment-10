@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useEffect, useState } from "react"
 import { cancelPickupCheckout, getPickupPaymentStatus, startPickupPayment } from "@/app/dashboard/payment-actions"
 import { buttonVariants } from "@/components/ui/button"
+import { ActionToast, toast } from "@/components/ui/toast"
 
 type Status = { status?: string; requestNumber?: string; canRetry?: boolean }
 export function PaymentReturnStatus({ paymentId, cancelled }: { paymentId: string; cancelled: boolean }) {
@@ -41,9 +42,10 @@ export function PaymentReturnStatus({ paymentId, cancelled }: { paymentId: strin
     setBusy(true)
     const result = await startPickupPayment(payment.requestNumber)
     if (result.success) window.location.assign(result.url)
-    else { setMessage(result.message); setBusy(false) }
+    else { toast(result.message, "error"); setBusy(false) }
   }
   return <div className="mt-6 rounded-xl border bg-card p-5" aria-live="polite">
+    <ActionToast message={payment?.status === "PAID" || payment?.status === "FAILED" ? message : null} kind={payment?.status === "PAID" ? "success" : "error"} />
     <p className="font-semibold">{message}</p>
     {payment?.status && <p className="mt-2 text-sm text-muted-foreground">Status: {payment.status}</p>}
     <div className="mt-4 flex flex-wrap gap-3">

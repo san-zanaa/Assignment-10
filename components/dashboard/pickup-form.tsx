@@ -24,6 +24,7 @@ import {
   submitPickupRequest,
 } from "@/app/dashboard/request-pickup/actions"
 import { Alert, AlertTitle } from "@/components/ui/alert"
+import { ActionToast, toast } from "@/components/ui/toast"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -309,6 +310,7 @@ export function PickupForm({
       }
       const result = await submitPickupRequest(input)
       if (result.success) {
+        toast("Pickup request submitted.", "success")
         setConfirmation(result.data)
         onDirtyChange?.(false)
         onSubmitted?.(result.data)
@@ -442,7 +444,8 @@ export function PickupForm({
           <Alert><AlertTitle>Estimate only</AlertTitle>The collection fee is based on your estimated weights and current approved rates. The final amount is calculated after the Operator records actual weights.</Alert>
         </div>}
 
-        {error && <Alert variant="danger" className="mt-4"><AlertTitle>{step === 2 ? "Request could not be confirmed" : "We couldn't continue"}</AlertTitle>{error}{locked && <Link href="/dashboard/my-requests" className="mt-2 block w-fit font-bold underline">Check My Requests</Link>}</Alert>}
+        <ActionToast message={error} kind="error" />
+        {locked && <Link href="/dashboard/my-requests" className="mt-2 block w-fit font-bold underline">Check My Requests</Link>}
       </div>
 
       <div className="sticky bottom-0 z-20 mt-6 flex items-center justify-between gap-3 border-t border-forest/10 bg-warm-white/95 px-1 py-3 backdrop-blur-sm supports-[backdrop-filter]:bg-warm-white/90 sm:px-0">

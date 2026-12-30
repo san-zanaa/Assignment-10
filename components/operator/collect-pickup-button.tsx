@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import { ArrowRight, PackageCheck } from "lucide-react"
 import { markAssignedPickupCollected } from "@/app/operator/requests/actions"
 import { RequestStatusBadge } from "@/components/operator/operator-request-status"
-import { Alert } from "@/components/ui/alert"
+import { ActionToast } from "@/components/ui/toast"
 import { buttonVariants } from "@/components/ui/button"
 import {
   Dialog,
@@ -59,13 +59,7 @@ export function CollectPickupButton({
   }
 
   if (status !== "SCHEDULED" || feedback?.success) {
-    return feedback ? (
-      <Alert variant={feedback.success ? "success" : "danger"}>
-        {feedback.message}
-      </Alert>
-    ) : status === "COLLECTED" ? (
-      <Alert variant="success">Pickup marked as collected.</Alert>
-    ) : null
+    return feedback ? <ActionToast message={feedback.message} kind={feedback.success ? "success" : "error"} /> : null
   }
 
   return (
@@ -108,11 +102,6 @@ export function CollectPickupButton({
               <RequestStatusBadge status="COLLECTED" />
             </div>
           </div>
-          {feedback && (
-            <Alert variant="danger" className="mt-4">
-              {feedback.message}
-            </Alert>
-          )}
           <div className="mt-6 flex flex-wrap justify-end gap-2">
             <DialogClose
               disabled={isPending}
@@ -132,7 +121,7 @@ export function CollectPickupButton({
           </div>
         </DialogContent>
       </Dialog>
-      {!open && feedback && <Alert variant="danger">{feedback.message}</Alert>}
+      <ActionToast message={feedback?.message} kind={feedback?.success ? "success" : "error"} />
     </div>
   )
 }

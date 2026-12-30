@@ -4,7 +4,7 @@ import { useRef, useState, type FormEvent } from "react"
 import { useRouter } from "next/navigation"
 import { Scale } from "lucide-react"
 import { saveAssignedPickupWeights } from "@/app/operator/requests/actions"
-import { Alert } from "@/components/ui/alert"
+import { ActionToast } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Field } from "@/components/ui/field"
@@ -256,11 +256,7 @@ export function OperatorWeightRecording({
               )
             })}
           </div>
-          {feedback && (
-            <Alert variant={feedback.success ? "success" : "danger"}>
-              {feedback.message}
-            </Alert>
-          )}
+          <ActionToast message={feedback?.message} kind={feedback?.success ? "success" : "error"} />
           {allowed && (
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm text-muted-foreground">

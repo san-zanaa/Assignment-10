@@ -1,6 +1,7 @@
 "use client"
 
-import { useState, useTransition } from "react"
+import { useTransition } from "react"
+import { toast } from "@/components/ui/toast"
 import { useRouter } from "next/navigation"
 import { updateBuybackRate } from "@/app/admin/categories/buyback-actions"
 import { Button } from "@/components/ui/button"
@@ -29,14 +30,13 @@ const date = new Intl.DateTimeFormat("en-BD", {
 function RateRow({ rate }: { rate: BuybackRate }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
-  const [message, setMessage] = useState("")
   const proposed = rate.status === "PROPOSED"
 
   function save(form: FormData) {
     startTransition(async () => {
-      const error = await updateBuybackRate(rate.id, rate.revision, form)
-      setMessage(error)
-      router.refresh()
+      const error = await updateBuybackRate(rate.id, rate.revision, form).catch(() => "The buyback rate could not be saved. Please try again.")
+      toast(error || "Buyback rate saved.", error ? "error" : "success")
+      if (!error) router.refresh()
     })
   }
 
@@ -59,7 +59,6 @@ function RateRow({ rate }: { rate: BuybackRate }) {
               <label className="grid gap-1">Buyback rate (BDT/kg)
                 <Input required type="number" min="0.01" max="100000" step="0.01" name="ratePerKg" defaultValue={rate.ratePerKg} />
               </label>
-              {message && <p role="alert" className="text-destructive">{message}</p>}
               <Button type="submit" disabled={pending}>Save proposal</Button>
             </form>
           </DialogContent>
@@ -72,7 +71,6 @@ function RateRow({ rate }: { rate: BuybackRate }) {
               <DialogDescription>{rate.area} · {rate.material} · {rate.ratePerKg} BDT/kg</DialogDescription>
               <form action={save} className="mt-4 grid gap-3">
                 <input type="hidden" name="action" value="confirm" />
-                {message && <p role="alert" className="text-destructive">{message}</p>}
                 <Button type="submit" disabled={pending}>Confirm buyback rate</Button>
               </form>
             </DialogContent>

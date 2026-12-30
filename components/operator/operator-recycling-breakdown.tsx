@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { Recycle } from "lucide-react"
 import { saveAssignedPickupRecycling } from "@/app/operator/requests/actions"
 import { Alert } from "@/components/ui/alert"
+import { ActionToast } from "@/components/ui/toast"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -313,11 +314,7 @@ export function OperatorRecyclingBreakdown({
                       : "Recorded breakdown needs review."}
                   </p>
                 ) : null}
-                {feedback?.index === index && (
-                  <Alert variant={feedback.success ? "success" : "danger"}>
-                    {feedback.message}
-                  </Alert>
-                )}
+                {feedback?.index === index && <ActionToast message={feedback.message} kind={feedback.success ? "success" : "error"} />}
                 {editable && (
                   <Button
                     type="submit"

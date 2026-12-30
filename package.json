@@ -5,9 +5,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "dev:demo": "node --env-file=../assignment-10-server/.env --env-file=../assignment-10-server/.env.demo scripts/dev-demo.mjs",
+    "dev:demo": "node --env-file=.env.development.local scripts/dev-local-demo.mjs",
     "configure:local-demo": "node scripts/configure-local-demo.mjs",
-    "dev:local-demo": "node --env-file=.env.local-demo scripts/dev-local-demo.mjs",
+    "dev:local-demo": "node --env-file=.env.development.local scripts/dev-local-demo.mjs",
     "seed:local-demo:admin": "node --env-file=.env.local-demo ../assignment-10-server/seed-admin.js",
     "seed:local-demo": "node --env-file=.env.local-demo ../assignment-10-server/seed-demo.js",
     "build": "next build",
@@ -17,7 +17,7 @@
     "lint": "eslint",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit",
-    "test": "node --test scripts/auth-error-log.test.mjs scripts/csp-policy.test.mjs scripts/dist-dir-validation.test.mjs scripts/mongo-uri-validation.test.mjs scripts/validate-production-env.test.mjs",
+    "test": "node --test scripts/auth-error-log.test.mjs scripts/auth-mongo-reconnect.test.mjs scripts/csp-policy.test.mjs scripts/dist-dir-validation.test.mjs scripts/mongo-uri-validation.test.mjs scripts/validate-production-env.test.mjs",
     "test:e2e": "node scripts/verify-workflows.mjs",
     "seed:admin": "node scripts/seed-admin.mjs",
     "seed:demo": "node scripts/seed-demo.mjs"

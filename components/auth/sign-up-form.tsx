@@ -7,6 +7,7 @@ import { authClient } from "@/lib/auth-client"
 import { getAuthenticatedRole } from "@/app/actions/auth"
 import { ROLE_DASHBOARD } from "@/lib/roles"
 import { Alert, AlertTitle } from "@/components/ui/alert"
+import { ActionToast, toast, toastAfterNavigation } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 import { Field } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -80,13 +81,8 @@ export function SignUpForm({
   )
   const [pending, setPending] = useState(false)
   const [submitted, setSubmitted] = useState(false)
-  const errorRef = useRef<HTMLDivElement>(null)
   const formRef = useRef<HTMLFormElement>(null)
   const focusInvalidField = useRef(false)
-
-  useEffect(() => {
-    if (formError) errorRef.current?.focus()
-  }, [formError])
 
   useEffect(() => {
     if (!focusInvalidField.current) return
@@ -149,10 +145,12 @@ export function SignUpForm({
         // Account creation succeeded; the login link below is the safe fallback.
       }
       if (destination) {
+        toastAfterNavigation("Registration received. You are signed in.")
         window.location.replace(destination)
         return
       }
       setSubmitted(true)
+      toast("Registration received. You can continue to sign in.", "info")
     } catch {
       setFormError(
         "We could not reach the account service. Check your connection and try again."
@@ -200,14 +198,7 @@ export function SignUpForm({
           Email verification is optional. You can verify your email later in account settings.
         </p>
 
-        {formError && (
-          <div ref={errorRef} tabIndex={-1} className="mt-5 outline-none">
-            <Alert variant="danger">
-              <AlertTitle>Registration failed</AlertTitle>
-              {formError}
-            </Alert>
-          </div>
-        )}
+        <ActionToast message={formError} kind="error" />
 
         <form ref={formRef} onSubmit={handleSubmit} noValidate className="mt-6 grid gap-4">
           <Field id="name" label="Full name" required error={errors.name}>

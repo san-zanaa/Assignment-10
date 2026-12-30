@@ -12,6 +12,7 @@ import type { NotificationRecord } from "@/lib/notifications"
 import type { AppRole } from "@/lib/roles"
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import { toast } from "@/components/ui/toast"
 import { DemoBadge } from "@/components/ui/demo-badge"
 
 const notificationPaths: Record<AppRole, string> = {
@@ -128,10 +129,11 @@ export function NotificationBell({ role }: { role: AppRole }) {
     if (notification.isRead) return
     try {
       await markOneNotificationRead(notification.id)
+      toast("Notification marked as read.", "success")
       setItems((current) => current.map((item) => item.id === notification.id ? { ...item, isRead: true } : item))
       setUnread((current) => Math.max(0, current - 1))
     } catch {
-      setError("Could not mark this notification as read. Try again.")
+      toast("Could not mark this notification as read. Try again.", "error")
     }
   }
 
