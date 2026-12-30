@@ -48,6 +48,29 @@ test("production selects /waste with either variable and rejects conflicting val
   )
 })
 
+test("production decodes only the database path and ignores query database names", () => {
+  for (const uri of [
+    "mongodb://user:p%2Fss@db-a.example,db-b.example/%77aste?authSource=admin&retryWrites=true",
+    "mongodb+srv://user:p%40ss@cluster.example/waste?authSource=admin&appName=test",
+  ]) {
+    assert.equal(parseMongoDatabaseName(uri), "waste")
+    assert.equal(resolveMongoUri({ MONGODB_URI: uri }, "production"), uri)
+  }
+  for (const database of ["test", "ecocycle_local_demo", "waste-collect", "other"]) {
+    const uri = `mongodb://db.example/${database}?authSource=waste&appName=waste`
+    assert.equal(parseMongoDatabaseName(uri), database)
+    assert.throws(() => resolveMongoUri({ MONGODB_URI: uri }, "production"), /must select the waste database/)
+  }
+})
+
+test("production never silently prefers one of two conflicting MongoDB variables", () => {
+  const good = "mongodb://db.example/waste?authSource=admin"
+  const bad = "mongodb://db.example/test?authSource=admin"
+  assert.throws(() => resolveMongoUri({ MONGODB_URI: good, MONGODB_URL: bad }, "production"), /must match/)
+  assert.throws(() => resolveMongoUri({ MONGODB_URI: bad, MONGODB_URL: good }, "production"), /must match/)
+  assert.equal(resolveMongoUri({ MONGODB_URI: " ", MONGODB_URL: good }, "production"), good)
+})
+
 test("production accepts only the exact waste database, including in Better Auth", () => {
   for (const path of ["", "?authSource=waste", "test", "%74est", "ecocycle_local_demo",
     "ecocycle_demo_qa", "ECOCYCLE_E2E_42", "ecocycle%5Frequests_test_1", "waste-collect",

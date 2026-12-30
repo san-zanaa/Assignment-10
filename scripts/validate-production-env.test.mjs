@@ -55,3 +55,18 @@ test("production validation still requires a safe public API origin", () => {
     assert.match(result.stderr, /NEXT_PUBLIC_API_URL/)
   }
 })
+
+test("production command enforces the database guard for every Vercel environment", () => {
+  for (const VERCEL_ENV of ["production", "preview", "development"]) {
+    const good = validate({ VERCEL_ENV, MONGODB_URI: "mongodb://db.example/%77aste?authSource=admin" })
+    assert.equal(good.status, 0, `valid URI failed for ${VERCEL_ENV}`)
+    for (const database of ["test", "ecocycle_local_demo", "waste-collect", "other"]) {
+      const bad = validate({ VERCEL_ENV, MONGODB_URI: `mongodb://db.example/${database}?authSource=waste` })
+      assert.equal(bad.status, 1, `invalid database passed for ${VERCEL_ENV}`)
+      assert.match(bad.stderr, /must select the waste database/)
+    }
+    const conflict = validate({ VERCEL_ENV, MONGODB_URL: "mongodb://db.example/test" })
+    assert.equal(conflict.status, 1)
+    assert.match(conflict.stderr, /must match/)
+  }
+})
