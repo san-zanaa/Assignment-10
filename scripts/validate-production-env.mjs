@@ -1,5 +1,5 @@
 import { validateDistDir } from "./dist-dir-validation.mjs"
-import { resolveMongoUri } from "./mongo-uri-validation.mjs"
+import { parseMongoDatabaseName, resolveMongoUri } from "./mongo-uri-validation.mjs"
 
 try {
   validateDistDir(process.env.NEXT_DIST_DIR || ".next")
@@ -102,6 +102,20 @@ try {
   if (process.env.JWT_AUDIENCE.trim() !== "ecocycle-api") {
     throw new Error("JWT_AUDIENCE must match the Express API configuration.")
   }
+  const primary = process.env.MONGODB_URI?.trim()
+  const fallback = process.env.MONGODB_URL?.trim()
+  const selected = primary || fallback
+  const database = selected ? parseMongoDatabaseName(selected) : null
+
+  console.log(JSON.stringify({
+    MONGODB_URI_present: Boolean(primary),
+    MONGODB_URL_present: Boolean(fallback),
+    selectedVariable: primary ? "MONGODB_URI" : fallback ? "MONGODB_URL" : null,
+    parsingSucceeded: database !== null,
+    databaseEqualsWaste: database === "waste",
+    databasePathLength: database === null ? null : database.length,
+  }))
+
   resolveMongoUri(process.env, "production")
   const stripeKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim()
   if (stripeKey && !stripeKey.startsWith("pk_test_")) {
